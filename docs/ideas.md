@@ -57,18 +57,33 @@ Status: **script** (a transcript exists), **idea** (not researched yet).
 | 18 | The redaction worked. Only in English. | lab: Strip personal data before it leaves | privacy surprise | idea |
 | 19 | The agent forgot its rules at message 40. Why? (Context windows) | lab: forgotten-rules | everyone has seen it happen | idea |
 | 20 | The customer got the same email twice. Why do retries duplicate work? (Idempotency) | lab: duplicate-emails | a general engineering classic | idea |
+| 21 | Three tenants were under budget and still got refused. Why? (Noisy neighbours) | lab: A tenant got locked out while still in credit | one shared limit punishes everyone | idea |
+| 22 | Finance asks which feature spent the money. The dashboard only says "team". | lab: Tell finance who spent the money | every AI team gets this question | idea |
+| 23 | Two replicas, one customer, two refunds. Where does a conversation live? | lab: Two replicas, two different conversations | state kept in memory is a classic bug | idea |
+| 24 | The shop says "sold out". The shelf is full. The API said 200 both times. | lab: We are telling customers we are sold out when we are not | quiet failures cost sales | idea |
+| 25 | It answers confidently, and it's wrong. No error, no alert. How do you find out why? | lab: It answers, but it is wrong | the hardest AI bug to see | idea |
+| 26 | A shorter prompt shipped and replies got worse. What should have caught it? (Evals as a gate) | lab: A worse prompt shipped and nothing caught it | evals are asked about in interviews | idea |
+| 27 | The AI's code tool read the secrets file. How do you sandbox it? | lab: The code tool read the secrets file | agent security | idea |
+| 28 | You changed a tool's inputs. Which agents just broke? (Versioning tools) | lab: Version tool definitions and roll changes out safely | anyone running MCP servers hits this | idea |
+| 29 | How do you rebuild a search index while people are searching? | lab: Keep the index fresh without downtime | zero-downtime is an interview staple | idea |
+| 30 | "Delete my data." It lives in three places. How do you prove it's gone? | lab: Set retention and deletion that actually run | privacy law makes this everyone's job | idea |
 
-### General engineering (the KodeKloud lane)
+### General engineering and basics (the KodeKloud lane)
 
 Wider audience, no lab needed. Each needs research before a script.
 
 | # | Question on screen | Why people care | Status |
 |---|---|---|---|
-| 21 | How does a rate limiter decide who waits? (Token bucket) | interview staple; ties to AI gateways | idea |
-| 22 | What actually happens when you retry a request? (Backoff and jitter) | ties to #8 and #20 | idea |
-| 23 | Why do API keys leak, and what replaces them? (Short-lived tokens) | ties to #7 | idea |
-| 24 | What is a reverse proxy, and why is every gateway one? | foundation for #2 and #7 | idea |
-| 25 | How does a cache know its answer is stale? | interview staple; ties to AI response caching | idea |
+| 31 | How does a rate limiter decide who waits? (Token bucket) | interview staple; ties to AI gateways | idea |
+| 32 | What actually happens when you retry a request? (Backoff and jitter) | ties to #8 and #20 | idea |
+| 33 | Why do API keys leak, and what replaces them? (Short-lived tokens) | ties to #7 | idea |
+| 34 | What is a reverse proxy, and why is every gateway one? | foundation for #2 and #7 | idea |
+| 35 | How does a cache know its answer is stale? | interview staple; ties to AI response caching | idea |
+| 36 | How does HTTPS keep your password secret on public Wi-Fi? | everyone uses it, few can explain it | idea |
+| 37 | What is a webhook, and why do they sometimes arrive twice? | ties to #20 | idea |
+| 38 | How does a load balancer pick a server? | interview staple; ties to #23 | idea |
+| 39 | What is a token, and why does your AI bill count them? | the first question about AI cost; ties to #8 and #9 | idea |
+| 40 | How does an AI reply reach your screen word by word? (Streaming) | everyone has watched it happen | idea |
 
 ## Sources used for this first list (2026-12-06)
 
