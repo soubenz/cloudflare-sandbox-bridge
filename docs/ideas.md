@@ -65,7 +65,7 @@ Status: **script** (a transcript exists), **idea** (not researched yet).
 | 26 | A shorter prompt shipped and replies got worse. What should have caught it? (Evals as a gate) | lab: A worse prompt shipped and nothing caught it | evals are asked about in interviews | idea |
 | 27 | The AI's code tool read the secrets file. How do you sandbox it? | lab: The code tool read the secrets file | agent security | idea |
 | 28 | You changed a tool's inputs. Which agents just broke? (Versioning tools) | lab: Version tool definitions and roll changes out safely | anyone running MCP servers hits this | idea |
-| 29 | How do you rebuild a search index while people are searching? | lab: Keep the index fresh without downtime | zero-downtime is an interview staple | idea |
+| 29 | How do you rebuild a search index while people are searching? | lab: Keep the index fresh without downtime | zero-downtime is an interview staple | script ([transcript](transcripts/reindex/video-1-how-do-you-rebuild-a-search-index-while-people-are-searching.md)), awaiting validation |
 | 30 | "Delete my data." It lives in three places. How do you prove it's gone? | lab: Set retention and deletion that actually run | privacy law makes this everyone's job | idea |
 
 ### General engineering and basics (the KodeKloud lane)
