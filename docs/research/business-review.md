@@ -167,6 +167,53 @@ fintechs, five risk or compliance people), ending with "would you book a paid pi
 
 Sources: [Bank of England and FCA, AI in UK financial services 2026](https://www.bankofengland.co.uk/report/2026/artificial-intelligence-in-uk-financial-services-2026), [BCG, Nov 2026](https://www.bcg.com/press/13november2026-operationalizing-ai-governance-advantage-scaling-ai), [EIOPA Q&A on DORA Art. 13(6)](https://www.eiopa.europa.eu/qa-regulation/questions-and-answers-database/dora-250-3380_de), [IBM, one year into DORA](https://www.ibm.com/think/perspectives/dora-application-one-year-in), [EBA follow-up via XBRL](https://www.xbrl.org/news/eba-finds-progress-in-ict-risk-supervision-as-dora-reshapes-the-landscape/), [AI Omnibus timeline (FPF)](https://fpf.org/blog/the-ai-act-implementation-timeline-what-changes-under-the-ai-omnibus), [IAPP on AI literacy changes](https://iapp.org/news/a/eu-ai-act-literacy-changes-may-complicate-more-than-simplify-compliance), [Lewis Silkin on the Omnibus](https://www.lewissilkin.com/insights/2026/07/27/the-digital-omnibus-on-ai-enters-into-force-today-102nedo), [Sacra on Sierra](https://sacra.com/c/sierra/), [Sacra on Decagon](https://sacra.com/c/decagon/)
 
+## Beyond training: private AI and other directions (2026-12-09)
+
+Question: the reviews above all sell *training*. Could the same product serve a different
+business, such as "private AI" (companies running AI on their own servers)? Figures are from one
+round of searching, mostly vendor blogs and secondary write-ups, and are *unverified*.
+
+**What we own that transfers.** A wired control layer (LiteLLM gateway, ContextForge MCP gateway,
+Postgres, Jaeger, Phoenix, Qdrant, Presidio), 40 failure scenarios with automatic checks, and an
+engine that starts that stack per session for $0.05-0.11. **What we do not own:** model hosting
+(the labs use pretend providers), GPUs, an end-user chat app, single sign-on, upgrades, a support
+team. Private AI buyers mostly pay for exactly that second list.
+
+**The trend is real.** ISG 2026 (400 respondents, via a secondary summary): 34% evaluating local
+models, 31% piloting, 17% in production for selected workloads, 3% broadly. Broadcom Private Cloud
+Outlook 2026 (1,800 IT decision-makers, secondary): public cloud as the main place for production
+inference fell from 56% to 41% in a year. EU Commission survey 2026: 42% of SMEs and mid-caps use
+AI; 48% name lack of expertise as an obstacle. No figure found for private deployment among SMEs.
+
+| Direction | Who pays | Evidence | Fit with what exists | Verdict |
+|---|---|---|---|---|
+| **A. Private AI platform as a product** (our stack, packaged for a company's own servers) | IT lead at a mid-size company | Crowded: Red Hat OpenShift AI, NVIDIA AI Enterprise ($4,500 per GPU per year), Mistral, Xinity (from EUR 999 a month), LiteLLM Enterprise, Kong; Portkey was bought by Palo Alto Networks in May 2026 | Low. Lab stacks are teaching setups, not production installs; the missing list above is most of the product | No. A different product, against funded companies, with production support on one person |
+| **B. Private AI setup service** for small regulated firms (law, accounting, clinics) | The firm's owner | Vendor claims only; one sales template quotes $2,500-5,000 a month for law firms of 15-80 lawyers; LAW.co launched such a service in Nov 2025 | Uses the founder's skill, barely the product. The labs become a credential | Income, not this product. Consultancy that does not scale and puts you on call for someone's server |
+| **C. Readiness checks on a company's own AI platform** (run our failure scenarios against *their* gateway: kill a provider, pass a budget, send personal data; report what held) | Platform team lead; same buyer as the finance vertical | Practitioner posts about fallbacks that never fired and config drift; provider outages in March and April 2026; no audit standard or established product found | Medium. Scenarios and checks are the asset; the engine would have to target outside systems, which is new work of unknown size | Promising. Test by hand first: run the checklist manually for one company |
+| **D. Hands-on labs for AI infrastructure vendors** (the Instruqt model: vendors pay for branded labs of their own product for onboarding, sales demos and workshops) | Developer relations or marketing at LiteLLM, Qdrant, Arize, Kong, IBM (ContextForge) and similar | Instruqt: median contract $28,410 a year (Vendr), one package 1,000 lab hours for $15,000; our compute is cents per session | High. The labs already run these vendors' real tools; changes are branding, embedding and usage numbers for the vendor | Worth testing now. The demo already exists |
+
+**Ranking across everything reviewed so far**
+
+1. **D, vendor labs:** closest to the product as built, buyer has a budget line for it, small companies decide quickly, and the pitch is a link to a working lab of their own product.
+2. **Finance drills:** biggest budgets and a legal hook, but slow sales.
+3. **C, readiness checks:** natural second product for the finance buyer (drills train the people, checks test the system). Not before a customer asks.
+4. **B, setup service:** only if income is needed soon.
+5. **A, private AI product:** no.
+
+**Where private AI does fit:** as a topic and an audience. Teams moving to their own servers need
+the gateway, budgets, routing and audit layer more, not less. Labs and videos on "running AI on
+your own servers" serve them without changing the business.
+
+**Risks for D:** Instruqt and Skillable are established; Killercoda is free; the pool is a few
+dozen vendors; each wants custom content; a vendor's product change breaks its lab.
+
+**Cheapest test for D, no code:** five emails to developer-relations people at vendors whose tools
+our labs already run, each with a link to the live lab of their product and one question: "would
+you pay for a branded version for your onboarding or workshops?" Needs the key rotation and the
+connection drops fixed first, so the link works when they click it.
+
+Sources: [ISG and Broadcom figures via datavlab](https://datavlab.ai/post/sovereign-ai-european-enterprises-practical-2026-guide), [EU Commission, Oct 2026](https://employment-social-affairs.ec.europa.eu/news/growing-use-ai-european-companies-2026-10-14_en), [EU SME survey write-up](https://dev.to/alifar/eu-survey-finds-42-of-smes-use-ai-but-trust-and-cost-still-shape-adoption-5efa), [self-hosted platform prices](https://blog.laratranslate.com/best-self-hosted-llm-platforms/), [LiteLLM pricing](https://www.litellm.ai/pricing), [Portkey acquisition, gateway comparison](https://tetrate.io/learn/ai/best-enterprise-ai-gateway), [private LLM use in legal and finance, press release](https://www.manilatimes.net/2026/02/11/tmt-newswire/plentisoft/private-llm-usage-surges-among-legal-and-financial-firms-as-security-concerns-drive-enterprise-ai-strategy-new-industry-data-shows/2275520), [LAW.co launch](https://markets.financialcontent.com/postgazette/article/marketersmedia-2025-11-21-lawco-offers-custom-private-llm-deployments-for-lawyers-and-law-firms-enhancing-client-privacy-and-security), [managed retainer template](https://programmingvideotutorials.com/ai-business/private-on-premise-ai/), [Instruqt pricing (Vendr)](https://www.vendr.com/buyer-guides/instruqt), [Forrester on Instruqt](https://tei.forrester.com/go/instruqt/virtualITlab/), [fallback that was not a fallback](https://dev.to/gad_ofir_076c468dd15d483b/your-llm-fallback-probably-isnt-a-fallback-34fk), [GitLab failover runbook](https://runbooks.gitlab.com/ai-gateway/llm-provider-failover/)
+
 ## Sources
 
 - KodeKloud pricing: [Capterra](https://www.capterra.com/p/239528/Kodekloud/pricing/), [PricingSaaS](https://pricingsaas.com/companies/kodekloud), [kodekloud.com/pricing](https://kodekloud.com/pricing/); learners: [KodeKloud blog](https://kodekloud.com/blog/1-million-hands-on-lab-learners/); AI course: [AI Agents Fundamentals](https://kodekloud.com/courses/ai-agents-fundamentals)
