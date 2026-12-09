@@ -89,6 +89,25 @@ fix the product first; if nobody pays through the door after a few hundred visit
 individual plan is priced or positioned wrong; if none of three pilots asks for a quote, rethink
 the team thesis before building more labs.
 
+## Ways to offer something different (2026-12-09)
+
+The asset is not "courses". It is **realistic, broken AI-platform systems with grading that
+tests behaviour, not code**. "Learn X" competes with free; "practise and prove it on a real
+system" has no free equivalent. Four ways to sell that same asset, none researched for
+competitors yet:
+
+| Offer | Buyer | What changes in the app | Main risk | Cheapest test |
+|---|---|---|---|---|
+| **Bring your own agent**: connect Claude Code or Cursor to a lab over MCP | individual engineers | an MCP endpoint over the existing file and check routes, plus a run-a-command route | agents may solve labs in one go, so nothing is learned | run an agent against three labs as they are |
+| **Team game days**: a platform team works a timed incident together | engineering managers | little: timed failures exist in some labs; needs a shared scoreboard | selling to teams takes conversations | offer one free game day to a team you know |
+| **Hiring assessments**: a lab as a work sample, with a score, time and hints used | hiring managers | a candidate link and a report page; the numbers already exist per session | established assessment vendors; candidates using agents (allow it, and assess that) | ask three hiring managers if they would pay per candidate |
+| **Agent evaluations**: the labs as a test suite for ops and coding agents | teams building or buying agents | a way to run labs headless and return a score | credibility; a crowded benchmark field | the same three-lab agent run shows whether the labs discriminate |
+
+Not recommended: renting the sandboxes as playgrounds (a commodity others sell cheaply), and a
+certification (needs a brand first).
+
+The three-lab agent run is the one experiment that informs three of the four offers.
+
 ## Sources
 
 - KodeKloud pricing: [Capterra](https://www.capterra.com/p/239528/Kodekloud/pricing/), [PricingSaaS](https://pricingsaas.com/companies/kodekloud), [kodekloud.com/pricing](https://kodekloud.com/pricing/); learners: [KodeKloud blog](https://kodekloud.com/blog/1-million-hands-on-lab-learners/); AI course: [AI Agents Fundamentals](https://kodekloud.com/courses/ai-agents-fundamentals)
