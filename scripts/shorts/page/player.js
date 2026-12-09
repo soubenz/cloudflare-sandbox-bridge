@@ -20,6 +20,9 @@
  */
 import { renderDiagram } from '/dashboard/src/diagram.js';
 import { buildCanvas } from '/scripts/shorts/page/canvas.js';
+import { THEMES } from '/scripts/shorts/page/themes/index.js';
+import { loadSketchAssets } from '/scripts/shorts/page/themes/sketch.js';
+import { decorateBoard } from '/scripts/shorts/page/themes/board.js';
 
 let TRANSITION = 0.4; // seconds: every cut between visuals (timeline.transition)
 const POP = 0.3; // seconds: an element popping in
@@ -515,6 +518,10 @@ async function init(timeline, library, format = 'vertical') {
   capBox = document.getElementById('captions');
   bar = document.querySelector('.progress i');
   document.querySelector('.brand').insertAdjacentHTML('afterbegin', MARK);
+  // A theme may need its handwriting font (whiteboard, chalkboard) and draws its own board texture.
+  const theme = THEMES[timeline.theme || 'navy'] || {};
+  await loadSketchAssets(theme);
+  decorateBoard(timeline.theme || 'navy', document.querySelector('.bg'));
 
   for (const [i, v] of T.visuals.entries()) {
     const b = BUILDERS[v.type];

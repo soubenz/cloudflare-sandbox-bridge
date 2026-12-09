@@ -15,6 +15,7 @@
  *   --workers <n>        browser pages drawing frames in parallel (default 3)
  *   --fps <n>            frames per second (default 30)
  *   --cache <dir>        narration cache (default: scripts/shorts/.cache)
+ *   --theme <name>       draw in this theme instead of the script's (navy, black, whiteboard, chalkboard, mechanism)
  *
  * Writes <id>-vertical.mp4, <id>-landscape.mp4, a poster frame
  * <id>-landscape.jpg and a WebVTT sidecar <id>.vtt (captions for embedding). Narration (and its Whisper word timings) is made once
@@ -32,6 +33,7 @@ import { alignWords, mp3Of, processClip, SAMPLE_RATE, speak, transcribe, wavFile
 import { assertLength, buildTimeline, MAX_SECONDS, PACE, toVtt } from './timeline.mjs';
 import { brandElementIds, checkBrandBeats, loadManifest, prepareSceneAssets, trademarkLine } from './assets.mjs';
 import { ICON_NAMES } from './page/canvas.js';
+import { THEME_NAMES } from './page/themes/index.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -44,7 +46,7 @@ const PAD_OUT = 0.08;
 const log = (...a) => console.error(...a);
 
 function args(argv) {
-  const o = { file: null, video: null, formats: Object.keys(FORMATS), out: join(HERE, '.out'), stills: 0, at: null, check: false, strict: false, workers: 3, fps: 30, cache: join(HERE, '.cache') };
+  const o = { theme: null, file: null, video: null, formats: Object.keys(FORMATS), out: join(HERE, '.out'), stills: 0, at: null, check: false, strict: false, workers: 3, fps: 30, cache: join(HERE, '.cache') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => argv[++i];
@@ -58,10 +60,12 @@ function args(argv) {
     else if (a === '--workers') o.workers = Math.max(1, Number(val()));
     else if (a === '--fps') o.fps = Number(val());
     else if (a === '--cache') o.cache = resolve(val());
+    else if (a === '--theme') o.theme = val();
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else o.file = resolve(a);
   }
   if (!o.file) throw new Error('usage: node scripts/shorts/render.mjs <short.yaml> [--formats vertical,landscape] [--video id] [--out dir] [--stills n] [--at t,...] [--check]');
+  if (o.theme && !THEME_NAMES.includes(o.theme)) throw new Error(`--theme takes ${THEME_NAMES.join(', ')}, not ${o.theme}`);
   const bad = o.formats.filter((f) => !FORMATS[f]);
   if (bad.length || !o.formats.length) throw new Error(`--formats takes ${Object.keys(FORMATS).join(' and/or ')}, not ${bad.join(', ') || 'nothing'}`);
   return o;
@@ -95,7 +99,7 @@ export function parseVoice(spec, base) {
   return { provider: 'dir', dir, label: s };
 }
 
-function loadScript(file) {
+function loadScript(file, themeOverride = null) {
   const doc = parseYaml(readFileSync(file, 'utf8'));
   const assets = loadManifest();
   const videos = doc.videos || (doc.segments ? [doc] : []);
@@ -135,8 +139,8 @@ function loadScript(file) {
       endCard = { ...(endCard || {}), trademarks: line };
     }
     const cap = v.captions ?? doc.captions ?? 'small';
-    const theme = v.theme ?? doc.theme ?? 'navy';
-    if (!['navy', 'black'].includes(theme)) throw new Error(`${file}: theme must be navy or black, not ${theme}`);
+    const theme = themeOverride ?? v.theme ?? doc.theme ?? 'navy';
+    if (!THEME_NAMES.includes(theme)) throw new Error(`${file}: theme must be one of ${THEME_NAMES.join(', ')}, not ${theme}`);
     if (!['off', 'small', 'karaoke'].includes(cap)) throw new Error(`${file}: captions must be off, small or karaoke, not ${cap}`);
     const pace = { ...PACE, ...doc.pace, ...v.pace };
     for (const [k, val] of Object.entries(pace)) if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) throw new Error(`${file}: pace.${k} must be a number of seconds (or words), not ${JSON.stringify(val)}`);
@@ -148,7 +152,7 @@ function loadScript(file) {
       pace,
       poster: v.poster,
       colors: { ...doc.colors, ...v.colors },
-      theme: v.theme ?? doc.theme ?? 'navy',
+      theme,
       endCard,
       brands: [...brands],
       captions: v.captions ?? doc.captions ?? 'small',
@@ -386,7 +390,7 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser) 
 
 async function main() {
   const o = args(process.argv.slice(2));
-  const videos = loadScript(o.file).filter((v) => !o.video || o.video.includes(v.id));
+  const videos = loadScript(o.file, o.theme).filter((v) => !o.video || o.video.includes(v.id));
   if (!videos.length) throw new Error(`no video named ${o.video.join(', ')} in ${o.file}`);
   const library = Object.fromEntries((JSON.parse(readFileSync(join(ROOT, 'packages/catalogue/diagrams.json'), 'utf8')).diagrams || []).map((d) => [d.id, d]));
   mkdirSync(o.out, { recursive: true });

@@ -13,6 +13,9 @@
  * the page, update(t) depends on t alone.
  */
 
+import { THEMES } from './themes/index.js';
+import { createSketch } from './themes/sketch.js';
+
 export const PALETTE = {
   pink: '#ff7eb6', yellow: '#ffd166', cyan: '#5ad8f5', green: '#6ee7a8', blue: '#8ab4ff',
   violet: '#c4a3ff', orange: '#ffa94d', red: '#ff6b6b', white: '#f2f2f2', grey: '#8a8f98',
@@ -202,7 +205,10 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
   const scene = v.scene || {};
   const [W, H] = forFormat(scene.grid, format) || GRID;
   const colorMap = v.colors || {};
-  const pal = PALETTES[theme] || PALETTE;
+  // A theme (themes/index.js) may bring its own palette, a hand-drawn renderer, and turn off the pop and pulse.
+  const TH = THEMES[theme] || {};
+  const pal = TH.palette ? { ...PALETTE, ...TH.palette } : PALETTES[theme] || PALETTE;
+  const POP = TH.pop !== false;
   const colorOf = (name) => {
     if (!name) return pal.white;
     const mapped = colorMap[name] ?? name;
@@ -212,14 +218,14 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
   const PAGE_T = pace.pageTransition ?? 0.6;
   const PACKET = pace.packet ?? 1.2;
   const DRIFT = pace.drift ?? 0;
-  const PULSE = Boolean(pace.pulse ?? 1);
+  const PULSE = Boolean(pace.pulse ?? 1) && TH.pulse !== false;
   const CARD_HOLD = pace.cardHold ?? 1.4;
   // A scene may move the canvas and the split terminal for one format (`regions: { landscape: { split: { term: {...} } } }`).
   const own = (scene.regions || {})[format] || {};
   const base = REGIONS[format] || REGIONS.vertical;
   const regions = { canvas: { ...base.canvas, ...(own.canvas || {}) }, split: { ...base.split, ...(own.split || {}) } };
 
-  const root = h('div', 'cv-root');
+  const root = h('div', `cv-root${TH.sketch ? ' sk' : ''}`);
   const cv = h('div', 'cv');
   cv.style.width = `${W}px`;
   cv.style.height = `${H}px`;
@@ -230,6 +236,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
   const layer = h('div', 'cv-layer');
   cv.appendChild(layer);
   cv.appendChild(over);
+  // Whiteboard and chalkboard: outlines, arrows and hand-written words are redrawn as strokes (themes/sketch.js).
+  const sk = TH.sketch ? createSketch({ theme: TH, cv, layer, W, H, colorOf }) : null;
 
   // Element state is folded from events (t-sorted) every frame.
   const items = new Map(); // id -> { spec, node, kind, ev: [] , hw, hh }
@@ -548,6 +556,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
     let from = pos;
     let movedAt = null;
     let text = null;
+    let textAt = null;
     let color = null;
     let ringAt = null;
     let travelAt = null;
@@ -561,7 +570,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
       else if (e.k === 'dim') { dimAt = e.t; undimAt = null; }
       else if (e.k === 'undim' && dimAt != null) undimAt = e.t;
       else if (e.k === 'move') { from = pos; pos = e.v; movedAt = e.t; }
-      else if (e.k === 'text') text = { ...(text || {}), ...(typeof e.v === 'object' ? e.v : { text: e.v }) };
+      else if (e.k === 'text') { text = { ...(text || {}), ...(typeof e.v === 'object' ? e.v : { text: e.v }) }; textAt = e.t; }
       else if (e.k === 'color') color = e.v;
       else if (e.k === 'ring') ringAt = e.t;
       else if (e.k === 'travel') travelAt = e.t;
@@ -582,8 +591,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
         reveal = easeInOut((t - shownAt) / dur);
         alpha = clamp(((t - shownAt) / dur) * 4, 0, 1);
       } else {
-        alpha = clamp(k * 2, 0, 1);
-        scale = lerp(0.6, 1, backOut(k));
+        alpha = clamp(k * (TH.dye ? 6 : 2), 0, 1);
+        scale = POP ? lerp(0.6, 1, backOut(k)) : 1;
       }
       if (hiddenAt != null) {
         const hk = clamp((t - hiddenAt) / 0.45, 0, 1);
@@ -600,7 +609,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
     if (dimAt != null) dim = clamp((t - dimAt) / 0.35, 0, 1) * (undimAt != null ? 1 - clamp((t - undimAt) / 0.35, 0, 1) : 1);
     const mk = movedAt == null ? 1 : easeInOut((t - movedAt) / 0.6);
     const p = [lerp(from[0], pos[0], mk), lerp(from[1], pos[1], mk)];
-    return { shownAt, hiddenAt, alpha, scale, reveal, sink, dim, pos: p, text, color, ringAt, travelAt, run, marks, struckAt };
+    return { shownAt, hiddenAt, alpha, scale, reveal, sink, dim, pos: p, text, textAt, color, ringAt, travelAt, run, marks, struckAt };
   }
 
   function edgePoint(it, toward, st) {
@@ -647,6 +656,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
       it.hh = (it.node.offsetHeight / 2) * (it.spec.scale || 1);
     }
     for (const it of terminals) it.term.measure(regions.split.term);
+    if (sk) sk.measure();
     measured = true;
   }
 
@@ -665,7 +675,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
     const dx = DRIFT * Math.sin(t * 0.21) * sc;
     const dy = DRIFT * 0.7 * Math.cos(t * 0.17) * sc;
     const ds = 1 + (DRIFT ? 0.003 * Math.sin(t * 0.13) : 0);
-    cv.style.transform = `translate(${lerp(ra.x, rb.x, lk) + dx}px, ${lerp(ra.y, rb.y, lk) + dy}px) scale(${sc * ds})`;
+    const cam = { x: lerp(ra.x, rb.x, lk) + dx, y: lerp(ra.y, rb.y, lk) + dy, s: sc * ds };
+    cv.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})`;
     const splitness = layout === 'split' ? lk : prevLayout === 'split' ? 1 - lk : 0;
 
     // Page breaks and title cards.
@@ -714,6 +725,15 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
       const slam = it.kind === 'stamp' && st.shownAt != null ? lerp(1.8, 1, easeOut((t - st.shownAt) / 0.25)) : st.scale;
       n.style.transform = `translate(-50%, -50%) scale(${slam * fx.s * (it.spec.scale || 1)})${rot}`;
       n.style.visibility = st.vis > 0.001 ? 'visible' : 'hidden';
+      // How far the entrance is (0..1): the mechanism theme floods colour in by it.
+      if (TH.dye) n.style.setProperty('--enter', st.shownAt == null ? '0' : easeOut((t - st.shownAt) / ENTER).toFixed(3));
+      if (sk) {
+        it.view = {
+          x: st.pos[0] + fx.dx, y: st.pos[1] + fx.dy + st.sink, s: slam * fx.s * (it.spec.scale || 1), a: st.vis * (1 - 0.75 * st.dim),
+          shownAt: st.shownAt, textAt: st.textAt, colorNow: st.color || it.spec.color, ringAt: st.ringAt, ringColor: st.color || it.spec.color,
+          struckAt: st.struckAt, childShown: null,
+        };
+      }
       if (WRITE_KINDS.has(it.kind)) n.style.clipPath = st.reveal >= 1 ? 'none' : `inset(-30% ${((1 - st.reveal) * 100).toFixed(1)}% -30% -4%)`;
       if (st.color) n.style.setProperty('--c', colorOf(st.color));
       if (st.text != null && it.lastText !== JSON.stringify(st.text)) {
@@ -762,7 +782,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
             scl = cs.scale;
             if (cs.color) ch.node.style.setProperty('--c', colorOf(cs.color));
           } else cs.vis = st.vis;
-          if (cs.ringAt != null && cs.vis > 0.05) ringFor(ch, cs, t, n);
+          if (cs.ringAt != null && cs.vis > 0.05 && !sk) ringFor(ch, cs, t, n);
+          if (sk && ch.gated) (it.view.childShown ||= {})[ch.id] = { at: cs.shownAt, a: cs.alpha * (1 - 0.75 * cs.dim) };
           ch.node.style.opacity = String(a);
           ch.node.style.transform = `scale(${scl})`;
         }
@@ -774,7 +795,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
       if (it.kind !== 'arrow') continue;
       const st = states.get(it.id);
       const ends = st.alpha > 0 ? arrowEnds(it, t) : null;
-      if (!ends) { it.node.style.opacity = '0'; if (it.label) it.label.style.opacity = '0'; continue; }
+      if (!ends) { it.node.style.opacity = '0'; if (it.label) it.label.style.opacity = '0'; it.view = null; continue; }
       const draw = st.shownAt == null ? 1 : easeInOut((t - st.shownAt) / ENTER);
       const [p0, p1] = ends;
       const afx = pageFx(it, pg, (ends[0][0] + ends[1][0]) / 2).a * board;
@@ -799,7 +820,9 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
         it.label.style.top = `${mid[1] + ny * d}px`;
         it.label.style.opacity = String(clamp((draw - 0.6) * 3, 0, 1) * st.alpha * afx * (1 - 0.75 * st.dim));
         it.label.style.transform = 'translate(-50%, -50%)';
+        if (sk) it.labelView = { x: mid[0] + nx * d, y: mid[1] + ny * d, a: st.alpha * afx * (1 - 0.75 * st.dim) };
       }
+      if (sk) it.view = { ends, shownAt: st.shownAt, a: Number(a) > 0 ? st.alpha * afx * (1 - 0.75 * st.dim) : 0, colorNow: st.color || it.spec.color, dashed: it.spec.dashed, head: it.spec.head };
     }
 
     // Meshes: many lines, each drawn from its source, `stagger` seconds after the one before.
@@ -807,6 +830,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
       if (it.kind !== 'mesh') continue;
       const st = states.get(it.id);
       const segs = st.alpha > 0 ? meshLines(it, states, t) : [];
+      if (sk) it.view = null;
       while (it.lines.length < segs.length) {
         const p = s('path', { class: 'cv-arrow-line', 'stroke-dasharray': it.spec.dashed ? '10 9' : 'none' });
         it.node.appendChild(p);
@@ -824,6 +848,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
         it.label.style.transform = 'translate(-50%, -50%)';
         it.label.style.opacity = String(st.alpha * afx * lastDraw);
         it.label.style.visibility = st.alpha * afx > 0.001 ? 'visible' : 'hidden';
+        if (sk) it.labelView = { x: at[0], y: at[1], a: st.alpha * afx * lastDraw, at: st.shownAt };
         if (st.text?.text != null && it.label.textContent !== st.text.text) it.label.textContent = st.text.text;
       }
       it.lines.forEach((p, k) => {
@@ -837,6 +862,12 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
         p.style.strokeWidth = String(it.spec.width || 2.5);
         p.style.opacity = String(it.spec.opacity ?? 0.8);
       });
+      if (sk && segs.length) {
+        it.view = {
+          a: st.alpha * afx * (1 - 0.75 * st.dim), color: col, width: (it.spec.width || 2.5) * 1.5, opacity: it.spec.opacity ?? 0.8,
+          lines: segs.map((sg, k) => [sg[0], sg[1], st.shownAt == null ? 1 : easeInOut((t - st.shownAt - k * (it.spec.stagger || 0)) / ENTER)]),
+        };
+      }
     }
 
     // Packets ride an arrow.
@@ -874,6 +905,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
     // The dashed focus box, round the union of its targets.
     let focus = null;
     let focusAt = 0;
+    let sketchFocus = null;
     for (const e of sceneEv) if (e.k === 'focus' && e.t <= t && e.t >= pg.at) { focus = e.v; focusAt = e.t; }
     const targets = (focus || []).map((id) => items.get(id)).filter(Boolean);
     if (targets.length) {
@@ -891,6 +923,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
       focusRect.setAttribute('stroke-dashoffset', String((-t * 28).toFixed(1)));
       focusRect.style.opacity = String(clamp(k * 1.5, 0, 1) * board);
       focusRect.setAttribute('stroke', colorOf(targets[0].spec.color));
+      if (sk) sketchFocus = { box: [x0 - 16, y0 - 16, x1 + 16, y1 + 16], at: focusAt, a: board, color: colorOf(targets[0].spec.color) };
     } else focusRect.style.opacity = '0';
 
     // Ring pulses.
@@ -899,7 +932,24 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
     for (const it of items.values()) {
       if (it.kind === 'item' || it.kind === 'arrow' || it.kind === 'mesh' || it.kind === 'terminal') continue;
       const st = states.get(it.id);
-      if (st.ringAt != null && (st.vis ?? st.alpha) > 0.05) ringFor(it, st, t);
+      if (st.ringAt != null && (st.vis ?? st.alpha) > 0.05 && !sk) ringFor(it, st, t);
+    }
+
+    if (sk) {
+      const els = [];
+      const arrows = [];
+      const meshes = [];
+      for (const it of items.values()) {
+        if (it.kind === 'arrow') arrows.push(it);
+        else if (it.kind === 'mesh') meshes.push(it);
+        else if (it.kind !== 'item' && it.kind !== 'terminal' && it.kind !== 'packet' && it.kind !== 'stamp') els.push(it);
+      }
+      const erasing = pg.prev != null && pg.trans === 'erase' && pg.k < 1;
+      sk.draw(t, {
+        cam, els, arrows, meshes, focus: sketchFocus,
+        erase: erasing ? { front: lerp(-160, W + 160, easeInOut(pg.k)), k: pg.k } : null,
+        eraseAt: pg.prev != null && pg.trans === 'erase' ? pg.at : null, pageT: PAGE_T,
+      });
     }
   }
 

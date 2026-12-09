@@ -21,7 +21,8 @@ packets and terminal highlights. Terminal output in a video is real.
 
 The default look is the site's navy: `#0a0f2c` with a soft top light, a gentle navy
 gradient and the site's faint dot grid. Outlines and text are a slightly bluish white.
-`theme: black` gives the near-black of the KodeKloud reference.
+`theme: black` gives the near-black of the KodeKloud reference, and three more looks
+(`whiteboard`, `chalkboard`, `mechanism`) are described under [Themes](#themes).
 
 The sample is `labs/see-how-tools-reach-an-agent/learn/short.yaml`: the four MCP explainers
 of `docs/research/mcp-gateway-scripts.md` (what is MCP, why an MCP gateway, virtual servers,
@@ -58,6 +59,7 @@ node scripts/shorts/render.mjs labs/see-how-tools-reach-an-agent/learn/short.yam
 | `--check` | make the narration, check the length and holds, write `<id>.timeline.json` and `<id>.vtt`; no frames |
 | `--strict` | fail on hold warnings instead of printing them |
 | `--workers <n>` | browser pages drawing frames in parallel (default 3) |
+| `--theme <name>` | draw in this theme instead of the script's `theme:` (to compare looks with `--at`) |
 
 Output per video: `<id>-vertical.mp4`, `<id>-landscape.mp4`, `<id>-landscape.jpg`,
 `<id>.vtt`. A 2-minute video takes several minutes per format on 4 cores. Never commit a
@@ -82,7 +84,7 @@ voice down to fill time: add a step to the example instead.
 
 ```yaml
 voice: workers-ai:arcas         # or dir:<folder>, see "Pre-made narration"
-theme: navy                     # navy (default) | black
+theme: navy                     # navy (default) | black | whiteboard | chalkboard | mechanism
 captions: small                 # off | small | karaoke
 pace: { gap: 0.7, tail: 2.0 }   # see "Pace"
 colors:                         # one colour per actor, used everywhere
@@ -303,6 +305,56 @@ or a segment's last beat wouldn't get its `beatHold`, the next segment waits. A 
 that can't be fixed that way, a crowded page, or elements that arrive too close
 together are printed as warnings naming the segment and the cue. `--strict` makes
 warnings fail the render.
+
+## Themes
+
+`theme:` sets the look, file-wide or on one video. The same script renders in every theme: layouts,
+cues, pages and beats don't change, only how things look and how they draw on. Compare them on stills
+before choosing: `node scripts/shorts/render.mjs <short.yaml> --video <id> --theme whiteboard --at 40,75`.
+
+| theme | look | how things enter | page break (`erase`) |
+|---|---|---|---|
+| `navy` (default), `black` | outlines in pastel neon on a dark board | pop with overshoot, a soft pulse as they land | a chalky band sweeps the board |
+| `whiteboard` | dry-erase marker on a glossy white board (faint ghost marks, a window sheen) | every outline, arrow, icon and hand-written word is **drawn stroke by stroke** by a floating marker in the element's colour, which flies in, writes and parks off the board | a felt eraser sweeps the board |
+| `chalkboard` | chalk on a matte green slate in a wooden frame | the same drawing in grainy chalk, with no visible hand or stick | the wipe leaves a damp streak that dries |
+| `mechanism` | a colour-coded technical plate: warm paper, each actor a flat tint ringed in a darker shade of its own colour, a grotesk for labels and mono caps for figure lines | colour floods in from the left of each part | a paper band with an ink rule |
+
+**Using the hand-drawn themes (`whiteboard`, `chalkboard`).** Nothing new is needed in the script.
+What to know when writing one:
+
+- **What is drawn and what stays typeset.** Outlines (chips, nodes, boxes, circles, bubbles, cards,
+  chats, list chips, dots), arrows and meshes, built-in and library line icons, and all text in the
+  hand font (titles, kickers, `text`, chip and node labels, box, icon and list titles, bubble and chat
+  text, arrow and mesh labels, card titles) are drawn as strokes. Code stays typeset in mono and
+  readable: `font: mono` chips, `sub:` lines, card lines, packets, the terminal. Stamps and brand marks
+  stay as they are (a brand mark is never redrawn).
+- **The handwriting** is a single-line font (EMS Tech on the whiteboard, EMS Delight in chalk) that
+  covers Latin letters, digits, ASCII punctuation and `· → ← × − ✓ ° ² ± … ≈ μ`. A text with any other
+  character (accents beyond Latin-1, CJK) stays in the typeset hand font, so nothing is lost. Emoji stay
+  emoji. Small-caps titles are written in normal case.
+- **Timing.** An element draws over 0.35-1.8 s, longer for more ink (a long title up to 2.4 s), starting
+  on its cue: its outline first, then its words. `pace.enter` still times fades and arrows' labels, but
+  the stroke speed comes from the amount of ink. Leave about 1.5 s between two big elements, or the
+  pens overlap (up to three markers show at once). Pulses are off: the drawing is the landing. A `ring`
+  beat draws a loop round the element, holds it about 2.4 s and fades it. `focus` draws a dashed loop,
+  `strike` a red line.
+- **Text changes** (`text: { id: ... }`) rewrite the words on their beat; a `color:` beat recolours
+  the ink at once.
+- **Layout.** Keep the same sizes as for navy (hand text at 24 px or more). The handwriting is fitted
+  into the space the typeset words take, so nothing reflows between themes.
+- **Rendering cost.** A hand-drawn frame takes about twice as long as a navy one (about 0.45 s per
+  frame in landscape on this machine, mostly encoding the textured board), so budget roughly 15 minutes
+  per format for a 3-minute video with 3 workers. Chalk is about half as slow again.
+
+The engines live in `scripts/shorts/page/themes/` (`sketch.js` reads each element's layout and
+schedules its strokes; `marker.js`, `chalk.js` and `board.js` draw them).
+
+Some themes adapt code from Lemo-Opuscar by Lemomo (LemoLab), MIT, https://github.com/lemomo-ai/lemo-opuscar
+
+The adapted files are listed in `scripts/shorts/page/themes/LEMO-NOTICE.md`. Lemo-Opuscar's style docs are CC BY-NC 4.0: the copies kept in
+`themes/vendor-lemo/` and the passages adapted from them are listed in
+`themes/REBUILD-BEFORE-COMMERCIAL-USE.md` and must be rewritten before commercial use. The
+single-line fonts are SIL OFL 1.1 (`themes/fonts/OFL.txt`).
 
 ## Narration
 

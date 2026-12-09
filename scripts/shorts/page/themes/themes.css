@@ -1,0 +1,172 @@
+/*
+ * The extra looks of `canvas` scenes (themes/index.js). navy and black stay in canvas.css.
+ * whiteboard and chalkboard draw outlines, arrows and hand-written words as strokes
+ * (themes/sketch.js), so here they hide those DOM outlines and that DOM text (`.sk`), and restyle
+ * what stays DOM: code lines, terminals, packets, stamps, captions, the end card.
+ */
+.bg canvas.board { position: absolute; inset: 0; }
+.sk-layer { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+/* ---------------------------------------------------------- hand-drawn (.sk) -- */
+.sk .sk-hide { -webkit-text-fill-color: transparent; text-shadow: none; }
+.sk .sk-hide .emoji { -webkit-text-fill-color: initial; }
+.sk .sk-hide :is(.cv-bubble-stamp, .cv-sub, .cv-mark, .cv-card-line) { -webkit-text-fill-color: currentColor; }
+.sk .sk-hide-svg { visibility: hidden; }
+.sk .cv-chip, .sk .cv-node, .sk .cv-circle, .sk .cv-bubble, .sk .cv-card, .sk .cv-chat, .sk .cv-chat-msg, .sk .cv-box {
+  border-color: transparent !important; background: transparent;
+}
+.sk .cv-dots i { border-color: transparent; background: color-mix(in srgb, var(--c, var(--ink)) 22%, transparent); }
+.sk .cv-chat-bar { border-bottom-color: transparent; }
+.sk .cv-arrow, .sk .cv-arrow *, .sk .cv-mesh, .sk .cv-mesh *, .sk .cv-ring, .sk .cv-focus { visibility: hidden; }
+.sk .cv-title.underline { background: none; }
+.sk .cv-title { font-variant: normal; }
+.sk .cv-arrow-label, .sk .cv-mesh-label { background: none; }
+.sk .cv-struck::after { display: none; }
+
+/* ---------------------------------------------------------------- whiteboard -- */
+.theme-whiteboard {
+  --ink: #23262c; --muted: #5f646d; --page: #f3f2ee; --fill: #f7f6f3; --accent-ui: #a84f25;
+  --term-bg: #fdfdfb; --term-line: #b9bdc3; --term-line-2: #d9dbde; --term-dim: #5f646d;
+}
+.theme-whiteboard .bg { background: #f2f1ed; }
+.theme-whiteboard .progress { background: rgb(35 38 44 / 0.08); }
+.theme-whiteboard .cv-kicker, .theme-whiteboard .cv-cardover-kicker { color: #a84f25; }
+.theme-whiteboard .cv-card { color: #2b2f36; }
+.theme-whiteboard .cv-chip .cv-sub, .theme-whiteboard .cv-node .cv-sub { color: #4d525b; opacity: 1; }
+.theme-whiteboard .tk-key { color: #2a5cb3; }
+.theme-whiteboard .tk-str { color: #2e7a4d; }
+.theme-whiteboard .tk-num { color: #94650a; }
+.theme-whiteboard .tk-lit { color: #b3366f; }
+.theme-whiteboard .tk-arrow { color: #127478; }
+.theme-whiteboard .tk-url { color: #23262c; }
+.theme-whiteboard .cv-hl.on { background: color-mix(in srgb, var(--c) 18%, transparent); }
+.theme-whiteboard .cv-packet { color: #fff; box-shadow: 0 0 0 4px var(--page), 0 3px 8px rgb(0 0 0 / 0.12); }
+.theme-whiteboard .cv-stamp, .theme-whiteboard .cv-bubble-stamp { background: rgb(255 255 255 / 0.75); }
+.theme-whiteboard .cv-bubble-stamp { border-color: #c0392f; color: #c0392f; }
+.theme-whiteboard .cv-eraser { display: none; }
+/* The terminal: a white sheet pinned to the board, with real output in dark ink. */
+.theme-whiteboard .cv-term { border-radius: 10px; box-shadow: 0 10px 24px rgb(40 40 50 / 0.16), 0 1px 0 rgb(0 0 0 / 0.05); }
+.theme-whiteboard .cv-term-line, .theme-whiteboard .cv-term-scroll { color: #23262c; }
+.theme-whiteboard .cv-term .ps1 { color: #2e7a4d; }
+.theme-whiteboard .cv-term .cmd { color: #111317; }
+.theme-whiteboard .cv-term .cursor { background: #23262c; }
+.theme-whiteboard .cv-term-gap { color: #8a8f98; }
+.theme-whiteboard .cv-term-bar i:nth-child(1) { background: #c0392f; }
+.theme-whiteboard .cv-term-bar i:nth-child(2) { background: #d9a637; }
+.theme-whiteboard .cv-term-bar i:nth-child(3) { background: #2e7a4d; }
+/* Captions: an off-white label with a short marker dash. */
+.theme-whiteboard.cap-small .cap {
+  color: #23262c; text-shadow: none; font-family: var(--font-sans); font-weight: 600;
+  background: rgb(255 255 255 / 0.9); padding: 8px 26px 10px; border-radius: 18px; box-shadow: 0 4px 14px rgb(40 40 50 / 0.12);
+  border-left: 8px solid #a84f25;
+}
+.theme-whiteboard.cap-small .cap .w.now { color: #000; text-shadow: none; }
+.theme-whiteboard.cap-small .cap .w.later { color: rgb(35 38 44 / 0.86); }
+.theme-whiteboard .endcard { background: radial-gradient(ellipse 70% 45% at 50% 33%, rgb(250 250 247 / 0.94) 0%, transparent 100%); }
+.theme-whiteboard.fmt-landscape .endcard { background: radial-gradient(ellipse 55% 60% at 50% 47%, rgb(250 250 247 / 0.94) 0%, transparent 100%); }
+
+/* ---------------------------------------------------------------- chalkboard -- */
+.theme-chalkboard {
+  --ink: #f2f0e6; --muted: #b9c2b8; --page: #17271f; --fill: #17271f; --accent-ui: #ffb071;
+  --term-bg: #0d1712; --term-line: #3c5247; --term-line-2: #2a3d33; --term-dim: #9fb0a5;
+}
+.theme-chalkboard .bg { background: #16261e; }
+.theme-chalkboard .progress { background: rgb(242 240 230 / 0.08); }
+.theme-chalkboard .brand { color: #f2f0e6; }
+.theme-chalkboard .cv-kicker, .theme-chalkboard .cv-cardover-kicker { color: #ffb071; }
+.theme-chalkboard .cv-card { color: #e6e8df; }
+.theme-chalkboard .tk-key { color: #a9cdf5; }
+.theme-chalkboard .tk-str { color: #b4e3aa; }
+.theme-chalkboard .tk-num { color: #fbe08a; }
+.theme-chalkboard .tk-lit { color: #f7b2cf; }
+.theme-chalkboard .tk-arrow { color: #8fdbe0; }
+.theme-chalkboard .tk-url { color: #f2f0e6; }
+.theme-chalkboard .cv-packet { color: #14221b; }
+.theme-chalkboard .cv-stamp, .theme-chalkboard .cv-bubble-stamp { background: rgb(22 38 30 / 0.7); }
+.theme-chalkboard .cv-bubble-stamp { border-color: #ff9a8c; color: #ff9a8c; }
+/* The wipe leaves a faint chalk haze where it passed. */
+.theme-chalkboard .cv-eraser { background: linear-gradient(90deg, transparent 0%, rgb(230 235 225 / 0.06) 30%, rgb(230 235 225 / 0.13) 50%, rgb(230 235 225 / 0.06) 70%, transparent 100%); }
+.theme-chalkboard .cv-term { border-radius: 12px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.03); }
+.theme-chalkboard .cv-term-line, .theme-chalkboard .cv-term-scroll { color: #e6e9df; }
+.theme-chalkboard .cv-term .ps1 { color: #a3dc98; }
+.theme-chalkboard .cv-term .cursor { background: #e6e9df; }
+.theme-chalkboard.cap-small .cap { background: rgb(10 18 14 / 0.72); padding: 8px 26px 10px; border-radius: 14px; color: #f2f0e6; text-shadow: none; }
+.theme-chalkboard.cap-small .cap .w.now { color: #fff; text-shadow: none; }
+.theme-chalkboard.cap-small .cap .w.later { color: rgb(242 240 230 / 0.86); }
+
+/* ----------------------------------------------------------------- mechanism -- */
+/* Warm paper; each actor a flat tint ringed in a darker shade of its own colour (the palette holds that
+   shade, so text and outlines use --c as is); a grotesk for labels, mono caps for figure lines. */
+.theme-mechanism {
+  --ink: #25282d; --muted: #6f6a62; --page: #f3f0ea; --fill: #faf8f3; --accent-ui: #e8472a; --paper: #f3f0ea;
+  --term-bg: #faf8f3; --term-line: #25282d; --term-line-2: #dcd7ce; --term-dim: #6f6a62;
+  --hand: 'Funnel Sans', 'Inter', sans-serif;
+}
+.theme-mechanism .bg { background: #f3f0ea; }
+.theme-mechanism .progress { background: #e2ddd3; }
+.theme-mechanism .progress i { background: #25282d; }
+.theme-mechanism .brand { color: #25282d; }
+.theme-mechanism .font-hand { font-weight: 600; }
+.theme-mechanism .cv-el { --tint: color-mix(in srgb, var(--c, var(--ink)) 18%, #faf8f3); }
+/* Colour floods in from the left edge as a part appears, with a thin pale wet front (--enter: 0..1, set per frame). */
+.theme-mechanism .cv-chip, .theme-mechanism .cv-node, .theme-mechanism .cv-circle, .theme-mechanism .cv-bubble, .theme-mechanism .cv-list .cv-chip {
+  --e: calc(var(--enter, 1) * 118%);
+  background: linear-gradient(100deg, var(--tint) calc(var(--e) - 8%), #fffdf7 calc(var(--e) - 3%), #faf8f3 var(--e));
+  border-width: 2px; border-color: var(--c, var(--ink));
+}
+.theme-mechanism .cv-list .cv-chip { --tint: color-mix(in srgb, var(--c, var(--ink)) 18%, #faf8f3); }
+.theme-mechanism .cv-chip { border-radius: 10px; font-weight: 600; }
+.theme-mechanism .cv-node { border-radius: 12px; }
+.theme-mechanism .cv-node .cv-label { font-weight: 650; letter-spacing: -0.015em; }
+.theme-mechanism .cv-node .cv-sub, .theme-mechanism .cv-chip .cv-sub { color: #5e5a54; opacity: 1; }
+.theme-mechanism .cv-bubble { border-radius: 16px; font-weight: 500; }
+.theme-mechanism .cv-kicker, .theme-mechanism .cv-cardover-kicker {
+  font-family: var(--font-mono); font-weight: 500; font-size: 22px; letter-spacing: 0.16em; color: #6f6a62;
+}
+.theme-mechanism .cv-title { font-family: 'Funnel Display', var(--hand); font-weight: 650; letter-spacing: -0.025em; font-variant: normal; color: #25282d; }
+.theme-mechanism .cv-title.underline { background: linear-gradient(#25282d, #25282d) bottom / 100% 1.5px no-repeat; padding-bottom: 12px; }
+.theme-mechanism .cv-text { font-weight: 500; }
+.theme-mechanism .cv-card { background: #faf8f3; border: 1.5px solid var(--c, var(--ink)); border-radius: 6px; color: #25282d; }
+.theme-mechanism .cv-card-title, .theme-mechanism .cv-list-title {
+  font-family: var(--font-mono); font-weight: 500; font-size: 18px; letter-spacing: 0.16em; color: var(--c, #6f6a62);
+}
+.theme-mechanism .cv-box { border-width: 2px; border-radius: 10px; }
+.theme-mechanism .cv-box.solid { background: color-mix(in srgb, var(--c, var(--muted)) 5%, #f8f6f1); }
+.theme-mechanism .cv-box > .cv-label { font-weight: 650; }
+.theme-mechanism .cv-chat { border-width: 2px; border-radius: 12px; background: #faf8f3; }
+.theme-mechanism .cv-chat-msg { border-width: 2px; border-radius: 12px; font-weight: 500; background: color-mix(in srgb, var(--c) 14%, #faf8f3); }
+.theme-mechanism .cv-arrow-line { stroke-width: 2.6; }
+.theme-mechanism .cv-arrow-label { font-family: var(--font-mono); font-weight: 500; font-size: 22px; background: var(--page); }
+.theme-mechanism .cv-packet { color: #faf8f3; box-shadow: 0 0 0 3px var(--page); }
+.theme-mechanism .cv-stamp, .theme-mechanism .cv-bubble-stamp { font-family: var(--font-mono); letter-spacing: 0.12em; border-width: 3px; background: rgb(250 248 243 / 0.85); }
+.theme-mechanism .cv-bubble-stamp { border-color: #c4361c; color: #c4361c; }
+.theme-mechanism .cv-struck::after { background: #c4361c; height: 4px; }
+.theme-mechanism .cv-focus { stroke-width: 1.6; stroke-dasharray: 6 6; }
+.theme-mechanism .cv-ring { stroke-width: 1.8; }
+.theme-mechanism .cv-dots i { border-width: 2px; background: color-mix(in srgb, var(--c, var(--ink)) 30%, #faf8f3); }
+.theme-mechanism .cv-mesh-label { background: var(--page); }
+.theme-mechanism .tk-key { color: #4a64b8; }
+.theme-mechanism .tk-str { color: #3f7a66; }
+.theme-mechanism .tk-num { color: #8a6814; }
+.theme-mechanism .tk-lit { color: #a8456f; }
+.theme-mechanism .tk-arrow { color: #2f7385; }
+.theme-mechanism .tk-url { color: #25282d; }
+.theme-mechanism .cv-hl.on { background: color-mix(in srgb, var(--c) 16%, transparent); box-shadow: 0 0 0 2px var(--c); }
+/* A page break: a clean paper band with an ink rule at its front, like a sheet drawn across. */
+.theme-mechanism .cv-eraser { width: 120px; filter: none; border-radius: 0; background: linear-gradient(90deg, transparent, #f3f0ea 70%); border-right: 2px solid #25282d; }
+.theme-mechanism .cv-cardover-title { font-family: 'Funnel Display', sans-serif; font-weight: 650; letter-spacing: -0.025em; font-variant: normal; color: #25282d; }
+.theme-mechanism .cv-term { border: 1.5px solid #25282d; border-radius: 6px; }
+.theme-mechanism .cv-term-bar { border-bottom: 1.3px solid #25282d; }
+.theme-mechanism .cv-term-bar i { border-radius: 2px; background: #dcd7ce; }
+.theme-mechanism .cv-term-bar span { letter-spacing: 0.08em; text-transform: uppercase; }
+.theme-mechanism .cv-term-line, .theme-mechanism .cv-term-scroll { color: #25282d; }
+.theme-mechanism .cv-term .ps1 { color: #3f7a66; }
+.theme-mechanism .cv-term .cmd { color: #111317; }
+.theme-mechanism .cv-term .cursor { background: #25282d; }
+.theme-mechanism .cv-term-cmd { border-bottom: 1.3px solid #dcd7ce; }
+.theme-mechanism.cap-small .cap { color: #25282d; text-shadow: none; justify-content: flex-start; text-align: left; font-weight: 500; }
+.theme-mechanism.cap-small .cap .w.now { color: #000; text-shadow: none; }
+.theme-mechanism.cap-small .cap .w.later { color: rgb(37 40 45 / 0.82); }
+.theme-mechanism .endcard { background: radial-gradient(ellipse 70% 45% at 50% 33%, rgb(243 240 234 / 0.95) 0%, transparent 100%); }
+.theme-mechanism.fmt-landscape .endcard { background: radial-gradient(ellipse 55% 60% at 50% 47%, rgb(243 240 234 / 0.95) 0%, transparent 100%); }
+.theme-mechanism .endcard-title { font-family: 'Funnel Display', sans-serif; font-weight: 650; letter-spacing: -0.025em; font-variant: normal; border-top: 1.5px solid #25282d; border-bottom: 1.5px solid #25282d; padding: 18px 10px; }
