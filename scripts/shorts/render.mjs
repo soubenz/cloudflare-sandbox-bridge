@@ -10,6 +10,8 @@
  *   --out <dir>          where the files go (default: scripts/shorts/.out)
  *   --stills <n>         also save n representative frames per format as PNG
  *   --at <t>[,<t>]       only save frames at these times (seconds), no MP4
+ *   --from <s> --to <s>  render only this excerpt (seconds of the video), its audio cut to match:
+ *                        <id>-<format>-<from>-<to>s.mp4 (no poster)
  *   --check              make the narration, check the length and holds (and, in the studio, the design rules:
  *                        design.mjs), write the timeline; no frames
  *   --strict             fail on hold warnings (a diagram step or terminal output shown too briefly)
@@ -32,7 +34,7 @@ import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { chromium } from 'playwright';
 import { alignWords, mp3Of, processClip, SAMPLE_RATE, speak, transcribe, wavFile } from './narration.mjs';
-import { assertLength, buildTimeline, MAX_SECONDS, PACE, toVtt } from './timeline.mjs';
+import { assertLength, buildTimeline, clipRange, MAX_SECONDS, PACE, toVtt } from './timeline.mjs';
 import { brandElementIds, checkBrandBeats, loadManifest, prepareSceneAssets, trademarkLine } from './assets.mjs';
 import { ICON_NAMES } from './page/canvas.js';
 import { mixWarnings, THEME_NAMES, THEMES } from './page/themes/index.js';
@@ -59,6 +61,8 @@ function args(argv) {
     else if (a === '--out') o.out = resolve(val());
     else if (a === '--stills') o.stills = Number(val());
     else if (a === '--at') o.at = val().split(',').map(Number);
+    else if (a === '--from') o.from = Number(val());
+    else if (a === '--to') o.to = Number(val());
     else if (a === '--check') o.check = true;
     else if (a === '--strict') o.strict = true;
     else if (a === '--workers') o.workers = Math.max(1, Number(val()));
@@ -68,7 +72,8 @@ function args(argv) {
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else o.file = resolve(a);
   }
-  if (!o.file) throw new Error('usage: node scripts/shorts/render.mjs <short.yaml> [--formats vertical,landscape] [--video id] [--out dir] [--stills n] [--at t,...] [--check]');
+  if (!o.file) throw new Error('usage: node scripts/shorts/render.mjs <short.yaml> [--formats vertical,landscape] [--video id] [--out dir] [--stills n] [--at t,...] [--from s --to s] [--check]');
+  if ((o.from != null || o.to != null) && o.at) throw new Error('--from/--to render an excerpt as an MP4; --at saves frames only: use one or the other');
   if (o.theme && !THEME_NAMES.includes(o.theme)) throw new Error(`--theme takes ${THEME_NAMES.join(', ')}, not ${o.theme}`);
   const bad = o.formats.filter((f) => !FORMATS[f]);
   if (bad.length || !o.formats.length) throw new Error(`--formats takes ${Object.keys(FORMATS).join(' and/or ')}, not ${bad.join(', ') || 'nothing'}`);
@@ -394,7 +399,8 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser) 
       stillTimes.push(Number(Math.min(t, timeline.duration - 0.2).toFixed(2)));
     }
   }
-  const wantPoster = format === 'landscape' && !o.at;
+  const excerpt = o.from != null || o.to != null;
+  const wantPoster = format === 'landscape' && !o.at && !excerpt;
   if (stillTimes.length || wantPoster) {
     const page = await openPage(browser, format, timeline, needed);
     for (const [k, t] of stillTimes.entries()) {
@@ -411,8 +417,10 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser) 
   }
   if (o.at) return;
 
-  const frames = Math.ceil(timeline.duration * o.fps);
-  const work = join(o.cache, 'build', tag);
+  // The whole video, or an excerpt (--from/--to): its frames, and the audio cut to the same span.
+  const R = excerpt ? clipRange(timeline.duration, o.fps, o.from, o.to) : { first: 0, last: Math.ceil(timeline.duration * o.fps), start: 0, length: timeline.duration };
+  const frames = R.last - R.first;
+  const work = join(o.cache, 'build', excerpt ? `${tag}-${R.first}-${R.last}` : tag);
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
   const n = Math.min(o.workers, frames);
@@ -423,18 +431,19 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser) 
     done++;
     if (done % 150 === 0 || done === frames) log(`  ${format} frames ${done}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   };
-  const chunks = Array.from({ length: n }, (_, k) => ({ from: k * per, to: Math.min(frames, (k + 1) * per), file: join(work, `chunk-${k}.mp4`) })).filter((c) => c.from < c.to);
+  const chunks = Array.from({ length: n }, (_, k) => ({ from: R.first + k * per, to: R.first + Math.min(frames, (k + 1) * per), file: join(work, `chunk-${k}.mp4`) })).filter((c) => c.from < c.to);
   await Promise.all(chunks.map((c) => renderChunk(browser, format, timeline, needed, o.fps, c.from, c.to, c.file, tick)));
   writeFileSync(join(work, 'chunks.txt'), chunks.map((c) => `file '${c.file}'`).join('\n'));
-  const mp4 = join(o.out, `${tag}.mp4`);
+  const mp4 = join(o.out, excerpt ? `${tag}-${R.start.toFixed(1)}-${(R.start + R.length).toFixed(1)}s.mp4` : `${tag}.mp4`);
   await ffmpeg([
     '-f', 'concat', '-safe', '0', '-i', join(work, 'chunks.txt'),
+    ...(excerpt ? ['-ss', R.start.toFixed(6), '-t', R.length.toFixed(6)] : []),
     '-i', audio,
     '-map', '0:v', '-map', '1:a',
     '-c:v', 'copy',
     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000',
     '-c:a', 'aac', '-b:a', '160k', '-ac', '2', '-ar', '48000',
-    '-t', timeline.duration.toFixed(3),
+    '-t', R.length.toFixed(3),
     '-movflags', '+faststart',
     mp4,
   ]);

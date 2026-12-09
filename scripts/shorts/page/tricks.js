@@ -93,3 +93,14 @@ export function zigzagPath(w, h, { teeth } = {}) {
 
 /** Expands a bracket's `label` ("{n} failed searches") with the number of lines it spans so far. */
 export const bracketLabel = (label, n) => String(label ?? '').replace(/\{n\}/g, String(n));
+
+/**
+ * A terminal's output lines without the blank left margin they all share (spaces or tabs; blank lines
+ * don't count): `dedent: true` on a terminal, so a right-aligned counter's padding doesn't push the
+ * line past a narrow window. Only that shared margin goes; every other character stays.
+ */
+export function dedentLines(lines) {
+  const pads = lines.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)[0].length);
+  const n = pads.length ? Math.min(...pads) : 0;
+  return n ? lines.map((l) => (l.trim() ? l.slice(n) : l)) : lines;
+}

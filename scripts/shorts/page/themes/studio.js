@@ -36,25 +36,29 @@ export function surfaceLayout(name) {
  * Frame geometry per format (frame pixels). One background: the slate fills the frame edge to edge,
  * and the header (logo, progress line) and the captions lie on it. The stage is the band between
  * them where a board's grid is fitted; `safe` is where its things may stand (DESIGN.margin of the
- * frame from each edge, and `clear` px off the header and the captions). The vertical frame is laid
- * out phone first: a slim header, a tall stage, the captions low (PHONE_CAPTIONS) but above the
- * app's own buttons (the lowest ~15 % of the frame).
+ * frame from each edge, inside the stage, and `clear` px off the header and the captions). The
+ * vertical frame is laid out for the apps that play it (TikTok, Reels, Shorts): everything the video
+ * says stays inside TIKTOK.safe, clear of the app's own top bar, action rail and caption block, so the
+ * header starts at y 150 (`barTop`), the stage stops 150 px short of the right edge and the captions
+ * (PHONE_CAPTIONS) sit just under the stage.
  */
 export const STUDIO = {
   vertical: {
     size: [1080, 1920],
-    bar: 104, // the header's height; the progress line is its last 6 px
-    stage: { x: 0, y: 104, w: 1080, h: 1390 }, // ends at 1494, just above the captions (1500)
+    barTop: 150, // the header sits under the app's top bar ("Following | For You", y 40-110)
+    bar: 64, // the header's height; the progress line is its last 6 px (y 208-214)
+    stage: { x: 54, y: 214, w: 876, h: 1016 }, // x 54-930 (the action rail is right of 930), y 214-1230, above the captions (1250)
     clear: 24, // keep this far off the header and the captions
     // The board steps back where it is (`dockK` is how far it shrinks on its way out) and fades while
     // the monitor pops up over the slate.
     dockK: 0.86,
-    monitor: { w: 1032, h: 1010, at: 0.5 }, // the monitor's size, and where it sits in the stage's free height (0 top, 1 bottom)
-    bezel: { side: 14, top: 14, bottom: 34 }, // the monitor's frame round the screen (a chin at the bottom)
+    monitor: { w: 876, h: 900, at: 0.5 }, // the monitor's size, and where it sits in the stage's free height (0 top, 1 bottom)
+    bezel: { side: 8, top: 10, bottom: 30 }, // the monitor's frame round the screen (a chin at the bottom)
     stand: 0,
   },
   landscape: {
     size: [1920, 1080],
+    barTop: 0,
     bar: 66,
     stage: { x: 0, y: 66, w: 1920, h: 890 }, // ends at 956, just above the captions (962)
     clear: 24,
@@ -65,8 +69,24 @@ export const STUDIO = {
   },
 };
 
-/** The studio's caption band in the vertical frame (brand.css `.studio.cap-small #captions`): its bottom, 1630, stays above the app's buttons. */
-export const PHONE_CAPTIONS = { top: 1500, height: 130 };
+/** The studio's caption band in the vertical frame (brand.css `.studio.cap-small #captions`): y 1250-1380, inside TIKTOK.safe. */
+export const PHONE_CAPTIONS = { top: 1250, height: 130 };
+
+/**
+ * Where the short-video apps leave a vertical frame alone (frame pixels, measured on a mock of TikTok's
+ * UI over our stills; Reels and Shorts cover less). `safe` is everything we draw that must be read:
+ * the logo, the board, the terminal and our captions. The zones are what the app lays over the video,
+ * named in the design warnings (design.mjs `tiktokWarnings`).
+ */
+export const TIKTOK = {
+  safe: { x: 54, y: 150, w: 876, h: 1250 }, // x 54-930, y 150-1400
+  zones: {
+    top: 'the app\'s top bar ("Following | For You")',
+    right: 'the app\'s action rail (like, comment, share)',
+    bottom: 'the app\'s caption block and buttons',
+    left: 'the edge of the phone',
+  },
+};
 
 /** The share of the frame kept clear at each edge (design.mjs DESIGN.margin, the same number). */
 export const FRAME_MARGIN = 0.08;
@@ -85,10 +105,11 @@ export function studioLayout(format) {
   const k = G.dockK;
   const frame = { x: 0, y: 0, w: FW, h: FH };
   const inner = { ...S };
-  const sx = FRAME_MARGIN * FW;
+  const left = Math.max(FRAME_MARGIN * FW, S.x);
+  const right = Math.min(FW - FRAME_MARGIN * FW, S.x + S.w);
   const top = Math.max(FRAME_MARGIN * FH, S.y + G.clear);
   const bottom = Math.min(FH - FRAME_MARGIN * FH, S.y + S.h - G.clear);
-  const safe = { x: sx, y: top, w: FW - 2 * sx, h: bottom - top };
+  const safe = { x: left, y: top, w: right - left, h: bottom - top };
   const dock = { x: S.x + (S.w * (1 - k)) / 2, y: S.y + (S.h * (1 - k)) / 2, w: S.w * k, h: S.h * k };
   const map = (r) => ({ x: dock.x + (r.x - S.x) * k, y: dock.y + (r.y - S.y) * k, w: r.w * k, h: r.h * k });
   const mw = Math.min(G.monitor.w, S.w);
@@ -97,5 +118,5 @@ export function studioLayout(format) {
   const B = G.bezel;
   const screen = { x: monitor.x + B.side, y: monitor.y + B.top, w: monitor.w - 2 * B.side, h: monitor.h - B.top - B.bottom };
   const stand = G.stand ? { x: monitor.x + monitor.w / 2, y: monitor.y + monitor.h, h: G.stand } : null;
-  return { frame, bar: G.bar, stage: { ...S }, safe, inner, dock, dockInner: map(inner), k, monitor, screen, stand };
+  return { frame, bar: G.bar, barTop: G.barTop || 0, stage: { ...S }, safe, inner, dock, dockInner: map(inner), k, monitor, screen, stand };
 }

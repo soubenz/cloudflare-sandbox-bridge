@@ -17,7 +17,7 @@ import { THEMES } from './themes/index.js';
 import { createSketch } from './themes/sketch.js';
 import { DARK_PALETTE, PHONE } from './themes/brand.js';
 import { studioLayout, surfaceLayout } from './themes/studio.js';
-import { barLength, bracketLabel, figureSvg, figuresRowSvg, formatCount, valueAt, zigzagPath } from './tricks.js';
+import { barLength, bracketLabel, dedentLines, figureSvg, figuresRowSvg, formatCount, valueAt, zigzagPath } from './tricks.js';
 
 /** The colour names a script can use, in the dark boards' shades (themes/brand.js holds every theme's). */
 export const PALETTE = DARK_PALETTE;
@@ -294,6 +294,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   const terminals = [];
 
   let lastDock = 0;
+  let lastPop = 0; // the studio monitor's pop (1: fully up); its words are measured only then, not while it opens or closes
   function addItem(id, spec, node, kind) {
     const it = { id, spec, node, kind, ev: [], hw: 0, hh: 0, pos: spec.pos ? [...spec.pos] : [W / 2, H / 2] };
     if (node?.dataset) node.dataset.id = id;
@@ -974,6 +975,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       splitness = pop > 0 ? 1 : 0;
     }
     lastDock = STU ? dockK : splitness;
+    lastPop = STU ? pop : 1;
     const sc = lerp(ra.s, rb.s, lk);
     // A very small, slow drift keeps the board alive.
     const dx = DRIFT * Math.sin(t * 0.21) * sc;
@@ -1048,6 +1050,14 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
           shownAt: st.shownAt, textAt: st.textAt, colorNow: st.color || it.spec.color, ringAt: st.ringAt, ringColor: st.color || it.spec.color,
           struckAt: st.struckAt, scribbleAt: st.scribbleAt, childShown: null,
         };
+      }
+      // In the hand-drawn themes a bubble's stamp slams on once the bubble has been written (its outline
+      // and words take ~1.5 s of ink), not while it is still an empty outline. Other themes show it with the bubble.
+      if (sk && it.kind === 'bubble' && it.spec.stamp) {
+        const stampEl = it.stampEl || (it.stampEl = n.querySelector('.cv-bubble-stamp'));
+        const k = st.shownAt == null ? 0 : clamp((t - st.shownAt - (it.spec.stampAt ?? 1.6)) / 0.25, 0, 1);
+        stampEl.style.opacity = k > 0 ? '1' : '0';
+        stampEl.style.transform = `rotate(-9deg) scale(${lerp(1.8, 1, easeOut(k)).toFixed(4)})`;
       }
       if (WRITE_KINDS.has(it.kind)) n.style.clipPath = st.reveal >= 1 ? 'none' : `inset(-30% ${((1 - st.reveal) * 100).toFixed(1)}% -30% -4%)`;
       if (st.color) n.style.setProperty('--c', colorOf(st.color));
@@ -1411,7 +1421,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
 
   /**
    * What is on the board now, for the design checks (scripts/shorts/design.mjs): call after update(t).
-   * { docked, page, turning, board: {x,y,w,h}, items: [{ id, kind, page, rect, vis }], texts: [{ id, px, text }] },
+   * { docked, page, turning, board: {x,y,w,h}, stage, monitor?, items: [{ id, kind, page, rect, vis }], texts: [{ id, px, text }] },
    * all in frame pixels. `items` are the board's own elements (not arrows, packets, the terminal or
    * brackets); `texts` every visible word on the board, in arrows' labels and packets, and in the terminal
    * while it shows, with the size it is drawn at.
@@ -1422,6 +1432,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     const board = STU ? { ...STU.frame } : (() => { const r = regionRect('canvas'); return { x: r.x, y: r.y, w: W * r.s, h: H * r.s }; })();
     const shown = (el) => { for (let e = el; e && e !== root.parentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.3) return false; } return true; };
     const out = { docked: lastDock > 0.01, dock: lastDock, page: pg.cur, turning: pg.prev != null && pg.k < 1, board, stage: STU ? { ...STU.stage } : null, items: [], texts: [] };
+    // The studio's monitor, while it shows (the design checks keep it inside the apps' safe area).
+    if (STU && studio.monitor.style.visibility === 'visible' && Number(studio.monitor.style.opacity || 0) >= 0.3) out.monitor = frame(studio.monitor);
     for (const it of items.values()) {
       if (['arrow', 'mesh', 'packet', 'terminal', 'item', 'bracket'].includes(it.kind)) continue;
       const vis = Number(it.node.style.opacity || 0);
@@ -1429,7 +1441,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       out.items.push({ id: it.id, kind: it.kind, page: it.page, rect: frame(it.node), vis });
     }
     const roots = [layer];
-    if (lastDock > 0.99 || !STU) roots.push(...terminals.map((x) => x.term.el));
+    if ((lastDock > 0.99 && lastPop > 0.999) || !STU) roots.push(...terminals.map((x) => x.term.el));
     for (const r of roots) {
       const walker = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
       let tn;
@@ -1473,7 +1485,10 @@ function buildTerminal(id, spec, colorOf, { studio = false } = {}) {
   el.appendChild(body);
 
   const clip = spec.clip || 400;
-  const all = String(spec.output || '').replace(/\n$/, '').split('\n');
+  // `dedent: true` drops the blank left margin every output line shares (a right-aligned counter's
+  // padding), so a narrow window shows the whole line; no other character changes.
+  const raw = String(spec.output || '').replace(/\n$/, '').split('\n');
+  const all = spec.dedent ? dedentLines(raw) : raw;
   const keep = lineSet(spec.show, all.length);
   const rows = [];
   const marks = [];

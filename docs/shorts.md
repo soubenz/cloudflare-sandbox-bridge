@@ -62,6 +62,7 @@ node scripts/shorts/render.mjs labs/see-how-tools-reach-an-agent/learn/short.yam
 | `--out <dir>` | where files go (default `scripts/shorts/.out/`, gitignored) |
 | `--stills <n>` | also save n representative frames per format as PNG |
 | `--at <t>[,<t>]` | save frames at these times only, no MP4 (fast way to check a layout) |
+| `--from <s> --to <s>` | render only this excerpt of the video (seconds), with its audio cut to the same span: `<id>-<format>-<from>-<to>s.mp4`, no poster (a test clip of one passage; the whole video's narration and checks still run) |
 | `--check` | make the narration, check the length and holds (and, in the studio, the [Design rules](#design-rules)), write `<id>.timeline.json` and `<id>.vtt`; no frames |
 | `--strict` | fail on hold warnings instead of printing them |
 | `--workers <n>` | browser pages drawing frames in parallel (default 3) |
@@ -213,7 +214,7 @@ element to skip it).
 | `chip` | `text`, `sub`, `icon`, `font`: a rounded pill (a letter, a tool name, a status) |
 | `node` | `label`, `sub`, `icon`, `width`: a box for an actor (agent, server, gateway) |
 | `circle` | `text`: a small round node |
-| `bubble` | `text`, `side` (left or right), `width`, `stamp`: a chat bubble (`stamp: "Guess"` lands a small stamp on its corner) |
+| `bubble` | `text`, `side` (left or right), `width`, `stamp`, `stampAt`: a chat bubble (`stamp: "Guess"` lands a small stamp on its corner; in the hand-drawn themes it slams on `stampAt` seconds after the bubble starts drawing, default 1.6, once its words are written) |
 | `chat` | `title`, `logo`, `messages: [{ text, side, color, logo }]`, `width`, `highlight`: a chat window; `mark` lights words in it; `logo` puts an allowed brand mark in the title bar or a message |
 | `box` | `label` (`\n` breaks it), `labelSize`, `size: [w, h]`, `dashed` (default true), `labelAt: bottom`: a box drawn round other elements (declare it before them) |
 | `dots` | `n`, `size`, `gap`, `row`: a crowd of small dots (ten agents, twenty servers) |
@@ -227,7 +228,7 @@ element to skip it).
 | `packet` | `on` (an arrow), `label` (`\n` stacks it in rows), `reverse`, `dur`, `stay`, `lift`, `scale`: a pill that rides an arrow when it gets `travel` |
 | `stack` | `label`, `sub`, `size: [w, h]` (the front card), `n` (cards, 3), `offset`, `labelSize`, `subSize`, `font`: a labelled stack of cards, a whole collection as one thing (an index of twelve articles); `text: { id: { sub: "..." } }` changes its second line |
 | `figure`, `figures`, `bar`, `count`, `versus`, `timeline`, `magnifier`, `panel`, `bracket` | the drawing tricks: see [Drawing tricks](#drawing-tricks) |
-| `terminal` | `command`, `output` (verbatim), `show: "0-2,5-10"` (which output lines; gaps show as "…"), `clip`, `highlight: [{ id, match, lines, color, command }]` (`command: true` also lights it in the typed command), `size` (font px), `title`, `prompt`, `mask`, `typingSeconds`, `lineGap` (seconds per printed line, default 0.07; a watcher that prints every 0.1 s uses 0.1, so its lines arrive at their real pace), `follow: true` (scroll to the newest printed line, like `tail -f`) |
+| `terminal` | `command`, `output` (verbatim), `show: "0-2,5-10"` (which output lines; gaps show as "…"), `clip`, `dedent: true` (drop the blank left margin every output line shares, such as a right-aligned counter's padding, so a line fits a narrow window), `highlight: [{ id, match, lines, color, command }]` (`command: true` also lights it in the typed command), `size` (font px), `title`, `prompt`, `mask`, `typingSeconds`, `lineGap` (seconds per printed line, default 0.07; a watcher that prints every 0.1 s uses 0.1, so its lines arrive at their real pace), `follow: true` (scroll to the newest printed line, like `tail -f`) |
 
 Built-in icons: agent, server, gateway, key, clock, cloud, warn, check, cross, user, log, model,
 shield, sun, calendar, mail, search.
@@ -275,7 +276,8 @@ the top, and the output scrolls only to keep the latest highlight in view.
 
 Paste terminal output exactly as the command printed it in the lab: run it in a
 session, or against the lab's own services started from its `manifest.yaml`. Don't
-edit it. Use `show` to pick lines and `clip` to shorten long ones on screen. Anything
+edit it. Use `show` to pick lines and `clip` to shorten long ones on screen (`dedent` only drops the
+blank left margin all the lines share). Anything
 token-shaped (`Bearer …`, `sk-…`, `api_key=…`) is masked to `••••••••` in commands,
 output and cards before it reaches a frame. Add `mask:` regexes for anything else that
 must not show. A `card` is an illustration (say so in its title); a `terminal` is a
@@ -450,17 +452,26 @@ every video:
   no inset panel, no border). It never changes during a video, and the board is drawn on it.
 - **A slim header** laid on the slate, like a show's: the Opalix logo on its left, an optional show
   label on its right (`studio: { label: "System design" }`, file-wide or per video; small and quiet, and
-  best left off), and the orange progress line at its foot (104 px tall in vertical, 66 px in
-  landscape). It has no band colour of its own, only a faint darker fade at the very top for contrast.
+  best left off), and the orange progress line at its foot (64 px tall from y 150 in vertical, under
+  the apps' own top bar; 66 px from the top in landscape). It has no band colour of its own, only a
+  faint darker fade at the very top for contrast.
   Captions are the brand chrome's plates ([Brand layer](#brand-layer)), on the slate.
-- **A stage** between the header and the captions, the full width of the frame (vertical 1080 × 1390
-  px from y 104; landscape 1920 × 890 px from y 66), where a **surface** sits: a board's grid is fitted
+- **A stage** between the header and the captions (vertical 876 × 1016 px at x 54, y 214; landscape the
+  full width, 1920 × 890 px from y 66), where a **surface** sits: a board's grid is fitted
   to it. Things on the board keep the [Design rules](#design-rules)' margin from the frame's edges and
   stay clear of the header and the captions; in vertical, a page is centred in that room. A scene's
   own `regions` don't apply in the studio.
-- **Phone first.** In vertical the captions sit lower than in the other themes (1500-1630 px,
-  `PHONE_CAPTIONS` in `studio.js`), just above the lowest 15 % that TikTok, Reels and Shorts cover with
-  their own buttons, so the stage can take the height.
+- **The apps' safe area.** TikTok (and, less, Reels and Shorts) lays its own UI over a vertical video:
+  the "Following | For You" bar at the top (y 40-110), the action rail on the right (avatar, like,
+  comment, save, share: x 940-1080, from about y 640 to 1180) and the caption block and buttons at the
+  bottom (from about y 1140 on the left). Everything the vertical video says stays inside
+  `TIKTOK.safe` in `studio.js`, **x 54-930, y 150-1400**: the logo and the progress line from y 150,
+  the stage at x 54-930 (150 px clear on the right, so a board is centred a little left of the
+  frame's middle), the monitor, the end card, and the captions at 1250-1380 px (`PHONE_CAPTIONS`).
+  A vertical grid that fits the stage is 1000 × 1160. The design checks warn when anything on the board
+  or the monitor enters the app's zones; to see a cut as it would look in the app, lay a transparent
+  1080 × 1920 PNG of the app's UI over it (`ffmpeg -i clip.mp4 -i ui.png -filter_complex overlay`).
+  Landscape has no app overlay.
 
 **Surfaces.** What the stage shows, switched per board, never a theme switch:
 
@@ -471,8 +482,9 @@ every video:
 | `browser`, `editor` | reserved names for later surfaces; a script that uses them fails for now |
 
 A switch is an animation, not a cut. Board → terminal: the board's chalk steps back and fades out over
-0.75 s, and the monitor pops up a beat later with a little overshoot, centred on the slate (vertical:
-nearly the frame's width, about 13 lines of 40 px output; landscape: 1400 × 790 px on a stand).
+0.75 s, and the monitor pops up a beat later with a little overshoot, centred on the stage (vertical:
+the stage's width, 876 px, about 12 lines of 40 px output, 34 characters a line, so set `dedent` on a
+log whose lines are padded; landscape: 1400 × 790 px on a stand).
 Terminal → board: the monitor closes (0.35 s) and the board grows back. Both formats do the same: with
 one background a board shrunk to a docked card has no edge of its own (giving it one brings back the
 inset panel), and at a quarter of its size its words are ~20 px, too small to read, so it is clearer
@@ -486,10 +498,9 @@ give a page its own (`pages: [{ id: s6, surface: terminal }]`): once any page na
 page opens on its own (default `board`), and beats may still switch within it. Timing rules are the
 terminal's: `minOutputHold` warns when the board comes back too soon after the last highlight.
 
-Compare a script in the studio with `--theme studio --at ...`. The variant of the reindex video in the
-studio, with the tricks below and the [Design rules](#design-rules), is built from the committed
-`short.yaml` (narration unchanged) by a scratch script; the committed video stays in `whiteboard` until
-the owner chooses.
+Compare a script in the studio with `--theme studio --at ...`. The reindex video
+(`labs/keep-the-index-fresh-without-downtime/learn/short.yaml`) is the studio's reference: one idea per
+board, the tricks below, the [Design rules](#design-rules) and the apps' safe area.
 
 ## Design rules
 
@@ -510,12 +521,15 @@ breaks (`scripts/shorts/design.mjs`, `--strict` fails on them):
 3. **Space.** Nothing within **8 %** of the board's edge (of its width at the sides, its height at top
    and bottom). In the studio the board is the whole frame (the slate is the one background): 86 px
    at the sides and 154 px top and bottom in vertical, 154 px and 86 px in landscape; and nothing
-   within 24 px of the header or the captions (`DESIGN.clear`). Centre things round one axis and keep
+   within 24 px of the header or the captions (`DESIGN.clear`). In vertical, nothing outside the apps'
+   safe area, x 54-930 and y 150-1400 (`DESIGN.appSafe`, see [Studio](#studio)): the right-hand 150 px
+   are under TikTok's action rail. Centre things round one axis and keep
    to a few rows or columns. With the room that frees, draw a sparse board bigger, not fuller.
 4. **A clean surface, a restrained palette.** White chalk plus at most two meaning colours in focus;
    `dim` what is not the point.
-5. **The running example only where it is the point.** The reindex video's search box shows on the
-   hook, the gap and the end, not on every board.
+5. **The running example only where it is the point.** In the reindex video the people (a user asking
+   a RAG assistant) show on the hook and the gap, the search box on the price and the end, not on
+   every board.
 6. **The terminal** gets large type, a few lines at a time, and as long as the narration allows
    (see [Studio](#studio)).
 7. **Chrome stays out of the way**: a slim header, no show label competing with the board, captions low.
@@ -528,6 +542,7 @@ warning: vertical: page "s2" shows 7 things at once at 37.5 s (sb, sbr, gb2, u1,
 warning: vertical: "ub1" draws text at 25 px ("0 results") at 36.9 s, under 40 px: make it bigger (size, scale or labelSize)
 warning: landscape: "rq" comes within 57 px of the board's top edge at 92.3 s; keep 86 px (8 %) clear
 warning: vertical: "dead" comes within 9 px of the captions at 109.2 s; keep 24 px clear of it
+warning: vertical: "rwL" runs 89 px under the app's action rail (like, comment, share) at 36.6 s; keep everything inside x 54-930, y 150-1400 in the vertical frame
 ```
 
 ## Drawing tricks

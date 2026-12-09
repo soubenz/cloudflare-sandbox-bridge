@@ -363,3 +363,18 @@ export function toVtt(timeline) {
   const body = timeline.subtitles.map((c, k) => `${k + 1}\n${vttTime(c.start)} --> ${vttTime(c.end)}\n${c.words.map((w) => w.text).join(' ')}\n`);
   return `WEBVTT\n\n${body.join('\n')}`;
 }
+
+/**
+ * The frames and the audio of an excerpt (render.mjs `--from`/`--to`, seconds of the video): frames
+ * `first` (inclusive) to `last` (exclusive) at `fps`, and the audio from `start` for `length` seconds,
+ * so picture and sound stay in step. `to` past the end is the end. Throws on a range with nothing in it.
+ */
+export function clipRange(duration, fps, from = 0, to = duration) {
+  const a = Number(from ?? 0);
+  const b = Math.min(Number(to ?? duration), duration);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0) throw new Error(`--from/--to must be seconds of the video (0-${duration.toFixed(2)}), not ${from}-${to}`);
+  if (b <= a) throw new Error(`--from ${a} must come before --to ${b} (the video runs ${duration.toFixed(2)} s)`);
+  const first = Math.floor(a * fps + 1e-6);
+  const last = Math.ceil(b * fps - 1e-6);
+  return { first, last, start: first / fps, length: (last - first) / fps };
+}

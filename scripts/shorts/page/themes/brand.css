@@ -64,21 +64,26 @@
 /* The studio (themes/studio.js): a slim header laid on the slate, like a show's, with no band of its
    own (the slate is the one background): the logo on its left, an optional show label on its right
    (small and quiet, so it never competes with the board), and the progress line at its foot, over a
-   faint darker fade at the very top for contrast. It never changes during a video. In the vertical
-   frame the captions sit lower than on the other themes (PHONE_CAPTIONS), just above the app's own
-   buttons, so the stage can take the height. */
-.studio .st-bar { position: absolute; left: 0; right: 0; top: 0; height: 104px; background: linear-gradient(180deg, rgb(8 12 18 / 0.42) 0%, rgb(8 12 18 / 0.16) 70%, rgb(8 12 18 / 0) 100%); z-index: 3; }
+   faint darker fade at the very top for contrast. It never changes during a video. The vertical frame
+   keeps to the apps' safe area (studio.js TIKTOK): the header starts at y 150, under the app's top
+   bar, and the captions sit at y 1250-1380 (PHONE_CAPTIONS), above the app's caption block. */
+.studio .st-bar { position: absolute; left: 0; right: 0; top: 0; height: 214px; background: linear-gradient(180deg, rgb(8 12 18 / 0.42) 0%, rgb(8 12 18 / 0.16) 70%, rgb(8 12 18 / 0) 100%); z-index: 3; }
 .studio.fmt-landscape .st-bar { height: 66px; }
 .studio .st-bar-label {
   position: absolute; right: 44px; top: 50px; transform: translateY(-50%);
   font-family: var(--brand-sans); font-weight: 600; font-size: 22px; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(244 245 250 / 0.45);
 }
 .studio.fmt-landscape .st-bar-label { right: 40px; top: 30px; font-size: 18px; }
-.studio .progress { top: 98px; height: 6px; background: rgb(255 255 255 / 0.08) !important; z-index: 4; }
-.studio.fmt-landscape .progress { top: 60px; }
+.studio .progress { top: 208px; left: 54px; right: 150px; height: 6px; background: rgb(255 255 255 / 0.08) !important; z-index: 4; }
+.studio.fmt-landscape .progress { top: 60px; left: 0; right: 0; }
 .studio .progress i { border-radius: 0 3px 3px 0; }
-.brand-chrome.studio .brand { left: 40px; top: 24px; transform: none; padding: 0; background: none; box-shadow: none; font-size: 38px; z-index: 4; }
+.brand-chrome.studio .brand { left: 54px; top: 154px; transform: none; padding: 0; background: none; box-shadow: none; font-size: 38px; z-index: 4; }
 .brand-chrome.studio .brand svg { width: 40px; height: 40px; }
 .brand-chrome.studio.fmt-landscape .brand { left: 36px; top: 11px; font-size: 30px; padding: 0; }
 .brand-chrome.studio.fmt-landscape .brand svg { width: 34px; height: 34px; }
-.brand-chrome.studio.cap-small:not(.fmt-landscape) #captions { top: 1500px; height: 130px; }
+.brand-chrome.studio.cap-small:not(.fmt-landscape) #captions { top: 1250px; height: 130px; left: 54px; right: 150px; }
+/* The vertical studio's end card stays in the apps' safe area too (studio.js TIKTOK): centred on the
+   stage, clear of the action rail on the right. */
+.studio:not(.fmt-landscape) .endcard { inset: 214px 150px auto 54px; height: 1016px; padding-bottom: 0; }
+.studio:not(.fmt-landscape) .endcard-title { max-width: 820px; }
+.studio:not(.fmt-landscape) .endcard-tm { max-width: 800px; }

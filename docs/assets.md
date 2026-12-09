@@ -83,6 +83,7 @@ take the element's colour on either theme.
 | `lock` | lock | `terminal` | square-terminal |
 | `clock` | clock | `document` | file-text |
 | `warning` | triangle-alert | `money` | banknote |
+| `book` | book-open-text | | |
 
 ## Using them in a video
 
