@@ -167,7 +167,7 @@ export function terminalTimes(v, t0, pace) {
   const typeDur = v.typingSeconds ?? Math.min(2.2, Math.max(0.8, String(v.command || '').length / pace.typing));
   const typeEnd = typeStart + typeDur;
   const outputStart = typeEnd + 0.45;
-  const lineGap = 0.07;
+  const lineGap = v.lineGap ?? 0.07; // a terminal may print at its command's real pace (a watcher: 0.1 s a line)
   const lines = String(v.output || '').replace(/\n$/, '').split('\n').length;
   return { typeStart, typeEnd, outputStart, lineGap, outputEnd: outputStart + lines * lineGap };
 }

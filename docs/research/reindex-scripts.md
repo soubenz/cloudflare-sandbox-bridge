@@ -6,7 +6,9 @@ Shape and voice follow [inspiration-kodekloud.md](inspiration-kodekloud.md) and
 [../video-prompt.md](../video-prompt.md): one question, "Let's say…", a chain of attempts that
 each fail for a reason, one titled board per question, the screen shows and the voice explains.
 
-Status: **transcript awaiting the owner's validation. Nothing is built.**
+Status: **video 1 transcript approved by the owner and built (2026-12-09):**
+`labs/keep-the-index-fresh-without-downtime/learn/short.yaml`, whiteboard theme. Its watcher output
+was captured from the lab's own scripts against Qdrant 1.12.4.
 
 ## Facts and where they come from
 

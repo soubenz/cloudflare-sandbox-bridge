@@ -93,6 +93,7 @@ const ICONS = {
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
   calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M14 20l2-3 2 2 2-3"/>',
   mail: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
 };
 /** The built-in icon names; any other `icon:` name comes from the asset library (render.mjs checks). */
@@ -255,7 +256,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
   const allElements = {};
   for (const [id, spec] of Object.entries(scene.elements || {})) allElements[id] = specFor(spec, format);
   for (const pg of pageList) {
-    if (pg.title) allElements[`__title_${pg.id}`] = { type: 'title', text: pg.title, size: pg.titleSize || 48, width: 'auto', underline: true, pos: pg.titlePos || [W / 2, 62], page: pg.id, visible: true, color: pg.color };
+    if (pg.title) allElements[`__title_${pg.id}`] = { type: 'title', text: pg.title, size: pg.titleSize || 48, width: 'auto', underline: true, pos: forFormat(pg.titlePos, format) || [W / 2, 62], page: pg.id, visible: true, color: pg.color };
   }
 
   for (const [id, spec] of Object.entries(allElements)) {
@@ -1118,8 +1119,14 @@ function buildTerminal(id, spec, colorOf) {
         m.node.classList.toggle('on', on);
         if (on) lastMarked = m.row;
       }
-      // Output reads from the top; it scrolls only to keep the newest highlight (or, before any, the newest line) in view.
-      const target = lastMarked ? lastMarked.offsetTop + lastMarked.offsetHeight : 0;
+      // Output reads from the top; it scrolls only to keep the newest highlight in view, or with
+      // `follow: true` (a log or a watcher) the newest printed line, like `tail -f`.
+      let target = lastMarked ? lastMarked.offsetTop + lastMarked.offsetHeight : 0;
+      if (spec.follow) {
+        const shown = [...rows, { node: endLine }].filter((r) => r.node.style.display !== 'none');
+        const newest = shown[shown.length - 1];
+        if (newest) target = newest.node.offsetTop + newest.node.offsetHeight;
+      }
       const over = Math.max(0, target - view.clientHeight);
       scroll.style.transform = `translateY(${-Math.ceil(over / LINE - 0.02) * LINE}px)`;
       void region;

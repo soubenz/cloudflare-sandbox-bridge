@@ -141,6 +141,7 @@ scene:
   pages:
     - { id: mesh }                                   # the first page is on show from the start
     - { id: bundle, title: "Support's bundle" }      # a title writes itself on as the page opens
+    - { id: lab, title: "In the lab", titlePos: { landscape: [450, 62], vertical: [500, 50] } }   # or one place per format
   elements:
     a1: { type: node, page: mesh, label: Support, pos: [150, 300] }
     aB: { type: node, page: bundle, label: Support, pos: [190, 250] }
@@ -218,10 +219,10 @@ element to skip it).
 | `arrow` | `from`, `to`, `head: false` (a plain line), `label`, `labelSide` (below), `labelSize`, `labelWidth` (wraps the label), `dashed`, `offset`: drawn from box edge to box edge, following moves |
 | `mesh` | `from`, `to`, `via`, `stagger`, `dashed`, `width`, `opacity`, `label`, `labelPos`, `labelColor`: many lines at once, from every dot or list chip of `from` to every one of `to` (or each to and from a hub `via`), drawn `stagger` seconds apart; its `label` is a count that `text:` can change. Like arrows, meshes don't count towards `pageMax` |
 | `packet` | `on` (an arrow), `label` (`\n` stacks it in rows), `reverse`, `dur`, `stay`, `lift`, `scale`: a pill that rides an arrow when it gets `travel` |
-| `terminal` | `command`, `output` (verbatim), `show: "0-2,5-10"` (which output lines; gaps show as "…"), `clip`, `highlight: [{ id, match, lines, color, command }]` (`command: true` also lights it in the typed command), `size` (font px), `title`, `prompt`, `mask` |
+| `terminal` | `command`, `output` (verbatim), `show: "0-2,5-10"` (which output lines; gaps show as "…"), `clip`, `highlight: [{ id, match, lines, color, command }]` (`command: true` also lights it in the typed command), `size` (font px), `title`, `prompt`, `mask`, `typingSeconds`, `lineGap` (seconds per printed line, default 0.07; a watcher that prints every 0.1 s uses 0.1, so its lines arrive at their real pace), `follow: true` (scroll to the newest printed line, like `tail -f`) |
 
 Built-in icons: agent, server, gateway, key, clock, cloud, warn, check, cross, user, log, model,
-shield, sun, calendar, mail.
+shield, sun, calendar, mail, search.
 
 **Brand marks and library icons** ([assets.md](assets.md)). `scripts/shorts/page/assets/` holds
 brand marks we may show and a set of generic icons, each listed in `manifest.json` with its source,

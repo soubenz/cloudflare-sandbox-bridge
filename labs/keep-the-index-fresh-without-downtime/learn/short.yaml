@@ -1,0 +1,547 @@
+# Explainer video for this lab, one idea (docs/shorts.md). Render with:
+#   node scripts/shorts/render.mjs labs/keep-the-index-fresh-without-downtime/learn/short.yaml
+# It renders to <id>-vertical.mp4, <id>-landscape.mp4, <id>-landscape.jpg and <id>.vtt, and
+# may not run past 180 s.
+#
+# Video 1 of docs/research/reindex-scripts.md. The owner approved its transcript
+# (docs/transcripts/reindex/video-1-how-do-you-rebuild-a-search-index-while-people-are-searching.md)
+# and the build: each segment's `vo` is that transcript's page word for word. Do not reword it
+# here; any change needs the owner's approval again (docs/shorts.md, "Approval").
+#
+# FLOW (docs/video-prompt.md): seven small boards, one per scene of the script, each erased with
+# the felt eraser before the next. A board holds at most four or five things (a box with its
+# list of article ids counts as one, as does a terminal). One running example the whole way: the
+# help centre's twelve articles and a search box ("reset password") that keeps searching. The
+# search box is the one carry-over: it stays on the board across every erase, green with
+# "3 results" while searches work, red with "0 results" during the two gaps (delete-and-rebuild,
+# and the two-step switch), and it stays green through the one-request switch.
+#
+# Real data on screen: the article ids 1-14 and article 1's text (data/documents_v1.json and
+# documents_v2.json), the collection names (docs_seed from services/seed_qdrant.py; docs_1796…
+# is the start of the name the reference solution generated, docs_<ms>_<hex>, shortened), the
+# alias name live, and the alias request (the reference solution's POST /collections/aliases,
+# drawn as a card: an illustration of its body, shortened). Every terminal is the lab's own
+# tools/watch_alias.py, run on 2026-12-09 against Qdrant 1.12.4 started with the lab's
+# qdrant/config.yaml and seeded by services/seed_qdrant.py, while the shipped
+# reindex/reindex.py (the GAP runs) or solution/reindex/reindex.py (the clean run) ran in a
+# second shell. Output is copied verbatim and prints at the watcher's own pace (lineGap 0.1 s:
+# it sleeps 0.1 s between searches); `show` is not used to edit it.
+# Illustrations: the search box itself, "12 → 10,000,000" (the script marks ten million as
+# illustrative), the "?" the alias points at between two separate requests, the stack of
+# leftover collections, and the recap numbers.
+
+# Workers AI's aura-2 voice gives a slightly different take on each call, and some takes slur a
+# word (Whisper heard "Hook in the lap" for "Open the lab"). The 2026-12-09 build kept, per
+# segment, a take in which Whisper heard every script word, in scripts/shorts/.cache/tts/ (not
+# committed). A render on a fresh cache makes new takes: transcribe them and compare with the
+# transcript before publishing.
+voice: workers-ai:arcas
+theme: whiteboard
+captions: small
+
+# Whiteboard pace (docs/shorts.md, "Themes"): every element is drawn by a marker, so a big
+# element gets about 1.5 s before the next; small marks (an arrow, a number) may come sooner,
+# hence minBeatGap 1.0. A page counts a box and its list of ids as two elements, so pageMax is
+# 10; each board still shows at most five things at once.
+pace:
+  enter: 0.7
+  packet: 1.0
+  beatHold: 1.3
+  minBeatGap: 1.0
+  pageTransition: 0.6
+  pageMax: 10
+  drift: 3
+  gap: 0.7
+  maxPause: 0.6
+  tail: 2.5
+  minOutputHold: 1.5
+  transition: 0.7
+  typing: 16
+
+# One colour per concept, the same on every board.
+colors:
+  old: blue        # the index people search today (docs_seed)
+  new: violet      # the new version: new and rewritten articles, the index built from them
+  live: yellow     # the alias `live`
+  ok: green        # a search that works
+  bad: red         # a failed search, a gap
+  ink: white       # the articles themselves
+  quiet: grey
+
+videos:
+  - id: reindex-without-downtime
+    title: How do you rebuild a search index while people are searching?
+    # Qdrant is named in text only (its mark is not cleared), so the generic trademarks line.
+    endCard: { title: "Rebuild an index while people search", sub: "Hands-on lab · Keep the index fresh without downtime", trademarks: true }
+    segments:
+      # ---- Board 1. The question --------------------------------------------------
+      # 1. Hook: kicker, question and the search box are on the board at 0 s.
+      - id: hook
+        vo: >-
+          How do you rebuild a search index while people are still searching it? Let's say you
+          run a help centre: twelve articles, and a search box that finds them.
+        scene:
+          id: reindex
+          grid: { landscape: [1600, 800], vertical: [1000, 1040] }
+          # The canvas never moves. When a terminal comes in it sits over a part of the board
+          # that the board leaves empty (the right in landscape, the bottom in vertical).
+          regions:
+            landscape:
+              canvas: { canvas: { x: 40, y: 96, w: 1840, h: 866 } }
+              split: { canvas: { x: 40, y: 96, w: 1840, h: 866 }, term: { x: 1070, y: 150, w: 810, h: 790 } }
+            vertical:
+              canvas: { canvas: { x: 40, y: 128, w: 1000, h: 1040 } }
+              split: { canvas: { x: 40, y: 128, w: 1000, h: 1040 }, term: { x: 40, y: 730, w: 1000, h: 440 } }
+          pages:
+            - { id: s1 }
+            - { id: s2, title: "Delete and rebuild", titlePos: { landscape: [450, 62], vertical: [500, 50] } }
+            - { id: s3, title: "Build a second one", titlePos: { landscape: [800, 62], vertical: [500, 50] } }
+            - { id: s4, title: "A name that can move", titlePos: { landscape: [800, 62], vertical: [500, 50] } }
+            - { id: s5, title: "Clean up", titlePos: { landscape: [800, 62], vertical: [500, 50] } }
+            - { id: s6, title: "The lab", titlePos: { landscape: [450, 62], vertical: [500, 50] } }
+            - { id: s7, title: "The recipe", titlePos: { landscape: [800, 62], vertical: [500, 50] } }
+          elements:
+            # The carry-over: the help centre's search box and its result count.
+            sb: { type: node, icon: search, label: "reset password", color: ok, scale: 1.15, visible: true, pos: [270, 430], vertical: { scale: 1.3, pos: [400, 320] } }
+            sbr: { type: text, text: "3 results", size: 44, color: ok, visible: true, pos: [270, 525], vertical: { size: 46, pos: [850, 320] } }
+            # ---- board 1 (s1)
+            kicker: { type: kicker, page: s1, text: "System design", visible: true, pos: [800, 30], vertical: { pos: [500, 28] } }
+            q: { type: title, page: s1, text: "How do you rebuild a search index while people are searching?", size: 54, width: 1250, underline: true, visible: true, pos: [800, 130], vertical: { size: 52, width: 940, pos: [500, 128] } }
+            arts:
+              type: list
+              page: s1
+              title: "help centre"
+              cols: 4
+              color: ink
+              scale: 1.15
+              pos: [1360, 450]
+              vertical: { pos: [750, 650] }
+              items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", { text: "13", color: new }, { text: "14", color: new }]
+              gate: true
+            find0: { type: arrow, page: s1, from: sb, to: arts, color: ok }
+            idxb: { type: box, page: s1, label: "docs_seed", labelSize: 36, color: old, dashed: false, size: [400, 280], pos: [820, 440], vertical: { pos: [255, 650] } }
+            idx: { type: list, page: s1, cols: 4, color: old, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"], pos: [820, 465], vertical: { pos: [255, 675] } }
+            qarr: { type: arrow, page: s1, from: sb, to: idxb, color: ok }
+            copy: { type: arrow, from: arts, to: idxb, dashed: true, color: quiet }
+            # article 1, as the index holds it and as it reads now (documents_v1 / v2, id 1)
+            art1:
+              type: card
+              page: s1
+              title: "article 1"
+              color: ink
+              scale: 1.25
+              pos: [820, 700]
+              vertical: { scale: 1.3, pos: [500, 930] }
+              lines:
+                - { text: "index    …using the settings page.", color: old, plain: true }
+                - { text: "article  …using the account recovery portal", color: new, plain: true }
+              highlight:
+                - { id: stale, match: "…using the settings page\\.", color: bad }
+
+            # ---- board 2 (s2): delete and rebuild, and the watcher
+            ob2: { type: box, page: s2, label: "docs_seed", labelSize: 36, color: old, dashed: false, size: [400, 280], pos: [680, 560], vertical: { pos: [700, 420] } }
+            o2: { type: list, page: s2, cols: 4, color: old, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"], pos: [680, 585], vertical: { pos: [700, 445] } }
+            sa2: { type: arrow, page: s2, from: sb, to: ob2, color: ok }
+            nb2: { type: box, page: s2, label: "docs_seed", labelSize: 36, color: new, dashed: false, size: [400, 330], pos: [680, 560], vertical: { pos: [700, 420] } }
+            n2: { type: list, page: s2, cols: 4, color: new, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"], pos: [680, 588], vertical: { pos: [700, 448] } }
+            sa3: { type: arrow, page: s2, from: sb, to: nb2, color: ok }
+            gb2: { type: box, page: s2, color: bad, size: [400, 330], pos: [680, 560], vertical: { pos: [700, 420] } }
+            cnt: { type: text, page: s2, text: "12", size: 60, color: ink, pos: [680, 560], vertical: { pos: [700, 420] } }
+            tB:
+              type: terminal
+              command: "python3 -B tools/watch_alias.py"
+              typingSeconds: 0.8
+              lineGap: 0.1
+              follow: true
+              size: 27
+              vertical: { size: 30 }
+              highlight:
+                - { id: gap, match: "status=404  hits=None  <-- GAP", color: bad }
+              output: |2
+                    1  status=200  hits=3
+                    2  status=200  hits=3
+                    3  status=200  hits=3
+                    4  status=200  hits=3
+                    5  status=200  hits=3
+                    6  status=200  hits=3
+                    7  status=200  hits=3
+                    8  status=200  hits=3
+                    9  status=200  hits=3
+                   10  status=200  hits=3
+                   11  status=200  hits=3
+                   12  status=200  hits=3
+                   13  status=200  hits=3
+                   14  status=200  hits=3
+                   15  status=200  hits=3
+                   16  status=200  hits=3
+                   17  status=200  hits=3
+                   18  status=200  hits=3
+                   19  status=200  hits=3
+                   20  status=200  hits=3
+                   21  status=200  hits=3
+                   22  status=200  hits=3
+                   23  status=200  hits=3
+                   24  status=200  hits=3
+                   25  status=200  hits=3
+                   26  status=200  hits=3
+                   27  status=200  hits=3
+                   28  status=200  hits=3
+                   29  status=200  hits=3
+                   30  status=404  hits=None  <-- GAP
+                   31  status=404  hits=None  <-- GAP
+                   32  status=404  hits=None  <-- GAP
+                   33  status=404  hits=None  <-- GAP
+                   34  status=404  hits=None  <-- GAP
+                   35  status=404  hits=None  <-- GAP
+                   36  status=404  hits=None  <-- GAP
+                   37  status=404  hits=None  <-- GAP
+                   38  status=404  hits=None  <-- GAP
+                   39  status=404  hits=None  <-- GAP
+                   40  status=404  hits=None  <-- GAP
+                   41  status=404  hits=None  <-- GAP
+                   42  status=404  hits=None  <-- GAP
+                   43  status=404  hits=None  <-- GAP
+                   44  status=404  hits=None  <-- GAP
+                   45  status=404  hits=None  <-- GAP
+                   46  status=404  hits=None  <-- GAP
+                   47  status=404  hits=None  <-- GAP
+                   48  status=404  hits=None  <-- GAP
+                   49  status=404  hits=None  <-- GAP
+                   50  status=404  hits=None  <-- GAP
+                   51  status=404  hits=None  <-- GAP
+                   52  status=404  hits=None  <-- GAP
+                   53  status=404  hits=None  <-- GAP
+                   54  status=404  hits=None  <-- GAP
+                   55  status=404  hits=None  <-- GAP
+                   56  status=404  hits=None  <-- GAP
+                   57  status=404  hits=None  <-- GAP
+                   58  status=404  hits=None  <-- GAP
+                   59  status=404  hits=None  <-- GAP
+                   60  status=404  hits=None  <-- GAP
+                   61  status=404  hits=None  <-- GAP
+                   62  status=404  hits=None  <-- GAP
+                   63  status=404  hits=None  <-- GAP
+                   64  status=404  hits=None  <-- GAP
+                   65  status=404  hits=None  <-- GAP
+                   66  status=404  hits=None  <-- GAP
+                   67  status=404  hits=None  <-- GAP
+                   68  status=404  hits=None  <-- GAP
+                   69  status=404  hits=None  <-- GAP
+
+            # ---- board 3 (s3): build a second one beside it
+            ob3: { type: box, page: s3, label: "docs_seed", labelSize: 36, color: old, dashed: false, size: [400, 280], pos: [870, 430], vertical: { pos: [260, 620] } }
+            o3: { type: list, page: s3, cols: 4, color: old, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"], pos: [870, 455], vertical: { pos: [260, 645] } }
+            nb3: { type: box, page: s3, label: "docs_1796…", labelSize: 36, color: new, dashed: false, size: [400, 330], pos: [1360, 430], vertical: { pos: [745, 630] } }
+            n3: { type: list, page: s3, cols: 4, color: new, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"], pos: [1360, 458], vertical: { pos: [745, 658] } }
+            sa4: { type: arrow, page: s3, from: sb, to: ob3, color: ok }
+            pq3: { type: packet, on: sa4, label: "search", color: ok }
+            pa3: { type: packet, on: sa4, label: "hits=3", reverse: true, color: ok }
+            byname: { type: text, page: s3, text: "docs_seed", size: 38, color: old, pos: [590, 365], vertical: { pos: [480, 400] } }
+            redeploy: { type: chip, page: s3, icon: calendar, text: "redeploy", color: quiet, scale: 1.1, pos: [270, 670], vertical: { pos: [810, 330] } }
+            # ---- board 4 (s4): the alias, two steps, one request
+            live4: { type: chip, page: s4, text: "live", color: live, scale: 1.6, pos: [700, 430], vertical: { scale: 1.7, pos: [250, 460] } }
+            ob4: { type: box, page: s4, label: "docs_seed", labelSize: 36, color: old, dashed: false, size: [400, 280], pos: [1250, 225], vertical: { pos: [250, 790] } }
+            o4: { type: list, page: s4, cols: 4, color: old, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"], pos: [1250, 250], vertical: { pos: [250, 815] } }
+            nb4: { type: box, page: s4, label: "docs_1796…", labelSize: 36, color: new, dashed: false, size: [400, 330], pos: [1250, 600], vertical: { pos: [750, 790] } }
+            n4: { type: list, page: s4, cols: 4, color: new, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"], pos: [1250, 628], vertical: { pos: [750, 818] } }
+            sl4: { type: arrow, page: s4, from: sb, to: live4, color: ok }
+            lo4: { type: arrow, from: live4, to: ob4, color: live }
+            ln4: { type: arrow, from: live4, to: nb4, color: live }
+            nowhere: { type: text, page: s4, text: "?", size: 80, color: bad, pos: [1010, 410], vertical: { pos: [500, 790] } }
+            lx4: { type: arrow, from: live4, to: nowhere, dashed: true, color: bad }
+            pq4: { type: packet, on: sl4, label: "search", color: ok }
+            # the reference solution's alias request, its two actions in one body (shortened)
+            rq:
+              type: card
+              page: s4
+              title: "Qdrant"
+              color: live
+              scale: 1.25
+              pos: [640, 690]
+              vertical: { scale: 1.2, pos: [690, 395] }
+              lines:
+                - "POST /collections/aliases"
+                - { text: "  delete_alias  live", plain: true }
+                - { text: "  create_alias  live → docs_1796…", plain: true }
+
+            # ---- board 5 (s5): clean up
+            live5: { type: chip, page: s5, text: "live", color: live, scale: 1.6, pos: [700, 430], vertical: { scale: 1.7, pos: [250, 460] } }
+            ob5: { type: box, page: s5, label: "docs_seed", labelSize: 36, color: old, dashed: false, size: [400, 280], pos: [1250, 225], vertical: { pos: [250, 780] } }
+            o5: { type: list, page: s5, cols: 4, color: old, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"], pos: [1250, 250], vertical: { pos: [250, 805] } }
+            nb5: { type: box, page: s5, label: "docs_1796…", labelSize: 36, color: new, dashed: false, size: [400, 330], pos: [1250, 600], vertical: { pos: [750, 780] } }
+            n5: { type: list, page: s5, cols: 4, color: new, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"], pos: [1250, 628], vertical: { pos: [750, 808] } }
+            sl5: { type: arrow, page: s5, from: sb, to: live5, color: ok }
+            ln5: { type: arrow, from: live5, to: nb5, color: live }
+            # one leftover collection per nightly run if nobody deletes it (illustration)
+            dead: { type: list, page: s5, color: quiet, scale: 1.1, items: ["docs_…", "docs_…", "docs_…"], pos: [1520, 225], vertical: { row: true, scale: 1.05, pos: [265, 990] } }
+            # ---- board 6 (s6): in the lab (a small map, then the real watcher)
+            live6: { type: chip, page: s6, text: "live", color: live, scale: 1.5, pos: [700, 300], vertical: { scale: 1.6, pos: [250, 450] } }
+            ix6: { type: chip, page: s6, text: "docs_seed", color: old, scale: 1.3, pos: [700, 560], vertical: { scale: 1.3, pos: [690, 450] } }
+            sl6: { type: arrow, page: s6, from: sb, to: live6, color: ok }
+            l6: { type: arrow, from: live6, to: ix6, color: live }
+            scr: { type: chip, page: s6, font: mono, text: "reindex/reindex.py", color: bad, scale: 1.25, pos: [300, 640], vertical: { scale: 1.2, pos: [500, 555] } }
+            tB2:
+              type: terminal
+              command: "python3 -B tools/watch_alias.py"
+              typingSeconds: 0.7
+              lineGap: 0.1
+              follow: true
+              size: 27
+              vertical: { size: 30 }
+              highlight:
+                - { id: gap2, match: "status=404  hits=None  <-- GAP", color: bad }
+              output: |2
+                    1  status=200  hits=3
+                    2  status=200  hits=3
+                    3  status=200  hits=3
+                    4  status=200  hits=3
+                    5  status=200  hits=3
+                    6  status=200  hits=3
+                    7  status=200  hits=3
+                    8  status=200  hits=3
+                    9  status=404  hits=None  <-- GAP
+                   10  status=404  hits=None  <-- GAP
+                   11  status=404  hits=None  <-- GAP
+                   12  status=404  hits=None  <-- GAP
+                   13  status=404  hits=None  <-- GAP
+                   14  status=404  hits=None  <-- GAP
+                   15  status=404  hits=None  <-- GAP
+                   16  status=404  hits=None  <-- GAP
+                   17  status=404  hits=None  <-- GAP
+                   18  status=404  hits=None  <-- GAP
+                   19  status=404  hits=None  <-- GAP
+                   20  status=404  hits=None  <-- GAP
+                   21  status=404  hits=None  <-- GAP
+                   22  status=404  hits=None  <-- GAP
+                   23  status=404  hits=None  <-- GAP
+                   24  status=404  hits=None  <-- GAP
+                   25  status=404  hits=None  <-- GAP
+                   26  status=404  hits=None  <-- GAP
+                   27  status=404  hits=None  <-- GAP
+                   28  status=404  hits=None  <-- GAP
+                   29  status=404  hits=None  <-- GAP
+                   30  status=404  hits=None  <-- GAP
+                   31  status=404  hits=None  <-- GAP
+                   32  status=404  hits=None  <-- GAP
+                   33  status=404  hits=None  <-- GAP
+                   34  status=404  hits=None  <-- GAP
+            tF:
+              type: terminal
+              command: "python3 -B tools/watch_alias.py"
+              typingSeconds: 0.6
+              lineGap: 0.1
+              follow: true
+              size: 27
+              vertical: { size: 30 }
+              highlight:
+                - { id: clean, match: "status=200  hits=3", color: ok }
+              output: |2
+                    1  status=200  hits=3
+                    2  status=200  hits=3
+                    3  status=200  hits=3
+                    4  status=200  hits=3
+                    5  status=200  hits=3
+                    6  status=200  hits=3
+                    7  status=200  hits=3
+                    8  status=200  hits=3
+                    9  status=200  hits=3
+                   10  status=200  hits=3
+                   11  status=200  hits=3
+                   12  status=200  hits=3
+                   13  status=200  hits=3
+                   14  status=200  hits=3
+                   15  status=200  hits=3
+                   16  status=200  hits=3
+
+            # ---- board 7 (s7): the recipe, the board-4 picture redrawn and numbered
+            live7: { type: chip, page: s7, text: "live", color: live, scale: 1.6, pos: [700, 430], vertical: { scale: 1.7, pos: [250, 460] } }
+            ob7: { type: box, page: s7, label: "docs_seed", labelSize: 36, color: old, dashed: false, size: [400, 280], pos: [1250, 225], vertical: { pos: [250, 770] } }
+            o7: { type: list, page: s7, cols: 4, color: old, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"], pos: [1250, 250], vertical: { pos: [250, 795] } }
+            nb7: { type: box, page: s7, label: "docs_1796…", labelSize: 36, color: new, dashed: false, size: [400, 330], pos: [1250, 600], vertical: { pos: [750, 770] } }
+            n7: { type: list, page: s7, cols: 4, color: new, scale: 1.05, items: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"], pos: [1250, 628], vertical: { pos: [750, 798] } }
+            sl7: { type: arrow, page: s7, from: sb, to: live7, color: ok }
+            lo7: { type: arrow, from: live7, to: ob7, color: live }
+            ln7: { type: arrow, from: live7, to: nb7, color: live }
+            c1: { type: circle, page: s7, text: "1", color: new, scale: 1.4, pos: [1510, 600], vertical: { pos: [750, 552] } }
+            c2: { type: circle, page: s7, text: "2", color: live, scale: 1.4, pos: [700, 320], vertical: { pos: [410, 460] } }
+            c3: { type: circle, page: s7, text: "3", color: old, scale: 1.4, pos: [1510, 225], vertical: { pos: [72, 552] } }
+            x2: { type: text, page: s7, text: "×2", size: 70, color: ink, pos: [1510, 412], vertical: { pos: [500, 770] } }
+            cta: { type: chip, page: s7, text: "Open the lab · Keep the index fresh without downtime", color: ok, pos: [600, 725], vertical: { scale: 0.95, pos: [500, 1000] } }
+        beats:
+          - { ring: sb }
+          - { at: "twelve articles", show: [arts, arts/0, arts/1, arts/2, arts/3, arts/4, arts/5, arts/6, arts/7, arts/8, arts/9, arts/10, arts/11], stagger: 0.07 }
+          - { at: "finds them", show: find0 }
+
+      # 2. The index
+      - id: index
+        vo: >-
+          The search box doesn't read the articles. It reads an index: a copy of them, prepared
+          so search is fast. Tonight two articles are new and three were rewritten, so that copy
+          is out of date.
+        beats:
+          - { at: "doesn't read", hide: find0 }
+          - { at: "It reads", show: [idxb, idx], stagger: 0.4 }
+          - { at: "a copy of them", show: copy }
+          - { at: "search is fast", show: qarr }
+          - { at: "Tonight", pause: 0.4 }
+          - { at: "two articles are new", show: [arts/12, arts/13], stagger: 0.3 }
+          - { at: "three were rewritten", focus: [arts/0, arts/1, arts/2], show: art1 }
+          - { at: "so that copy", mark: stale, ring: idxb }
+
+      # ---- Board 2. Delete and rebuild ---------------------------------------------
+      # 3. The shipped script: delete the collection, recreate it, reload it.
+      - id: obvious
+        vo: >-
+          The obvious fix is a script that deletes the old index and builds a new one in its
+          place. Run it, and the articles do get updated.
+        beats:
+          - { page: s2, transition: erase, pause: 0.8, focus: [], move: { sb: { landscape: [270, 300], vertical: [380, 190] }, sbr: { landscape: [270, 395], vertical: [830, 190] } } }
+          - { at: 0.62, show: [ob2, o2, sa2], stagger: 0.35 }
+          - { at: "deletes", strike: ob2 }
+          - { at: "builds", hide: [ob2, o2, sa2] }
+          - { at: "in its place", show: [nb2, n2, sa3], stagger: 0.45 }
+          - { at: "do get updated", ring: nb2 }
+
+      # 4. The gap (the watcher is the lab's real output)
+      - id: gap
+        vo: >-
+          But watch the search box while it runs. Between the delete and the rebuild there's no
+          index at all, so every search fails. With twelve articles that's a blink. With ten
+          million, it lasts as long as the rebuild.
+        beats:
+          - { at: "But watch", layout: split, run: tB, mark: gap }
+          - { at: "the search box", ring: sb }
+          - { at: "Between the delete", hide: [nb2, n2, sa3] }
+          - { at: "no index at all", show: gb2, color: { sb: bad, sbr: bad }, text: { sbr: "0 results" } }
+          - { at: "every search fails", ring: sb }
+          - { at: "With twelve", show: cnt }
+          - { at: "ten million", text: { cnt: "10,000,000" } }
+
+      # ---- Board 3. Build a second one ---------------------------------------------
+      # 5. Beside, not in place (reference solution, step 1)
+      - id: beside
+        vo: >-
+          So don't touch the index people are using. Build a second one next to it and fill it
+          completely, while the old one keeps answering every search.
+        beats:
+          - { page: s3, transition: erase, pause: 0.8, layout: canvas, color: { sb: ok, sbr: ok }, text: { sbr: "3 results" }, move: { sb: { landscape: [270, 430], vertical: [380, 190] }, sbr: { landscape: [270, 525], vertical: [830, 190] } } }
+          - { at: 0.6, show: [ob3, o3, sa4], stagger: 0.3 }
+          - { at: "Build a second one", show: nb3 }
+          - { at: "fill it completely", show: n3 }
+          - { at: "keeps answering", travel: [pq3, pa3], stagger: 1.0 }
+
+      # 6. The app still asks for the old one by name
+      - id: byname
+        vo: >-
+          Now there's a new problem. Your app still asks for the old index by name. You could
+          edit the app and redeploy it every night, but there's a better trick.
+        beats:
+          - { at: "asks for the old index", travel: pq3 }
+          - { at: "by name", show: byname }
+          - { at: "redeploy", show: redeploy }
+          - { at: "better trick", strike: redeploy }
+
+      # ---- Board 4. A name that can move -------------------------------------------
+      # 7. The alias `live`
+      - id: alias
+        vo: >-
+          Give the app a name that never changes. Here it's called live. That name is an alias:
+          a label that points at whichever index is current. The app always searches live and
+          never knows what's behind it.
+        beats:
+          - { page: s4, transition: erase, pause: 1.0, move: { sb: { landscape: [270, 430], vertical: [380, 190] }, sbr: { landscape: [270, 525], vertical: [830, 190] } } }
+          - { at: 0.6, show: [ob4, o4, nb4, n4], stagger: 0.45 }
+          - { at: "called live", show: [live4, sl4], stagger: 0.5 }
+          - { at: "points at whichever", show: lo4 }
+          - { at: "always searches live", travel: pq4 }
+          - { at: "never knows", ring: live4 }
+
+      # 8. Two separate requests leave a gap (reasoning; not a lab run)
+      - id: twosteps
+        vo: >-
+          When the new index is ready, you move the label. But careful how. Remove it, then add
+          it back, as two steps, and for a moment live points at nothing. You're back to failed
+          searches.
+        beats:
+          - { at: "new index is ready", ring: nb4 }
+          - { at: "move the label", ring: live4 }
+          - { at: "Remove it", hide: lo4 }
+          - { at: "for a moment", show: [lx4, nowhere], stagger: 0.4, color: { sb: bad, sbr: bad }, text: { sbr: "0 results" } }
+          - { at: "failed searches", ring: sb }
+
+      # 9. One request with both actions (the reference solution's request)
+      - id: onerequest
+        vo: >-
+          That's why Qdrant, the vector database in this lab, takes both steps in one request.
+          They're applied together, so every search lands on the old index or the new one. Never
+          on neither.
+        beats:
+          - { pause: 0.7, hide: [lx4, nowhere], color: { sb: ok, sbr: ok }, text: { sbr: "3 results" } }
+          - { at: 0.35, show: lo4 }
+          - { at: "one request", show: rq }
+          - { at: "applied together", hide: lo4, show: ln4 }
+          - { at: "every search", travel: pq4 }
+          - { at: "old index", ring: ob4 }
+          - { at: "new one", ring: nb4 }
+          - { at: "Never on neither", ring: sb }
+
+      # ---- Board 5. Clean up ---------------------------------------------------------
+      # 10. Delete the old one, after the switch
+      - id: cleanup
+        vo: >-
+          One step left. The old index is still there, and nothing points at it. If this runs
+          every night and you forget it, you collect one dead index per run. So delete it, but
+          only after the switch.
+        beats:
+          - { page: s5, transition: erase, pause: 1.0, move: { sb: { landscape: [270, 430], vertical: [380, 190] }, sbr: { landscape: [270, 525], vertical: [830, 190] } } }
+          - { at: 0.6, show: [live5, sl5, nb5, n5, ln5], stagger: 0.3 }
+          - { at: "still there", show: [ob5, o5], stagger: 0.3 }
+          - { at: "nothing points", dim: [ob5, o5] }
+          - { at: "every night", show: dead }
+          - { at: "one dead index", ring: dead }
+          - { at: "delete it", undim: [ob5, o5], strike: [ob5, dead] }
+          - { at: "only after the switch", hide: [ob5, o5, dead] }
+
+      # ---- Board 6. In the lab (real watcher output) ---------------------------------
+      # 11. Fix it yourself
+      - id: lab
+        vo: >-
+          In the lab you get the broken script, and a watcher that searches live ten times a
+          second. Fix the script until the watcher never shows a gap.
+        beats:
+          - { page: s6, transition: erase, pause: 1.2, move: { sb: { landscape: [270, 300], vertical: [380, 190] }, sbr: { landscape: [270, 395], vertical: [830, 190] } } }
+          - { at: 0.6, show: [live6, sl6, ix6, l6], stagger: 0.2 }
+          - { at: "broken script", show: scr }
+          - { at: "a watcher", layout: split, run: tB2, mark: gap2 }
+          - { at: "Fix the script", pause: 0.6 }
+          - { at: "Fix the script", ring: scr }
+          - { at: "until the watcher", run: tF, color: { scr: ok } }
+          - { at: "never shows a gap", pause: 0.8 }
+          - { at: "never shows a gap", mark: clean }
+
+      # ---- Board 7. The recipe ---------------------------------------------------------
+      # 12. And its price
+      - id: recipe
+        vo: >-
+          So the recipe: build beside, switch the name in one move, then clean up. The price is
+          space. For a while you're holding two full copies. For search that never goes down,
+          that's usually worth it.
+        beats:
+          - { page: s7, transition: erase, pause: 1.5, move: { sb: { landscape: [270, 430], vertical: [380, 190] }, sbr: { landscape: [270, 525], vertical: [830, 190] } } }
+          - { at: 1.4, layout: canvas }
+          - { at: 0.6, show: [live7, sl7, ob7, o7, lo7], stagger: 0.25 }
+          - { at: "build beside", show: [nb7, n7, c1], stagger: 0.4 }
+          - { at: "switch the name", pause: 0.7 }
+          - { at: "switch the name", hide: lo7, show: [ln7, c2], stagger: 0.4 }
+          - { at: "then clean up", dim: [ob7, o7], show: c3 }
+          - { at: "The price is space", undim: [ob7, o7], focus: [ob7, nb7] }
+          - { at: "two full copies", show: x2 }
+          - { at: "never goes down", ring: sb }
+
+      # 13. Call to action
+      - id: cta
+        vo: >-
+          Open the lab, Keep the index fresh without downtime, and try it against real traffic.
+        beats:
+          - { pause: 0.6, focus: [], show: cta }
+          - { at: "real traffic", ring: sb }
