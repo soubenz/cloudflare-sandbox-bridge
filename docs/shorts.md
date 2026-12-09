@@ -62,7 +62,7 @@ node scripts/shorts/render.mjs labs/see-how-tools-reach-an-agent/learn/short.yam
 | `--out <dir>` | where files go (default `scripts/shorts/.out/`, gitignored) |
 | `--stills <n>` | also save n representative frames per format as PNG |
 | `--at <t>[,<t>]` | save frames at these times only, no MP4 (fast way to check a layout) |
-| `--check` | make the narration, check the length and holds, write `<id>.timeline.json` and `<id>.vtt`; no frames |
+| `--check` | make the narration, check the length and holds (and, in the studio, the [Design rules](#design-rules)), write `<id>.timeline.json` and `<id>.vtt`; no frames |
 | `--strict` | fail on hold warnings instead of printing them |
 | `--workers <n>` | browser pages drawing frames in parallel (default 3) |
 | `--theme <name>` | draw everything in this theme instead of the script's `theme:`, boards' own `theme:` included (to compare looks with `--at`, or a mixed video with its base look only) |
@@ -220,11 +220,12 @@ element to skip it).
 | `stamp` | `text`, `rotate`, `size`: a rubber stamp ("GUESS", "LEFT OUT") |
 | `icon` | `icon` (a built-in) or `id` (a library icon), `size`, `label`, `labelSize`: an icon, recoloured to the element's colour |
 | `logo` | `id` (a brand of the asset library), `size`, `label` (default: the product's name; always shown), `labelAt: below`, `labelSize`: a brand mark in its permitted colours with its name beside it |
-| `list` | `items: [text or { text, color, icon }]`, `title`, `row`, `cols`, `gate`, `font`: a stack, row or grid of chips. With `gate: true` each item appears on its own beat (`show: list/0`); `ring`, `color` and `text` also take `list/0` |
+| `list` | `items: [text or { text, color, icon }]`, `title`, `titleSize`, `row`, `cols`, `gate`, `font`: a stack, row or grid of chips. With `gate: true` each item appears on its own beat (`show: list/0`); `ring`, `color` and `text` also take `list/0` |
 | `card` | `title`, `lines`, `highlight: [{ id, match, lines, color }]`: a dashed box of code-like lines. A line may be `{ text, reveal: <highlight id>, size }`: its room is kept and it shows when that highlight is marked; `size` sets its font (a prose line under a code one) |
 | `arrow` | `from`, `to`, `head: false` (a plain line), `label`, `labelSide` (below), `labelSize`, `labelWidth` (wraps the label), `dashed`, `offset`: drawn from box edge to box edge, following moves |
 | `mesh` | `from`, `to`, `via`, `stagger`, `dashed`, `width`, `opacity`, `label`, `labelPos`, `labelColor`: many lines at once, from every dot or list chip of `from` to every one of `to` (or each to and from a hub `via`), drawn `stagger` seconds apart; its `label` is a count that `text:` can change. Like arrows, meshes don't count towards `pageMax` |
 | `packet` | `on` (an arrow), `label` (`\n` stacks it in rows), `reverse`, `dur`, `stay`, `lift`, `scale`: a pill that rides an arrow when it gets `travel` |
+| `stack` | `label`, `sub`, `size: [w, h]` (the front card), `n` (cards, 3), `offset`, `labelSize`, `subSize`, `font`: a labelled stack of cards, a whole collection as one thing (an index of twelve articles); `text: { id: { sub: "..." } }` changes its second line |
 | `figure`, `figures`, `bar`, `count`, `versus`, `timeline`, `magnifier`, `panel`, `bracket` | the drawing tricks: see [Drawing tricks](#drawing-tricks) |
 | `terminal` | `command`, `output` (verbatim), `show: "0-2,5-10"` (which output lines; gaps show as "…"), `clip`, `highlight: [{ id, match, lines, color, command }]` (`command: true` also lights it in the typed command), `size` (font px), `title`, `prompt`, `mask`, `typingSeconds`, `lineGap` (seconds per printed line, default 0.07; a watcher that prints every 0.1 s uses 0.1, so its lines arrive at their real pace), `follow: true` (scroll to the newest printed line, like `tail -f`) |
 
@@ -445,28 +446,35 @@ single-line fonts are SIL OFL 1.1 (`themes/fonts/OFL.txt`).
 `theme: studio` is the channel's fixed frame (`scripts/shorts/page/themes/studio.js`), the same for
 every video:
 
-- **A top bar** across the frame, like a show's header: the Opalix logo on its left, an optional show
-  label on its right (`studio: { label: "System design" }`, file-wide or per video), and the orange
-  progress bar as its bottom edge (128 px tall in vertical, 74 px in landscape).
+- **A top bar** across the frame, like a show's header, kept slim: the Opalix logo on its left, an
+  optional show label on its right (`studio: { label: "System design" }`, file-wide or per video; small
+  and quiet, and best left off), and the orange progress bar as its bottom edge (104 px tall in
+  vertical, 66 px in landscape).
 - **One backdrop** behind everything: a deep navy studio wall with the site's faint dot grid. It never
   changes during a video. Captions are the brand chrome's ([Brand layer](#brand-layer)).
-- **A stage** between the top bar and the captions (vertical 1032 × 1218 px from y 146; landscape
-  1856 × 860 px from y 90), where a **surface** sits. A scene's own `regions` don't apply in the studio.
+- **A stage** between the top bar and the captions (vertical 1032 × 1366 px from y 118; landscape
+  1856 × 866 px from y 82), where a **surface** sits. A scene's own `regions` don't apply in the studio.
+- **Phone first.** In vertical the captions sit lower than in the other themes (1500-1630 px,
+  `PHONE_CAPTIONS` in `studio.js`), just above the lowest 15 % that TikTok, Reels and Shorts cover with
+  their own buttons, so the stage can take the height.
 
 **Surfaces.** What the stage shows, switched per board, never a theme switch:
 
 | surface | what it is |
 |---|---|
-| `board` (default) | a chalkboard on the brand slate fills the stage; everything is drawn on it in chalk (the chalkboard theme's technique and shades, all on the brand hues), and pages are wiped with a damp cloth |
+| `board` (default) | a chalkboard on the brand slate fills the stage; everything is drawn on it in chalk (the chalkboard theme's technique and shades, all on the brand hues, laid thicker and cleaner: `chalk` in `themes/index.js`), and pages are wiped with a damp cloth. The slate is calm: a faint grain, a soft light from above and a gentle vignette, no smudges |
 | `terminal` | a terminal window (title bar with three dots, real output in mono, a cursor) on a monitor: a dark bezel with a chin and the orange mark, and a stand in landscape |
 | `browser`, `editor` | reserved names for later surfaces; a script that uses them fails for now |
 
-A switch is an animation, not a cut. Board → terminal: the board shrinks into the stage's top-left
-corner as a small **live thumbnail** (it keeps updating, under a dim veil with an orange edge) over
-0.75 s, and the monitor pops up a beat later with a little overshoot; the board's page title appears
-beside the thumbnail (vertical) or under it (landscape). Terminal → board: the monitor closes
-(0.35 s) and the board grows back to full size. In vertical the monitor takes the stage under the
-thumbnail (14-15 lines of 30 px output); in landscape it takes the right 70 % of the stage.
+A switch is an animation, not a cut. Board → terminal, in landscape: the board shrinks over 0.75 s into
+a small clean **card** centred down the stage's left edge (it keeps updating; no title beside it), and
+the monitor pops up a beat later with a little overshoot in the rest of the stage. On a phone a card
+that small can't be read, so the board instead steps back and fades out, and the monitor takes the
+stage's width (about 13 lines of 40 px output). Terminal → board: the monitor closes (0.35 s) and the
+board grows back. Set terminal text large (`size: 38`, `vertical: { size: 40 }`) and let `follow: true`
+keep the newest lines in view: the window shows the interesting part, not the whole log. A `bracket`
+whose label has no room beside the lines sets it over their right ends on a solid plate. Keep the
+terminal up for as long as the narration is about it.
 
 Switch with a beat (`surface: terminal`, `surface: board`), usually on the same beat as `run:`, or
 give a page its own (`pages: [{ id: s6, surface: terminal }]`): once any page names a surface, every
@@ -474,8 +482,44 @@ page opens on its own (default `board`), and beats may still switch within it. T
 terminal's: `minOutputHold` warns when the board comes back too soon after the last highlight.
 
 Compare a script in the studio with `--theme studio --at ...`. The variant of the reindex video in the
-studio, with the tricks below, is built from the committed `short.yaml` (narration unchanged) by a
-scratch script; the committed video stays in `whiteboard` until the owner chooses.
+studio, with the tricks below and the [Design rules](#design-rules), is built from the committed
+`short.yaml` (narration unchanged) by a scratch script; the committed video stays in `whiteboard` until
+the owner chooses.
+
+## Design rules
+
+The owner's verdict on the first studio cut was "a lot crowded". A board is read on a phone, in a few
+seconds, while the narrator talks: it has to say one thing, large, with room round it. For every studio
+video (and any other that sets `design: true`), each run (`--check` included) looks at the board just
+after every beat and before every page break, in each format, and prints a warning when a rule below
+breaks (`scripts/shorts/design.mjs`, `--strict` fails on them):
+
+1. **One idea per board, one focal point.** At most **5** things on a board at once besides the chrome:
+   a page title, a node, a stack, a list of chips, a card each count one; arrows, packets, brackets and
+   the terminal don't. When a board would carry more, split it: another page, with an erase between.
+   Use at most one drawing trick per page.
+2. **Big and legible.** Every word drawn at **40 px** or more in the vertical frame (1080 wide) and
+   **34 px** in landscape, terminal text included (the window's title bar is chrome). Prefer fewer,
+   larger things. Draw a whole collection as one `stack` ("docs_seed · 12 articles") where the items
+   don't matter, and show ids only where they do (the 2 new articles, the 3 rewritten).
+3. **Space.** Nothing within **8 %** of the board's edge (of its width at the sides, its height at top
+   and bottom). Centre things round one axis and keep to a few rows or columns.
+4. **A clean surface, a restrained palette.** White chalk plus at most two meaning colours in focus;
+   `dim` what is not the point.
+5. **The running example only where it is the point.** The reindex video's search box shows on the
+   hook, the gap and the end, not on every board.
+6. **The terminal** gets large type, a few lines at a time, and as long as the narration allows
+   (see [Studio](#studio)).
+7. **Chrome stays out of the way**: a slim header, no show label competing with the board, captions low.
+
+The checks measure the drawn frame (`canvas.js` `audit`, sampled by `render.mjs`), so sizes include the
+element's `scale` and the board's fit to the format. The warnings name the element and the moment:
+
+```
+warning: vertical: page "s2" shows 7 things at once at 37.5 s (sb, sbr, gb2, u1, ub1, cnt, gapbar), over 5: one idea per board, so split it with another page or drop what isn't the point
+warning: vertical: "ub1" draws text at 25 px ("0 results") at 36.9 s, under 40 px: make it bigger (size, scale or labelSize)
+warning: landscape: "rq" comes within 57 px of the board's top edge at 92.3 s; keep 69 px (8 %) clear
+```
 
 ## Drawing tricks
 
@@ -497,8 +541,8 @@ they are drawn stroke by stroke like any outline, in the element's colour.
 
 Helpers: `scribble:` (a zigzag strike, for "we drop this one"), `drop:` on a packet (it falls and greys
 out), and `strike:` as before. The figures, zigzag and number formatting are in
-`scripts/shorts/page/tricks.js`; `scripts/shorts/studio.test.mjs` tests them and the studio frame,
-including a headless render of every element.
+`scripts/shorts/page/tricks.js`; `scripts/shorts/studio.test.mjs` tests them, the studio frame and the
+design checks, including a headless render of every element.
 
 ## Narration
 
@@ -545,7 +589,9 @@ trailing silence is trimmed, and pauses inside a clip are capped at `pace.maxPau
   is readable.
 - `ffprobe` each MP4 for its duration and an AAC stream.
 - Read the warnings: a crowded page or elements arriving close together means the
-  script is rushing. Add a page, a pause or a sentence; don't speed the animation up.
+  script is rushing. Add a page, a pause or a sentence; don't speed the animation up. In the
+  studio, the [Design rules](#design-rules) warnings (too many things, small text, too near the
+  edge) come from the drawn frame; fix them before rendering an MP4.
 - Sizes: the hand-written title is 58 px, chips about 34 px, node labels 42 px, and
   terminal text 26 px (25 px in landscape), on a 1000-wide grid that is scaled about 1×
   (vertical) or 1.2× (landscape).

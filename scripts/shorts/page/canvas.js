@@ -286,11 +286,9 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   // Whiteboard and chalkboard: outlines, arrows and hand-written words are redrawn as strokes (themes/sketch.js).
   const sk = TH.sketch ? createSketch({ theme: TH, cv, layer, W, H, colorOf }) : null;
   if (STU) {
-    // Over the docked board: a dim veil and its frame; beside it, the board's title; then the monitor.
+    // Over the docked board: a light veil (it is set aside, not the subject); then the monitor.
     studio.dim = root.appendChild(h('div', 'st-dim'));
     Object.assign(studio.dim.style, { width: `${STU.stage.w}px`, height: `${STU.stage.h}px` });
-    studio.label = root.appendChild(h('div', `st-docklabel ${format}`));
-    Object.assign(studio.label.style, { left: `${STU.label.x}px`, top: `${STU.label.y}px`, width: `${STU.label.w}px`, height: `${STU.label.h}px` });
     studio.monitor = root.appendChild(h('div', 'st-monitor'));
     Object.assign(studio.monitor.style, { left: `${STU.monitor.x}px`, top: `${STU.monitor.y}px`, width: `${STU.monitor.w}px`, height: `${STU.monitor.h}px` });
     studio.monitor.appendChild(h('i', 'st-cam'));
@@ -306,8 +304,10 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   const sceneEv = [];
   const terminals = [];
 
+  let lastDock = 0;
   function addItem(id, spec, node, kind) {
     const it = { id, spec, node, kind, ev: [], hw: 0, hh: 0, pos: spec.pos ? [...spec.pos] : [W / 2, H / 2] };
+    if (node?.dataset) node.dataset.id = id;
     items.set(id, it);
     return it;
   }
@@ -331,6 +331,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       let label = null;
       if (spec.label) {
         label = h('div', 'cv-el cv-arrow-label', spec.label);
+        label.dataset.id = id;
         label.style.setProperty('--c', c);
         if (spec.labelSize) label.style.fontSize = `${spec.labelSize}px`;
         if (spec.labelWidth) Object.assign(label.style, { width: `${spec.labelWidth}px`, whiteSpace: 'normal', textAlign: 'center', lineHeight: '1.1' });
@@ -467,6 +468,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       node = h('div', `cv-el cv-list${spec.row ? ' row' : ''}${spec.cols ? ' cols' : ''}`);
       if (spec.cols) node.style.gridTemplateColumns = `repeat(${spec.cols}, max-content)`;
       if (spec.title) node.appendChild(h('div', 'cv-list-title', spec.title));
+      if (spec.title && spec.titleSize) node.lastChild.style.fontSize = `${spec.titleSize}px`;
       const it = addItem(id, spec, node, 'list');
       it.children = (spec.items || []).map((x, k) => {
         const item = typeof x === 'string' ? { text: x } : x;
@@ -635,6 +637,34 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       }
       if (spec.title) rich(node.appendChild(h('div', 'cv-panel-title cv-label')), spec.title);
       if (spec.title && spec.titleSize) node.lastChild.style.fontSize = `${spec.titleSize}px`;
+    } else if (type === 'stack') {
+      // A labelled stack of cards: a whole collection as one thing (an index of twelve articles) when
+      // the individual items don't matter. The face holds the `label` and a `sub` line; `n` cards peek
+      // out behind it, up and to the right.
+      const [sw, sh] = spec.size || [300, 190];
+      const n = Math.max(1, spec.n ?? 3);
+      const off = spec.offset ?? 16;
+      node = h('div', 'cv-el cv-stack');
+      Object.assign(node.style, { width: `${sw + (n - 1) * off}px`, height: `${sh + (n - 1) * off}px` });
+      if (n > 1) {
+        // the cards behind: only the edges that show above and right of the face
+        let d = '';
+        for (let k = 1; k < n; k++) {
+          const x = k * off;
+          const y = (n - 1 - k) * off;
+          d += `M${x} ${y + off}V${y + 9}Q${x} ${y} ${x + 9} ${y}H${x + sw - 9}Q${x + sw} ${y} ${x + sw} ${y + 9}V${y + sh - 9}Q${x + sw} ${y + sh} ${x + sw - 9} ${y + sh}H${x + sw - off}`;
+        }
+        const back = node.appendChild(h('span', 'cv-ico cv-stack-back'));
+        back.innerHTML = `<svg viewBox="0 0 ${sw + (n - 1) * off} ${sh + (n - 1) * off}" width="${sw + (n - 1) * off}" height="${sh + (n - 1) * off}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+      }
+      const face = node.appendChild(h('div', 'cv-stack-face sk-box'));
+      Object.assign(face.style, { width: `${sw}px`, height: `${sh}px`, top: `${(n - 1) * off}px` });
+      const lab = rich(face.appendChild(h('div', `cv-label font-${spec.font || 'hand'}`)), spec.label ?? '');
+      if (spec.labelSize) lab.style.fontSize = `${spec.labelSize}px`;
+      if (spec.sub != null) {
+        const sub = rich(face.appendChild(h('div', 'cv-stack-sub')), spec.sub);
+        if (spec.subSize) sub.style.fontSize = `${spec.subSize}px`;
+      }
     } else if (type === 'bracket') {
       // A bracket over lines of a terminal (built once every element exists, below).
       brackets.push([id, spec]);
@@ -954,6 +984,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       lk = dockK;
       splitness = pop > 0 ? 1 : 0;
     }
+    lastDock = STU ? dockK : splitness;
     const sc = lerp(ra.s, rb.s, lk);
     // A very small, slow drift keeps the board alive.
     const dx = DRIFT * Math.sin(t * 0.21) * sc;
@@ -968,17 +999,18 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       const sx = lerp(STU.stage.x, STU.dock.x, dockK);
       const sy = lerp(STU.stage.y, STU.dock.y, dockK);
       for (const el of [studio.slate, studio.dim]) el.style.transform = `translate(${sx}px, ${sy}px) scale(${k})`;
-      studio.dim.style.opacity = String(0.38 * dockK);
-      studio.dim.style.visibility = dockK > 0.001 ? 'visible' : 'hidden';
+      studio.dim.style.opacity = String((STU.docked ? 0.06 : 0) * dockK);
+      studio.dim.style.visibility = STU.docked && dockK > 0.001 ? 'visible' : 'hidden';
+      // On a phone the board does not dock: it steps back and fades while the monitor takes the stage.
+      const gone = STU.docked ? 1 : 1 - clamp(dockK * 1.25, 0, 1);
+      if (!studio.fade) studio.fade = [studio.slate, cv, ...root.querySelectorAll('.sk-layer')];
+      for (const el of studio.fade) el.style.opacity = String(gone);
       clip = { x: sx, y: sy, w: STU.stage.w * k, h: STU.stage.h * k, r: 18 * k };
       const opening = layout === 'split';
       const ps = opening ? lerp(0.82, 1, backOut(pop)) : lerp(0.92, 1, pop);
       studio.monitor.style.opacity = String(clamp(pop * (opening ? 2.2 : 1), 0, 1));
       studio.monitor.style.transform = `scale(${ps.toFixed(4)})`;
       studio.monitor.style.visibility = pop > 0.001 ? 'visible' : 'hidden';
-      const title = pageList.find((pg) => pg.id === pageAt(t).cur)?.title || '';
-      if (studio.label.textContent !== title) studio.label.textContent = title;
-      studio.label.style.opacity = String(clamp((dockK - 0.7) / 0.3, 0, 1));
     }
 
     // Page breaks and title cards.
@@ -1047,7 +1079,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
           rich(target, st.text.text);
         }
         if (st.text.sub != null) {
-          let sub = n.querySelector('.cv-sub');
+          let sub = n.querySelector('.cv-stack-sub, .cv-sub');
           if (!sub) sub = (n.querySelector('.cv-node-text') || n).appendChild(h(it.kind === 'node' ? 'div' : 'span', 'cv-sub'));
           sub.textContent = st.text.sub;
         }
@@ -1147,7 +1179,9 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
         let nx = -uy;
         let ny = ux;
         if (ny > 0 || (Math.abs(ny) < 1e-6 && nx > 0)) { nx = -nx; ny = -ny; }
-        const d = it.spec.labelSide === 'below' ? -30 : 30;
+        // In the studio the label clears the line by its own size, so a vertical arrow's label never sits on it.
+        const off = STU ? 16 + Math.abs(nx) * (it.label.offsetWidth / 2) + Math.abs(ny) * (it.label.offsetHeight / 2) : 30;
+        const d = it.spec.labelSide === 'below' ? -off : off;
         it.label.style.left = `${mid[0] + nx * d}px`;
         it.label.style.top = `${mid[1] + ny * d}px`;
         it.label.style.opacity = String(clamp((draw - 0.6) * 3, 0, 1) * st.alpha * afx * (1 - 0.75 * st.dim));
@@ -1395,7 +1429,43 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     }
   }
 
-  return { el: root, measure, update, full: true, pageAt };
+  /**
+   * What is on the board now, for the design checks (scripts/shorts/design.mjs): call after update(t).
+   * { docked, page, turning, board: {x,y,w,h}, items: [{ id, kind, page, rect, vis }], texts: [{ id, px, text }] },
+   * all in frame pixels. `items` are the board's own elements (not arrows, packets, the terminal or
+   * brackets); `texts` every visible word on the board, in arrows' labels and packets, and in the terminal
+   * while it shows, with the size it is drawn at.
+   */
+  function audit(t) {
+    const pg = pageAt(t);
+    const frame = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+    const board = STU ? { ...STU.stage } : (() => { const r = regionRect('canvas'); return { x: r.x, y: r.y, w: W * r.s, h: H * r.s }; })();
+    const shown = (el) => { for (let e = el; e && e !== root.parentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.3) return false; } return true; };
+    const out = { docked: lastDock > 0.01, dock: lastDock, page: pg.cur, turning: pg.prev != null && pg.k < 1, board, items: [], texts: [] };
+    for (const it of items.values()) {
+      if (['arrow', 'mesh', 'packet', 'terminal', 'item', 'bracket'].includes(it.kind)) continue;
+      const vis = Number(it.node.style.opacity || 0);
+      if (vis < 0.3 || it.node.style.visibility === 'hidden') continue;
+      out.items.push({ id: it.id, kind: it.kind, page: it.page, rect: frame(it.node), vis });
+    }
+    const roots = [layer];
+    if (lastDock > 0.99 || !STU) roots.push(...terminals.map((x) => x.term.el));
+    for (const r of roots) {
+      const walker = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+      let tn;
+      while ((tn = walker.nextNode())) {
+        const el = tn.parentElement;
+        if (!el || !tn.data.trim() || el.closest('.emoji, .cv-term-bar')) continue;
+        if (!shown(el)) continue;
+        const k = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;
+        const owner = el.closest('[data-id]')?.dataset.id ?? (el.closest('.cv-term') ? 'terminal' : '');
+        out.texts.push({ id: owner, px: parseFloat(getComputedStyle(el).fontSize) * k, text: tn.data.trim().slice(0, 40), term: Boolean(el.closest('.cv-term')) });
+      }
+    }
+    return out;
+  }
+
+  return { el: root, measure, update, audit, full: true, pageAt };
 }
 
 // --- the terminal of a split scene -----------------------------------------------------------
@@ -1506,7 +1576,13 @@ function buildTerminal(id, spec, colorOf, { studio = false } = {}) {
           path.style.strokeDasharray = '1';
           path.style.strokeDashoffset = String(1 - k);
           label.textContent = bracketLabel(bs.label ?? '{n} lines', printed.length);
-          Object.assign(label.style, { left: `${x + 24}px`, top: `${mid}px`, maxWidth: `${Math.max(120, el.clientWidth - x - 40)}px`, opacity: String(clamp((t - st.shownAt - 0.3) / 0.3, 0, 1)) });
+          // Beside the bracket when the window has room; else over the lines' right ends, on a solid plate.
+          const room = el.clientWidth - x - 40;
+          const over = room < 260;
+          label.classList.toggle('over', over);
+          Object.assign(label.style, over
+            ? { left: 'auto', right: '28px', top: `${mid}px`, maxWidth: `${Math.round(el.clientWidth * 0.5)}px`, opacity: String(clamp((t - st.shownAt - 0.3) / 0.3, 0, 1)) }
+            : { left: `${x + 24}px`, right: 'auto', top: `${mid}px`, maxWidth: `${Math.max(120, room)}px`, opacity: String(clamp((t - st.shownAt - 0.3) / 0.3, 0, 1)) });
           box.style.visibility = 'visible';
           box.style.opacity = String(a);
         },

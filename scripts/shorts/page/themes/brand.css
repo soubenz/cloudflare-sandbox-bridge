@@ -62,17 +62,22 @@
 
 /* ---------------------------------------------------------- studio top bar -- */
 /* The studio (themes/studio.js): a slim dark header across the frame, like a show's. The logo sits on
-   its left, an optional show label on its right, and the progress bar is its bottom edge. It never
-   changes during a video. */
-.studio .st-bar { position: absolute; left: 0; right: 0; top: 0; height: 128px; background: var(--brand-plate); box-shadow: 0 8px 26px rgb(0 0 0 / 0.35); z-index: 3; }
-.studio.fmt-landscape .st-bar { height: 74px; }
+   its left, an optional show label on its right (small and quiet, so it never competes with the
+   board), and the progress bar is its bottom edge. It never changes during a video. In the vertical
+   frame the captions sit lower than on the other themes (PHONE_CAPTIONS), just above the app's own
+   buttons, so the stage can take the height. */
+.studio .st-bar { position: absolute; left: 0; right: 0; top: 0; height: 104px; background: var(--brand-plate); box-shadow: 0 6px 20px rgb(0 0 0 / 0.3); z-index: 3; }
+.studio.fmt-landscape .st-bar { height: 66px; }
 .studio .st-bar-label {
-  position: absolute; right: 44px; top: 61px; transform: translateY(-50%);
-  font-family: var(--brand-sans); font-weight: 600; font-size: 28px; letter-spacing: 0.16em; text-transform: uppercase; color: rgb(244 245 250 / 0.7);
+  position: absolute; right: 44px; top: 50px; transform: translateY(-50%);
+  font-family: var(--brand-sans); font-weight: 600; font-size: 22px; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(244 245 250 / 0.45);
 }
-.studio.fmt-landscape .st-bar-label { right: 40px; top: 34px; font-size: 22px; }
-.studio .progress { top: 122px; height: 6px; background: rgb(255 255 255 / 0.07) !important; z-index: 4; }
-.studio.fmt-landscape .progress { top: 68px; }
+.studio.fmt-landscape .st-bar-label { right: 40px; top: 30px; font-size: 18px; }
+.studio .progress { top: 98px; height: 6px; background: rgb(255 255 255 / 0.07) !important; z-index: 4; }
+.studio.fmt-landscape .progress { top: 60px; }
 .studio .progress i { border-radius: 0 3px 3px 0; }
-.brand-chrome.studio .brand { left: 40px; top: 31px; transform: none; padding: 0; background: none; box-shadow: none; font-size: 42px; z-index: 4; }
-.brand-chrome.studio.fmt-landscape .brand { left: 36px; top: 13px; font-size: 32px; padding: 0; }
+.brand-chrome.studio .brand { left: 40px; top: 24px; transform: none; padding: 0; background: none; box-shadow: none; font-size: 38px; z-index: 4; }
+.brand-chrome.studio .brand svg { width: 40px; height: 40px; }
+.brand-chrome.studio.fmt-landscape .brand { left: 36px; top: 11px; font-size: 30px; padding: 0; }
+.brand-chrome.studio.fmt-landscape .brand svg { width: 34px; height: 34px; }
+.brand-chrome.studio.cap-small:not(.fmt-landscape) #captions { top: 1500px; height: 130px; }

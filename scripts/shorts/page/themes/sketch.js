@@ -80,6 +80,8 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
   const HAND = theme.handText !== false;
   const PARK = [W + 260, H + 300];
   const LW = theme.lineWidth ?? 5;
+  // How the chalk lays down (themes/index.js `chalk`): the studio's is denser and cleaner than the chalkboard's.
+  const CH_OPT = { gain: 1.18, skip: 0.25, specks: 0.6, textSpecks: 0.25, dotSpecks: 0.3, ...(theme.chalk || {}) };
 
   // Where a hand font's baseline sits in its text box (measured once, from the DOM's own font).
   let baseRatio = 0.72;
@@ -115,11 +117,11 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
     for (let i = 1; i < n; i++) {
       if (g.cum[i] - g.cum[start] >= CH || i === n - 1) {
         const flat = Array.from(pts.slice(start * 2, i * 2 + 2));
-        out.push({ g: new C.ChalkStroke(flat, { w: halfW, color, wob: 0, kind: opts.text ? 'write' : 'line', seed: g.seed + out.length * 1.37, specks: opts.text ? 0.25 : 0.6, gain: 1.18, skip: 0.25, taper: start === 0 && i === n - 1 ? 0.25 : 0.05 }), color, text: opts.text });
+        out.push({ g: new C.ChalkStroke(flat, { w: halfW, color, wob: 0, kind: opts.text ? 'write' : 'line', seed: g.seed + out.length * 1.37, specks: opts.text ? CH_OPT.textSpecks : CH_OPT.specks, gain: CH_OPT.gain, skip: CH_OPT.skip, taper: start === 0 && i === n - 1 ? 0.25 : 0.05 }), color, text: opts.text });
         start = i;
       }
     }
-    if (!out.length) out.push({ g: new C.ChalkStroke(Array.from(pts), { w: halfW, color, wob: 0, seed: g.seed, specks: 0.3 }), color, text: opts.text });
+    if (!out.length) out.push({ g: new C.ChalkStroke(Array.from(pts), { w: halfW, color, wob: 0, seed: g.seed, specks: CH_OPT.dotSpecks, ...(theme.chalk ? { gain: CH_OPT.gain, skip: CH_OPT.skip } : {}) }), color, text: opts.text });
     return out;
   }
   const many = (gs, color, opts) => (Array.isArray(gs) ? gs : [gs]).flatMap((g) => medium(g, color, opts));

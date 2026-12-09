@@ -295,6 +295,14 @@ html, body { background: var(--page); }
 .cv-zig svg { width: 100%; height: 100%; display: block; }
 .cv-panel-title { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 30px; line-height: 1.1; white-space: normal; padding: 0 16px; color: var(--c, var(--ink)); }
 
+/* A labelled stack of cards (`stack`): a whole collection as one thing. */
+.cv-stack { color: var(--c, var(--ink)); }
+.cv-stack-back { position: absolute; left: 0; top: 0; opacity: 0.8; }
+.cv-stack-face { position: absolute; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 3px solid var(--c, var(--ink)); border-radius: 18px; background: var(--fill); color: var(--c, var(--ink)); }
+.cv-stack .cv-label { font-size: 50px; line-height: 1.05; color: var(--c, var(--ink)); white-space: nowrap; }
+.cv-stack .cv-label.font-mono { font-size: 40px; }
+.cv-stack-sub { font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1.05; color: var(--c, var(--ink)); opacity: 0.8; white-space: nowrap; }
+
 /* A `scribble` beat: a red zigzag across the element. */
 .cv-scribble { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .cv-scribble path { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
@@ -304,3 +312,5 @@ html, body { background: var(--page); }
 .cv-bracket-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cv-bracket-svg path { fill: none; stroke: var(--c); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
 .cv-bracket-label { position: absolute; transform: translateY(-50%); font-family: var(--hand); font-weight: 700; font-size: 32px; line-height: 1.12; color: var(--c); white-space: normal; padding: 4px 12px 6px; border-radius: 12px; background: rgb(0 0 0 / 0.45); }
+.cv-bracket-label.over { background: rgb(8 11 18 / 0.94); border: 3px solid var(--c); padding: 8px 18px 10px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.5); }
+.st-term .cv-bracket-label { font-size: 44px; }

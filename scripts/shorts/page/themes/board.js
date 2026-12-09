@@ -158,23 +158,24 @@ function studio(c, W, H) {
 }
 
 /**
- * The studio's chalkboard surface, w x h: the brand slate (STUDIO_SLATE) with the chalkboard's grain,
- * slow mottling and haze of old wipes; no wooden frame (the frame is the surface's own edge, brand.css).
+ * The studio's chalkboard surface, w x h: the brand slate (STUDIO_SLATE), calm. A very slow, faint
+ * mottling and a fine grain so it reads as slate, not flat paint; no smudges or haze of old wipes
+ * (they read as dirt on a phone); a soft light from above and a gentle vignette towards the edges.
+ * No wooden frame: the frame is the surface's own edge (themes.css).
  */
 export function paintSlate(canvas, w, h, slate = '#1c2731') {
   canvas.width = w; canvas.height = h;
   const c = canvas.getContext('2d');
   c.fillStyle = slate; c.fillRect(0, 0, w, h);
-  c.drawImage(noiseLayer(Math.ceil(w / 260) + 2, Math.ceil(h / 260) + 2, 4, [40, 54, 66], 0.55), 0, 0, w, h);
-  c.drawImage(noiseLayer(Math.ceil(w / 60), Math.ceil(h / 60), 5, [14, 20, 28], 0.3), 0, 0, w, h);
+  c.drawImage(noiseLayer(Math.ceil(w / 320) + 2, Math.ceil(h / 320) + 2, 4, [44, 58, 70], 0.18), 0, 0, w, h);
   const R = mulberry(9);
-  for (let i = 0; i < (w * h) / 260; i++) { c.fillStyle = `rgba(${R() < 0.5 ? '215,225,235' : '0,0,0'},${(R() * 0.05).toFixed(3)})`; c.fillRect(R() * w, R() * h, 1 + R() * 1.5, 1 + R() * 1.5); }
-  c.save(); c.filter = 'blur(30px)';
-  for (let i = 0; i < 6; i++) { c.fillStyle = `rgba(205,215,230,${(0.02 + R() * 0.025).toFixed(3)})`; c.beginPath(); c.ellipse(R() * w, R() * h, 300 + R() * 400, 60 + R() * 90, (R() - 0.5) * 0.3, 0, Math.PI * 2); c.fill(); }
-  c.restore();
-  const lg = c.createRadialGradient(w * 0.35, h * 0.2, 50, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
-  lg.addColorStop(0, 'rgba(255,250,235,0.05)'); lg.addColorStop(1, 'rgba(0,0,0,0.28)');
-  c.fillStyle = lg; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < (w * h) / 420; i++) { c.fillStyle = `rgba(${R() < 0.5 ? '215,225,235' : '0,0,0'},${(R() * 0.03).toFixed(3)})`; c.fillRect(R() * w, R() * h, 1 + R(), 1 + R()); }
+  const top = c.createRadialGradient(w * 0.5, h * 0.12, 40, w * 0.5, h * 0.3, Math.max(w, h) * 0.7);
+  top.addColorStop(0, 'rgba(255,250,240,0.035)'); top.addColorStop(1, 'rgba(255,250,240,0)');
+  c.fillStyle = top; c.fillRect(0, 0, w, h);
+  const vig = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.42, w / 2, h / 2, Math.hypot(w, h) * 0.62);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.22)');
+  c.fillStyle = vig; c.fillRect(0, 0, w, h);
 }
 
 /** Paints the board of a theme that draws its own (whiteboard, chalkboard, sketchnote, crt, steps, studio) into a backdrop; other themes keep their CSS backdrop. */

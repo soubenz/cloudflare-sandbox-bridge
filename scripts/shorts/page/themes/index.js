@@ -76,10 +76,12 @@ export const THEMES = {
   },
   crt: { palette: CRT, pop: false, pulse: false, board: 'crt', mixable: true, light: false },
   steps: { palette: STEPS, pulse: false, board: 'steps', mixable: true, light: true },
-  // Chalk on the brand slate, in the studio frame. The chalk shades are the chalkboard's (they sit on the brand hues).
+  // Chalk on the brand slate, in the studio frame. The chalk shades are the chalkboard's (they sit on the
+  // brand hues), laid thicker, denser and cleaner (`chalk`): fewer skips and specks, so lines read bright.
   studio: {
     sketch: 'chalk', palette: CHALKBOARD, pop: false, pulse: false, pen: false, eraser: 'wet',
-    font: 'ems-delight', fontUrl: '/scripts/shorts/page/themes/fonts/ems-delight.json', capRatio: 0.58, inkRatio: 0.15, lineWidth: 5.5, speed: 1500,
+    font: 'ems-delight', fontUrl: '/scripts/shorts/page/themes/fonts/ems-delight.json', capRatio: 0.58, inkRatio: 0.17, lineWidth: 7, speed: 1500,
+    chalk: { gain: 1.5, skip: 0.08, specks: 0.22, textSpecks: 0.06, dotSpecks: 0.12 },
     board: 'studio', studio: true, light: false,
   },
 };

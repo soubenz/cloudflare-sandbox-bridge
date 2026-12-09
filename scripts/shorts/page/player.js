@@ -712,4 +712,11 @@ function seek(t) {
   }
 }
 
-window.shorts = { init, seek };
+/** The design checks' view of the frame at t (canvas.js `audit`), or null when no board scene is on show. */
+function audit(t) {
+  seek(t);
+  const b = built.find((x) => t >= x.v.start && t < x.v.end);
+  return b && b.inst.audit ? b.inst.audit(t) : null;
+}
+
+window.shorts = { init, seek, audit };

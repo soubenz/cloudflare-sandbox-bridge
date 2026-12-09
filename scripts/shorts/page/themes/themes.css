@@ -23,7 +23,7 @@
 .sk .cv-arrow-label, .sk .cv-mesh-label { background: none; }
 .sk .cv-struck::after { display: none; }
 /* The drawing tricks' frames, tracks and bands are redrawn as strokes too. */
-.sk :is(.cv-panel, .cv-panel-badge, .cv-vs-cell, .cv-mag-lens, .cv-mag-rim) { border-color: transparent !important; background: transparent; }
+.sk :is(.cv-panel, .cv-panel-badge, .cv-vs-cell, .cv-mag-lens, .cv-mag-rim, .cv-stack-face) { border-color: transparent !important; background: transparent; }
 .sk :is(.cv-bar-track, .cv-bar-fill, .cv-tl-line, .cv-tl-span, .cv-mag-leader) { background: transparent; border-color: transparent; }
 .sk .cv-bar-track::before, .sk .cv-bar-track::after { display: none; }
 .sk .cv-mag-leader { visibility: hidden; }
@@ -331,9 +331,7 @@
 .st-slate, .st-dim { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 18px; overflow: hidden; pointer-events: none; }
 .st-slate { box-shadow: 0 0 0 4px #0a0d18, 0 0 0 6px rgb(255 255 255 / 0.05), 0 26px 60px rgb(0 0 0 / 0.5); }
 .st-slate canvas { display: block; }
-.st-dim { background: #060914; box-shadow: 0 0 0 6px rgb(240 129 47 / 0.55); }
-.st-docklabel { position: absolute; display: flex; align-items: center; font-family: var(--brand-hand); font-weight: 700; font-size: 60px; line-height: 1.08; color: #f2f0e6; white-space: normal; pointer-events: none; }
-.st-docklabel.landscape { align-items: flex-start; font-size: 50px; }
+.st-dim { background: #060914; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.10); }
 .st-monitor {
   position: absolute; transform-origin: 50% 60%; border-radius: 26px;
   background: linear-gradient(180deg, #23293b 0%, #161a28 100%);
@@ -357,3 +355,6 @@
 .theme-studio .st-term .ps1 { color: #6ee7a8; }
 .theme-studio .st-term .cursor { background: #e6e9f2; }
 .theme-studio .st-term .cv-term-gap { color: #5d6370; }
+/* Studio boards are read on a phone: the tricks' small parts are set larger. */
+.theme-studio .cv-panel-badge { width: 72px; height: 72px; }
+.theme-studio .cv-panel-n { font-size: 44px; }

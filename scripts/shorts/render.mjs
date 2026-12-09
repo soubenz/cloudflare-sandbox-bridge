@@ -10,7 +10,8 @@
  *   --out <dir>          where the files go (default: scripts/shorts/.out)
  *   --stills <n>         also save n representative frames per format as PNG
  *   --at <t>[,<t>]       only save frames at these times (seconds), no MP4
- *   --check              make the narration, check the length and holds, write the timeline; no frames
+ *   --check              make the narration, check the length and holds (and, in the studio, the design rules:
+ *                        design.mjs), write the timeline; no frames
  *   --strict             fail on hold warnings (a diagram step or terminal output shown too briefly)
  *   --workers <n>        browser pages drawing frames in parallel (default 3)
  *   --fps <n>            frames per second (default 30)
@@ -35,6 +36,7 @@ import { assertLength, buildTimeline, MAX_SECONDS, PACE, toVtt } from './timelin
 import { brandElementIds, checkBrandBeats, loadManifest, prepareSceneAssets, trademarkLine } from './assets.mjs';
 import { ICON_NAMES } from './page/canvas.js';
 import { mixWarnings, THEME_NAMES, THEMES } from './page/themes/index.js';
+import { designApplies, designWarnings, sampleTimes } from './design.mjs';
 
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -177,6 +179,7 @@ function loadScript(file, themeOverride = null) {
       colors: { ...doc.colors, ...v.colors },
       theme,
       studio: v.studio ?? doc.studio ?? null,
+      design: v.design ?? doc.design ?? null,
       brandChrome,
       phoneFit,
       endCard,
@@ -354,6 +357,31 @@ function posterTime(video, timeline) {
 
 // --- main ----------------------------------------------------------------------------
 
+/**
+ * The design checks (design.mjs): the board looked at in the browser just after each beat, in every
+ * format being made; returns warnings (too many things on a board, small text, too near the edge).
+ */
+async function auditDesign(o, timeline) {
+  const times = sampleTimes(timeline);
+  const out = [];
+  const browser = await chromium.launch();
+  try {
+    for (const format of o.formats) {
+      const page = await openPage(browser, format, timeline, {});
+      const samples = [];
+      for (const t of times) {
+        const a = await page.evaluate((x) => window.shorts.audit(x), t);
+        if (a) samples.push({ t, ...a });
+      }
+      await page.close();
+      out.push(...designWarnings(samples, format));
+    }
+  } finally {
+    await browser.close();
+  }
+  return out;
+}
+
 async function renderFormat(o, video, format, timeline, needed, audio, browser) {
   const tag = `${video.id}-${format}`;
   const stillTimes = o.at ? [...o.at] : [];
@@ -432,6 +460,7 @@ async function main() {
     timeline.brandChrome = video.brandChrome;
     timeline.phoneFit = video.phoneFit;
     timeline.warnings.push(...mixWarnings(timeline));
+    if (designApplies({ design: video.design, theme: video.theme })) timeline.warnings.push(...(await auditDesign(o, timeline)));
     assertLength(video.id, segs.map((s) => ({ id: s.id, duration: s.duration })), timeline.duration, MAX_SECONDS);
     const wordsTotal = segs.reduce((n, s) => n + s.words.length, 0);
     const speech = segs.reduce((n, s) => n + s.duration, 0);
