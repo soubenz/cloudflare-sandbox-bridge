@@ -1,10 +1,10 @@
 # How engineers say it: vocabulary and voice for the reindex video
 
 Research for video 1 of [reindex-scripts.md](reindex-scripts.md), "How do you rebuild a search
-index while people are searching?" (lab `keep-the-index-fresh-without-downtime`). The owner finds
-the approved narration
-([transcript](../transcripts/reindex/video-1-how-do-you-rebuild-a-search-index-while-people-are-searching.md))
-sounds AI-written. This file collects the words practitioners and good explainers actually use,
+index while people are searching?" (lab `keep-the-index-fresh-without-downtime`). The owner found
+the first approved narration sounds AI-written (it has since been replaced by a technical rewrite,
+approved 2026-12-09:
+[transcript](../transcripts/reindex/video-1-how-do-you-rebuild-a-search-index-without-taking-search-down.md)). This file collects the words practitioners and good explainers actually use,
 the patterns that make narration sound generated, and a line-by-line rewrite proposal.
 
 Nothing here is approved. Per the owner rule in [../shorts.md](../shorts.md) ("Approval"), the

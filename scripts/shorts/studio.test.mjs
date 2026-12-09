@@ -377,3 +377,37 @@ test('an excerpt renders whole frames of the span and cuts the audio to the same
   assert.match(src, /'-ss', R\.start\.toFixed\(6\), '-t', R\.length\.toFixed\(6\)/, 'the audio input is cut to the excerpt');
   assert.match(src, /from: R\.first \+ k \* per/, 'the frames are the excerpt\'s');
 });
+
+// --- drafts (render.mjs --draft) -----------------------------------------------------------------
+
+test('a draft is half resolution, quick to encode, small, and tagged inside the apps\' safe area', async (t) => {
+  const { DRAFT, draftSize, draftTagBox, addDraftTag } = await import('./draft.mjs');
+  assert.deepEqual(draftSize({ width: 1080, height: 1920 }), { width: 540, height: 960 });
+  assert.deepEqual(draftSize({ width: 1920, height: 1080 }), { width: 960, height: 540 });
+  assert.equal(DRAFT.fps, 30);
+  assert.deepEqual(DRAFT.x264.slice(DRAFT.x264.indexOf('-preset'), DRAFT.x264.indexOf('-preset') + 4), ['-preset', 'veryfast', '-crf', '30']);
+  assert.deepEqual(DRAFT.audio, ['-c:a', 'aac', '-b:a', '96k']);
+  const v = draftTagBox('vertical');
+  assert.ok(inside(v, TIKTOK.safe), 'the vertical tag is inside the app\'s safe area');
+  assert.ok(inside(draftTagBox('landscape'), { x: 0, y: 0, w: 1920, h: 1080 }));
+  const src = readFileSync(join(HERE, 'render.mjs'), 'utf8');
+  assert.match(src, /deviceScaleFactor: draft \? DRAFT\.scale : 1/, 'the page is painted at half scale, not a full render scaled down');
+  assert.match(src, /draft \? DRAFT\.x264 : X264/, 'and encoded with the draft settings');
+  // In the browser: a frame of the page is 540x960, with the tag drawn where draftTagBox says.
+  let chromium;
+  try { ({ chromium } = await import('playwright')); } catch { t.skip('no playwright'); return; }
+  let browser;
+  try { browser = await chromium.launch(); } catch { t.skip('no chromium'); return; }
+  try {
+    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: DRAFT.scale });
+    await page.setContent('<body style="margin:0;background:#000"></body>');
+    await page.evaluate(addDraftTag, v);
+    const png = await page.screenshot();
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [540, 960], 'the frame is half size');
+    const r = await page.evaluate(() => document.getElementById('draft-tag').getBoundingClientRect().toJSON());
+    assert.deepEqual([r.x, r.y, r.width, r.height], [v.x, v.y, v.w, v.h]);
+    assert.equal(await page.evaluate(() => document.getElementById('draft-tag').textContent), 'DRAFT');
+  } finally {
+    await browser.close();
+  }
+});

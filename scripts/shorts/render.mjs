@@ -18,6 +18,8 @@
  *   --workers <n>        browser pages drawing frames in parallel (default 3)
  *   --fps <n>            frames per second (default 30)
  *   --cache <dir>        narration cache (default: scripts/shorts/.cache)
+ *   --draft              a quick low-quality preview: half resolution (540x960 / 960x540), 30 fps, x264 veryfast
+ *                        CRF 30, AAC 96k, a DRAFT tag burnt in; files end in -draft (draft.mjs)
  *   --theme <name>       draw everything in this theme instead of the script's, boards' own `theme:` included
  *                        (navy, black, whiteboard, chalkboard, mechanism, sketchnote, crt, steps, studio)
  *
@@ -33,12 +35,13 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { chromium } from 'playwright';
-import { alignWords, mp3Of, processClip, SAMPLE_RATE, speak, transcribe, wavFile } from './narration.mjs';
+import { alignWords, mp3Of, processClip, SAMPLE_RATE, speak, stretchFilter, transcribe, wavFile } from './narration.mjs';
 import { assertLength, buildTimeline, clipRange, MAX_SECONDS, PACE, toVtt } from './timeline.mjs';
 import { brandElementIds, checkBrandBeats, loadManifest, prepareSceneAssets, trademarkLine } from './assets.mjs';
 import { ICON_NAMES } from './page/canvas.js';
 import { mixWarnings, THEME_NAMES, THEMES } from './page/themes/index.js';
 import { designApplies, designWarnings, sampleTimes } from './design.mjs';
+import { addDraftTag, DRAFT, draftTagBox } from './draft.mjs';
 
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -52,7 +55,7 @@ const PAD_OUT = 0.08;
 const log = (...a) => console.error(...a);
 
 function args(argv) {
-  const o = { theme: null, file: null, video: null, formats: Object.keys(FORMATS), out: join(HERE, '.out'), stills: 0, at: null, check: false, strict: false, workers: 3, fps: 30, cache: join(HERE, '.cache') };
+  const o = { draft: false, theme: null, file: null, video: null, formats: Object.keys(FORMATS), out: join(HERE, '.out'), stills: 0, at: null, check: false, strict: false, workers: 3, fps: 30, cache: join(HERE, '.cache') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => argv[++i];
@@ -69,10 +72,12 @@ function args(argv) {
     else if (a === '--fps') o.fps = Number(val());
     else if (a === '--cache') o.cache = resolve(val());
     else if (a === '--theme') o.theme = val();
+    else if (a === '--draft') o.draft = true;
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else o.file = resolve(a);
   }
-  if (!o.file) throw new Error('usage: node scripts/shorts/render.mjs <short.yaml> [--formats vertical,landscape] [--video id] [--out dir] [--stills n] [--at t,...] [--from s --to s] [--check]');
+  if (!o.file) throw new Error('usage: node scripts/shorts/render.mjs <short.yaml> [--formats vertical,landscape] [--video id] [--out dir] [--stills n] [--at t,...] [--from s --to s] [--check] [--draft]');
+  if (o.draft) o.fps = DRAFT.fps;
   if ((o.from != null || o.to != null) && o.at) throw new Error('--from/--to render an excerpt as an MP4; --at saves frames only: use one or the other');
   if (o.theme && !THEME_NAMES.includes(o.theme)) throw new Error(`--theme takes ${THEME_NAMES.join(', ')}, not ${o.theme}`);
   const bad = o.formats.filter((f) => !FORMATS[f]);
@@ -245,7 +250,8 @@ function dirClips(voice, video) {
 
 async function narrate(video, cache) {
   const segs = [];
-  const how = { maxPause: video.pace.maxPause, padIn: PAD_IN, padOut: PAD_OUT };
+  // `tempo` joins the cache key only when it is set, so other videos keep their cached word timings.
+  const how = { maxPause: video.pace.maxPause, padIn: PAD_IN, padOut: PAD_OUT, ...(Math.abs(video.pace.tempo - 1) > 1e-3 ? { tempo: video.pace.tempo, stretch: stretchFilter(video.pace.tempo) } : {}) };
   const premade = video.voice.provider === 'dir' ? dirClips(video.voice, video) : null;
   for (const [k, s] of video.segments.entries()) {
     let file;
@@ -294,8 +300,9 @@ function mixTrack(segs, timeline) {
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const SERVED = ['scripts/shorts/page/', 'dashboard/src/', 'dashboard/public/', 'packages/design/'];
 
-async function openPage(browser, format, timeline, library) {
-  const page = await browser.newPage({ viewport: FORMATS[format], deviceScaleFactor: 1 });
+async function openPage(browser, format, timeline, library, { draft = false } = {}) {
+  // A draft keeps the full-size layout and paints it at half the device scale: a 540x960 (960x540) frame.
+  const page = await browser.newPage({ viewport: FORMATS[format], deviceScaleFactor: draft ? DRAFT.scale : 1 });
   await page.route(`${ORIGIN}/**`, (route) => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/+/, '');
     const file = resolve(ROOT, path);
@@ -310,6 +317,7 @@ async function openPage(browser, format, timeline, library) {
     throw new Error(`the player did not load: ${errors.join('; ') || 'no error reported'}`);
   });
   await page.evaluate(([tl, lib, f]) => window.shorts.init(tl, lib, f), [timeline, library, format]);
+  if (draft) await page.evaluate(addDraftTag, draftTagBox(format));
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
   return page;
 }
@@ -330,9 +338,9 @@ function ffmpeg(argv, input) {
 
 const X264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level', '4.1', '-g', '60'];
 
-async function renderChunk(browser, format, timeline, library, fps, from, to, file, progress) {
-  const page = await openPage(browser, format, timeline, library);
-  await ffmpeg(['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-', ...X264, '-r', String(fps), file], async (stdin) => {
+async function renderChunk(browser, format, timeline, library, fps, from, to, file, progress, draft = false) {
+  const page = await openPage(browser, format, timeline, library, { draft });
+  await ffmpeg(['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-', ...(draft ? DRAFT.x264 : X264), '-r', String(fps), file], async (stdin) => {
     try {
       for (let i = from; i < to; i++) {
         const png = await frameAt(page, i / fps);
@@ -388,7 +396,7 @@ async function auditDesign(o, timeline) {
 }
 
 async function renderFormat(o, video, format, timeline, needed, audio, browser) {
-  const tag = `${video.id}-${format}`;
+  const tag = `${video.id}-${format}${o.draft ? '-draft' : ''}`;
   const stillTimes = o.at ? [...o.at] : [];
   if (!o.at && o.stills > 0) {
     // Moments spread over the video: just after evenly spaced beats (or visuals, for legacy ones).
@@ -400,9 +408,9 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser) 
     }
   }
   const excerpt = o.from != null || o.to != null;
-  const wantPoster = format === 'landscape' && !o.at && !excerpt;
+  const wantPoster = format === 'landscape' && !o.at && !excerpt && !o.draft;
   if (stillTimes.length || wantPoster) {
-    const page = await openPage(browser, format, timeline, needed);
+    const page = await openPage(browser, format, timeline, needed, { draft: o.draft });
     for (const [k, t] of stillTimes.entries()) {
       const file = join(o.out, `${tag}-frame-${String(k + 1).padStart(2, '0')}-${t.toFixed(2)}s.png`);
       writeFileSync(file, await frameAt(page, t));
@@ -432,7 +440,7 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser) 
     if (done % 150 === 0 || done === frames) log(`  ${format} frames ${done}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   };
   const chunks = Array.from({ length: n }, (_, k) => ({ from: R.first + k * per, to: R.first + Math.min(frames, (k + 1) * per), file: join(work, `chunk-${k}.mp4`) })).filter((c) => c.from < c.to);
-  await Promise.all(chunks.map((c) => renderChunk(browser, format, timeline, needed, o.fps, c.from, c.to, c.file, tick)));
+  await Promise.all(chunks.map((c) => renderChunk(browser, format, timeline, needed, o.fps, c.from, c.to, c.file, tick, o.draft)));
   writeFileSync(join(work, 'chunks.txt'), chunks.map((c) => `file '${c.file}'`).join('\n'));
   const mp4 = join(o.out, excerpt ? `${tag}-${R.start.toFixed(1)}-${(R.start + R.length).toFixed(1)}s.mp4` : `${tag}.mp4`);
   await ffmpeg([
@@ -442,7 +450,7 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser) 
     '-map', '0:v', '-map', '1:a',
     '-c:v', 'copy',
     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000',
-    '-c:a', 'aac', '-b:a', '160k', '-ac', '2', '-ar', '48000',
+    ...(o.draft ? DRAFT.audio : ['-c:a', 'aac', '-b:a', '160k']), '-ac', '2', '-ar', '48000',
     '-t', R.length.toFixed(3),
     '-movflags', '+faststart',
     mp4,

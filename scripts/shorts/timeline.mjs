@@ -107,6 +107,7 @@ export const PACE = {
   gap: 0.7, // quiet between two segments' voices
   tail: 2.5, // hold after the last word (the end card eases in here)
   maxPause: 0.6, // longest pause kept inside one clip
+  tempo: 1, // narration speed: 0.9 plays each clip 10 % slower, pitch kept (narration.mjs stretchFilter)
   visualLead: 0.2, // a visual arrives this long before its voice
   transition: 0.7, // a soft cross-fade between scenes
   enter: 0.7, // an element's entrance: pop with overshoot, write-on text, draw-on arrow

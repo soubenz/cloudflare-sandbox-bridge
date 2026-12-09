@@ -158,16 +158,28 @@ export function alignWords(scriptText, heard, clipEnd) {
 }
 
 /**
+ * The time-stretch filter for `tempo` (pitch kept): Rubber Band where this ffmpeg has it (a phase
+ * vocoder with formants preserved, cleaner on a voice slowed by 10 %), else ffmpeg's own atempo.
+ */
+let rubberband = null;
+export function stretchFilter(tempo) {
+  rubberband ??= (() => {
+    try { return /\brubberband\b/.test(execFileSync('ffmpeg', ['-hide_banner', '-filters'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString()); } catch { return false; }
+  })();
+  return rubberband ? `rubberband=tempo=${tempo}:formant=preserved:pitchq=quality` : `atempo=${tempo}`;
+}
+
+/**
  * The clip as it will be heard: mono float PCM at SAMPLE_RATE, slowed or sped
- * up by `tempo`, every pause inside it capped at about `maxPause` seconds (no
- * dead air), and cut to the speech with `padIn` / `padOut` seconds of its own
- * quiet either side.
+ * up by `tempo` (pitch kept, see stretchFilter), every pause inside it capped at
+ * about `maxPause` seconds (no dead air), and cut to the speech with `padIn` /
+ * `padOut` seconds of its own quiet either side.
  */
 export function processClip(file, { tempo = 1, maxPause = 0.28, padIn = 0.03, padOut = 0.07 } = {}) {
   // silenceremove keeps a capped pause at about stop_duration + stop_silence (measured: 0.16 + keep).
   const keep = Math.max(0.02, maxPause - 0.16);
   const filters = [];
-  if (Math.abs(tempo - 1) > 1e-3) filters.push(`atempo=${tempo}`);
+  if (Math.abs(tempo - 1) > 1e-3) filters.push(stretchFilter(tempo));
   filters.push(`silenceremove=stop_periods=-1:stop_duration=0.14:stop_threshold=-42dB:stop_silence=${keep.toFixed(3)}:detection=peak`);
   const buf = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-af', filters.join(','), '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 });
   const pcm = new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));

@@ -62,6 +62,23 @@ VOICE (the narrator)
   "by the way"), no rhetorical questions answered by the narrator, no
   "here's the good news", no "X. Zero Y." punchlines, no "not X, but Y",
   no lists of three for rhythm's sake, no "let's dive in".
+- The owner's standing rules for every narration (they sound written by a
+  model otherwise; examples in docs/research/reindex-vocabulary.md, §3):
+  - No mirrored contrasts: never two same-shaped sentences around a
+    contrast ("With twelve articles it's a blink. With ten million, ...").
+    Put the contrast in one sentence with an ordinary clause.
+  - No dramatic fragments: no two- or three-word sentences that only build
+    suspense ("But careful how.", "Time to rebuild.").
+  - No punchline or wordplay endings: end a page on the fact, not on a
+    slogan ("The price is space.", "Never on neither.").
+  - No colon reveals and no "That's why" setups: say the thing in the
+    sentence's normal order ("X is an alias, a stable name that ...", not
+    "That name is an alias: a label ...").
+  - One word per thing: once a thing has a name, use that name every time
+    (never "name", "label" and "alias" for the same alias).
+  - Use the real technical term (alias, collection, retrieval, blue-green,
+    atomic) and gloss it once, in plain words, the first time it is said;
+    after that, the term alone.
 - The narrator is a voice-over for the team. It never says "I" or names
   itself, and it never speaks a line that a character then repeats.
 - Each panel's voiceover is at most 240 characters. Read it aloud once.

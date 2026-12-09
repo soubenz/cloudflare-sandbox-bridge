@@ -63,6 +63,7 @@ node scripts/shorts/render.mjs labs/see-how-tools-reach-an-agent/learn/short.yam
 | `--stills <n>` | also save n representative frames per format as PNG |
 | `--at <t>[,<t>]` | save frames at these times only, no MP4 (fast way to check a layout) |
 | `--from <s> --to <s>` | render only this excerpt of the video (seconds), with its audio cut to the same span: `<id>-<format>-<from>-<to>s.mp4`, no poster (a test clip of one passage; the whole video's narration and checks still run) |
+| `--draft` | a quick low-quality preview (see [Previews are drafts](#previews-are-drafts)): half resolution, fast encode, a DRAFT tag; files end in `-draft` |
 | `--check` | make the narration, check the length and holds (and, in the studio, the [Design rules](#design-rules)), write `<id>.timeline.json` and `<id>.vtt`; no frames |
 | `--strict` | fail on hold warnings instead of printing them |
 | `--workers <n>` | browser pages drawing frames in parallel (default 3) |
@@ -71,6 +72,23 @@ node scripts/shorts/render.mjs labs/see-how-tools-reach-an-agent/learn/short.yam
 Output per video: `<id>-vertical.mp4`, `<id>-landscape.mp4`, `<id>-landscape.jpg`,
 `<id>.vtt`. A 2-minute video takes several minutes per format on 4 cores. Never commit a
 rendered video.
+
+### Previews are drafts
+
+Owner rule: every preview (a test clip, a cut to look at) is rendered **low quality first**, with
+`--draft`; full quality only when the owner asks for it.
+
+```bash
+node scripts/shorts/render.mjs <short.yaml> --formats vertical --draft --from 29.3 --to 59.4
+```
+
+A draft draws every frame at **half resolution**, 540×960 (vertical) or 960×540 (landscape): the page
+keeps its full-size layout and Chromium paints it at device scale 0.5, so it is a real half-size
+render, not a full one scaled down, and each frame costs about a quarter of the pixels. It is 30 fps,
+x264 `-preset veryfast -crf 30` and AAC 96k, and a red **DRAFT** tag is burnt in at the right end of
+the header strip, inside the apps' safe area (`draft.mjs`). Files end in `-draft`
+(`<id>-vertical-draft-29.3-59.4s.mp4`); a draft writes no poster. To see a draft as the app shows it,
+scale the app's UI overlay to the draft's size (`[1:v]scale=540:960[ui];[0:v][ui]overlay`).
 
 ## The 3-minute rule
 
@@ -85,7 +103,10 @@ Trim segment "deep-dive" (150.0 s of narration) by at least 4.3 s, or split this
 
 Aim for 1.5-3 minutes and one concrete example. The narrator can speak at a normal
 pace (150-200 words a minute) when the picture builds in small steps. Never slow the
-voice down to fill time: add a step to the example instead.
+voice down to fill time: add a step to the example instead. The one exception is a stock voice that
+reads too fast to follow (Workers AI's arcas reads about 197 words a minute): `pace.tempo` slows every
+clip, pitch kept, to a natural 170-180 words a minute (the reindex video uses 0.89); check the takes
+with Whisper after the stretch.
 
 ## Writing a video
 
@@ -174,7 +195,11 @@ The dashed focus box is cleared at each page break.
 
 **Pauses.** `pause: <seconds>` on any beat opens that much silence in the narration
 just before its cue word, and everything after it moves later. The beat itself fires as
-the silence starts. Use 0.6-1.0 s at a page break so the wipe happens in quiet. A beat
+the silence starts. Keep silence short (the owner's rule, 2026-12-09: pauses after every line sound
+stop-start): at most 0.35 s between sentences of a page (`maxPause`), 0.6 s between pages (`gap`
+plus each clip's own edges) and about 0.8 s at a scene change (a `pause: 0.2` on its first beat).
+Never open a silence to wait for the drawing; the wipe and the drawing happen while the voice
+talks, and a board that needs longer gets fewer things, not a pause. A beat
 with no `at` pauses before the segment's first word (use that, not the first word as
 `at`, to pause at the very start).
 
@@ -308,7 +333,8 @@ video:
 | `cardHold` | 1.4 | a title card's hold |
 | `drift` | 4 | a very small, slow camera drift on the board, in grid units (0: still) |
 | `gap` | 0.7 | quiet between two segments |
-| `maxPause` | 0.6 | longest pause kept inside one clip |
+| `maxPause` | 0.6 | longest pause kept inside one clip (between two sentences of a page) |
+| `tempo` | 1 | narration speed: 0.89 plays each clip 11 % slower, pitch and formants kept (Rubber Band where ffmpeg has it, else `atempo`); pauses are capped after the stretch |
 | `lead` / `tail` | 0.3 / 2.5 | quiet before the first word / hold after the last (the end card shows here) |
 | `transition` | 0.7 | a soft cross-fade between scenes |
 | `typing` | 16 | characters per second when a command is typed |
@@ -528,8 +554,7 @@ breaks (`scripts/shorts/design.mjs`, `--strict` fails on them):
 4. **A clean surface, a restrained palette.** White chalk plus at most two meaning colours in focus;
    `dim` what is not the point.
 5. **The running example only where it is the point.** In the reindex video the people (a user asking
-   a RAG assistant) show on the hook and the gap, the search box on the price and the end, not on
-   every board.
+   a RAG assistant) show on the hook and the gap, not on every board.
 6. **The terminal** gets large type, a few lines at a time, and as long as the narration allows
    (see [Studio](#studio)).
 7. **Chrome stays out of the way**: a slim header, no show label competing with the board, captions low.
@@ -571,7 +596,8 @@ design checks, including a headless render of every element.
 ## Narration
 
 **Workers AI** (`voice: workers-ai:<speaker>`, default `workers-ai:arcas`): each
-segment's `vo` is one `@cf/deepgram/aura-2-en` clip at natural speed. Pauses inside a
+segment's `vo` is one `@cf/deepgram/aura-2-en` clip at natural speed, slowed by `pace.tempo` when
+it is set (a pitch-preserving time-stretch, `narration.mjs` `stretchFilter`). Pauses inside a
 clip are capped at `pace.maxPause`, and the clip is trimmed to the speech. Whisper
 (`@cf/openai/whisper-large-v3-turbo`) then gives word timings, which are aligned to the
 script's own words. Everything is cached in `scripts/shorts/.cache/` (gitignored), keyed
