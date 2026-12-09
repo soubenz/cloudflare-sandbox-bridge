@@ -108,6 +108,31 @@ certification (needs a brand first).
 
 The three-lab agent run is the one experiment that informs three of the four offers.
 
+## The same product as a different business, by trend (2026-12-09)
+
+What the product is underneath: it starts a realistic multi-service system for one user in
+seconds, breaks it in a known way, and scores the fix by testing behaviour. Four current trends
+it could serve, from one round of searching (figures *unverified*, mostly from trackers and
+vendor pages):
+
+| Trend | Evidence found | Our fit | Why it is hard |
+|---|---|---|---|
+| **Environments for training and testing AI agents** ("RL environments") | A tracker counts at least $2.1B across 39 companies; Snorkel raised $350M, Halluminate $30M, HUD $16M+, Idler and Andon Labs about $9M seeds; labs "that once bought labelled data now buy environments"; Scale, Surge and Mercor are entering | High. A lab is an environment plus a verifier, with traps that punish shortcuts. Human results from learners are a baseline buyers want | Buyers want hundreds of tasks at a quality bar we don't know; few, large buyers; funded competitors. A niche (AI-platform and ops incidents) is the only way in |
+| **AI SRE agents need an independent test** | Resolve.ai reportedly valued above $1B; NeuBird, Traversal funded; PagerDuty's benchmark is its own (17 scenarios), Ocular's has 10 tasks; one review says no independent benchmark exists | High. Our scenarios are fault-injected systems with objective pass or fail | A benchmark earns attention more than money; credibility takes time |
+| **Simulation: test an agent before production** | Raindrop launched Simulations (Nov 2026); Decagon runs simulations in CI; a Gartner note advises building simulated test environments | Medium. We have synthetic services and scoring, but customers want *their own* environment rebuilt | Much more product; funded specialists |
+| **Sandboxes for agents** | E2B, Daytona, Modal ($355M round), Vercel, and Cloudflare itself; the OpenAI Agents SDK supports seven providers natively | Low. We are built on one of those providers | A commodity race against our own supplier |
+
+Reading: the first two are one idea seen from two sides. **Opalix as realistic incident
+environments for AI agents, in the AI-platform and operations niche**, with the human labs kept
+as the place human baselines and content come from.
+
+Cheapest test: run two or three current agents across the 40 labs as they are and publish the
+table (which incidents they fix, which traps they fall for, against a human baseline). That one
+artefact shows whether the tasks discriminate, is marketing in itself, and is what to show an
+environment buyer or an AI SRE vendor in a first conversation.
+
+Sources: [RL environments funding tracker](https://newmarketpitch.com/blogs/news/rl-environments-list-deals), [TechCrunch on environments](https://techcrunch.com/2025/09/16/silicon-valley-bets-big-on-environments-to-train-ai-agents/?rand=324), [Idler seed](https://dealroom.co/news/146192-idler-raises-9m-seed-from-paradigm-to-build-rl-environments/), [Synaptic note](https://synaptic.com/resources/tip-offs/rl-evironments-startups-and-founders), [E2B Series A](https://e2b.dev/blog/series-a), [sandbox comparison](https://tech-insider.org/e2b-vs-modal-vs-daytona-2026/), [Raindrop Simulations](https://thenewstack.io/raindrop-simulations-ai-agents/), [Decagon simulations](https://decagon.ai/blog/the-next-generation-of-simulations), [Gartner note](https://www.gartner.com/en/documents/7727557), [PagerDuty SRE agent benchmark](https://pagerduty.com/resources/ai/learn/sre-agent-benchmark-report), [Horizon-SRE](https://letsdatascience.com/news/ocular-ai-releases-horizon-sre-benchmark-for-on-call-agents-21b7dd92), [Datadog ARFBench](https://datadoghq.com/blog/building-bits-ai-sre/), [AI SRE tools roundup](https://dev.to/siddharth_singh_409bd5267/top-15-ai-sre-tools-in-2026-open-source-and-commercial-1bl7)
+
 ## Sources
 
 - KodeKloud pricing: [Capterra](https://www.capterra.com/p/239528/Kodekloud/pricing/), [PricingSaaS](https://pricingsaas.com/companies/kodekloud), [kodekloud.com/pricing](https://kodekloud.com/pricing/); learners: [KodeKloud blog](https://kodekloud.com/blog/1-million-hands-on-lab-learners/); AI course: [AI Agents Fundamentals](https://kodekloud.com/courses/ai-agents-fundamentals)
