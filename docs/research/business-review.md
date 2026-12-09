@@ -133,6 +133,40 @@ environment buyer or an AI SRE vendor in a first conversation.
 
 Sources: [RL environments funding tracker](https://newmarketpitch.com/blogs/news/rl-environments-list-deals), [TechCrunch on environments](https://techcrunch.com/2025/09/16/silicon-valley-bets-big-on-environments-to-train-ai-agents/?rand=324), [Idler seed](https://dealroom.co/news/146192-idler-raises-9m-seed-from-paradigm-to-build-rl-environments/), [Synaptic note](https://synaptic.com/resources/tip-offs/rl-evironments-startups-and-founders), [E2B Series A](https://e2b.dev/blog/series-a), [sandbox comparison](https://tech-insider.org/e2b-vs-modal-vs-daytona-2026/), [Raindrop Simulations](https://thenewstack.io/raindrop-simulations-ai-agents/), [Decagon simulations](https://decagon.ai/blog/the-next-generation-of-simulations), [Gartner note](https://www.gartner.com/en/documents/7727557), [PagerDuty SRE agent benchmark](https://pagerduty.com/resources/ai/learn/sre-agent-benchmark-report), [Horizon-SRE](https://letsdatascience.com/news/ocular-ai-releases-horizon-sre-benchmark-for-on-call-agents-21b7dd92), [Datadog ARFBench](https://datadoghq.com/blog/building-bits-ai-sre/), [AI SRE tools roundup](https://dev.to/siddharth_singh_409bd5267/top-15-ai-sre-tools-in-2026-open-source-and-commercial-1bl7)
 
+## One vertical (2026-12-09)
+
+A different question from "what can the product do": **who is obliged to train people on this,
+has a budget for it, and gets nothing useful from a free course?** Scored on four things: is
+there a mandate, is failure expensive, do our scenarios already fit, can one founder reach the
+buyer. Figures are from one round of searching and are *unverified*; nothing here is legal advice.
+
+| Vertical | Evidence | Fit with what exists | Reachable by one founder |
+|---|---|---|---|
+| **Financial services in Europe** (banks, fintechs, payments, insurers) | UK regulators' Oct 2026 survey: 80% have AI agents deployed. BCG: 73% of banks allow agents in production, 8% have a control framework that covers them. DORA Art. 13(6) makes resilience training compulsory and role-based; Art. 5(2)(g) makes the board budget for it; supervisors' 2026 focus is third-party risk | High: ten existing labs are about provider failure, data location, personal data, retention, spend and proving where data went | Hard but possible: start with fintechs and payment firms, or partner with firms already selling DORA training |
+| **Customer-support agents** | Sierra reportedly valued at $15.8B-$30B, Decagon $4.5B, Parloa $3B | Stories fit (refunds, duplicate emails, stock), but vendors build their own simulations and their customers are not engineers | Low |
+| **Training providers** (bootcamps, universities, company academies) | not researched | High: they need hands-on labs and bring the learners | Medium: small budgets, but solves distribution |
+| **Healthcare** | not researched | Medium: privacy labs fit; needs domain knowledge we lack | Low |
+
+**Pick: financial services in Europe.** The offer becomes *AI incident drills for engineering
+teams in regulated finance, with a training record*: what happens to your assistant when the
+model provider goes down, when failover sends EU data abroad, when a retry loop spends the
+budget. Required training that must fit the person's role is exactly where hands-on beats a
+slide deck, and free MCP courses do not cover it.
+
+What would change: finance stories on eight to ten existing labs (same mechanics); a team drill
+with a report (who took part, time to detect, time to fix, which controls held), from numbers
+already recorded; a mapping of each drill to resilience themes, reviewed by a compliance
+professional; and our own basics for this buyer (where our platform runs, a security summary).
+
+Weak points: long sales and vendor checks; credibility; I found no AI-specific DORA guidance;
+whether hands-on drills count toward Article 13(6) training needs a compliance expert; the EU AI
+Act's literacy duty was softened in July 2026, so DORA is the stronger hook.
+
+Cheapest test, no code: a one-page offer and ten conversations (five engineering leads at
+fintechs, five risk or compliance people), ending with "would you book a paid pilot?".
+
+Sources: [Bank of England and FCA, AI in UK financial services 2026](https://www.bankofengland.co.uk/report/2026/artificial-intelligence-in-uk-financial-services-2026), [BCG, Nov 2026](https://www.bcg.com/press/13november2026-operationalizing-ai-governance-advantage-scaling-ai), [EIOPA Q&A on DORA Art. 13(6)](https://www.eiopa.europa.eu/qa-regulation/questions-and-answers-database/dora-250-3380_de), [IBM, one year into DORA](https://www.ibm.com/think/perspectives/dora-application-one-year-in), [EBA follow-up via XBRL](https://www.xbrl.org/news/eba-finds-progress-in-ict-risk-supervision-as-dora-reshapes-the-landscape/), [AI Omnibus timeline (FPF)](https://fpf.org/blog/the-ai-act-implementation-timeline-what-changes-under-the-ai-omnibus), [IAPP on AI literacy changes](https://iapp.org/news/a/eu-ai-act-literacy-changes-may-complicate-more-than-simplify-compliance), [Lewis Silkin on the Omnibus](https://www.lewissilkin.com/insights/2026/07/27/the-digital-omnibus-on-ai-enters-into-force-today-102nedo), [Sacra on Sierra](https://sacra.com/c/sierra/), [Sacra on Decagon](https://sacra.com/c/decagon/)
+
 ## Sources
 
 - KodeKloud pricing: [Capterra](https://www.capterra.com/p/239528/Kodekloud/pricing/), [PricingSaaS](https://pricingsaas.com/companies/kodekloud), [kodekloud.com/pricing](https://kodekloud.com/pricing/); learners: [KodeKloud blog](https://kodekloud.com/blog/1-million-hands-on-lab-learners/); AI course: [AI Agents Fundamentals](https://kodekloud.com/courses/ai-agents-fundamentals)
