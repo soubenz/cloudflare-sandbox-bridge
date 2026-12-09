@@ -33,7 +33,16 @@ Every video goes through the same steps. The owner approves where marked; nothin
 | 4. Narrative | Write the transcript (`docs/research/<topic>-scripts.md`, generated into `docs/transcripts/<topic>/`) under [video-prompt.md](video-prompt.md): 3 hook options, real terms glossed once, under 3 minutes. | transcript | validates the text |
 | 5. Adjust the video | Draw it in the channel kit: boards, tricks, terminal with real lab output, safe area, pace. Stills first, then a ~30 s test clip (phone cut with the TikTok overlay). | test clip | reviews |
 | 6. Tune | The loop: the owner's notes send us back as far as needed: more research (step 3), a changed line or terms (step 4), or a visual/pace fix (step 5). Repeat until the clip is right. A changed line always goes back to the owner for validation. | approved clip | green light |
-| 7. Build it | Render the full video (phone first, then widescreen), finish (loudness, FilmCraft project), check it, deliver the phone cut with the TikTok overlay plus the clean files. | finished files | publishes |
+| 7. Build it | Only when the owner says so: render the full video at full quality (phone first, then widescreen), finish (loudness, FilmCraft project), check it, deliver the phone cut with the TikTok overlay plus the clean files. | finished files | publishes |
+
+## Previews and quality (owner rule)
+
+- **Always show the narrative.** Every time a preview or render is sent, the full narration text goes
+  with it, so the owner reads the words and watches the picture together.
+- **Draft first.** Every preview is low quality: `render.mjs --draft` (half resolution, fast encode,
+  a DRAFT tag), phone cut with the TikTok overlay.
+- **Full quality only on request.** Render at full quality (both formats, finish step) only when the
+  owner explicitly says to build the final.
 
 Lessons from each tune round go into the shared rules (this file, video-prompt.md, docs/shorts.md),
 so the next video starts better.
