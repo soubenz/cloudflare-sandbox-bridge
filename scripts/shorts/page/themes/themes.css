@@ -320,18 +320,14 @@
 .theme-steps .endcard { background: radial-gradient(ellipse 70% 45% at 50% 33%, rgb(243 233 212 / 0.95) 0%, transparent 100%); }
 
 /* -------------------------------------------------------------------- studio -- */
-/* The Opalix studio (themes/studio.js): chalk on the brand slate inside a fixed frame. The chalk
-   colours, code colours and stamps are the chalkboard's (shared rules above); the wall, the slate,
-   the dock and the monitor are here; the top bar is the brand chrome's (brand.css). */
+/* The Opalix studio (themes/studio.js): chalk on the brand slate, one background edge to edge. The
+   chalk colours, code colours and stamps are the chalkboard's (shared rules above); the slate is
+   painted by board.js; the monitor is here; the header is the brand chrome's (brand.css). */
 .theme-studio {
   --ink: #f2f0e6; --muted: #b9c2b8; --page: #1c2731; --fill: #1c2731; --accent-ui: #f0812f;
   --term-bg: #0b0f18; --term-line: #2a3142; --term-line-2: #1f2533; --term-dim: #9aa3b8;
 }
-.theme-studio .bg { background: #0c1027; }
-.st-slate, .st-dim { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 18px; overflow: hidden; pointer-events: none; }
-.st-slate { box-shadow: 0 0 0 4px #0a0d18, 0 0 0 6px rgb(255 255 255 / 0.05), 0 26px 60px rgb(0 0 0 / 0.5); }
-.st-slate canvas { display: block; }
-.st-dim { background: #060914; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.10); }
+.theme-studio .bg { background: #1c2731; }
 .st-monitor {
   position: absolute; transform-origin: 50% 60%; border-radius: 26px;
   background: linear-gradient(180deg, #23293b 0%, #161a28 100%);

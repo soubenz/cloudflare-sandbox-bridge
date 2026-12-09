@@ -17,10 +17,10 @@
  *               glass vignette; for terminal and log boards (the terminal text is set larger)
  *   steps       printed step cards on cream paper: flat colour printed a few pixels off its ink
  *               line, a paper drop shadow, numbered medallions; for recipe and summary boards
- *   studio      the Opalix studio (themes/studio.js): a fixed frame (a top bar with the logo, one
- *               backdrop) whose stage shows a surface: a chalkboard drawn in chalk on the brand
- *               slate, or a terminal window on a monitor that pops up while the board docks as a
- *               live thumbnail (`surface:` on a beat or a page)
+ *   studio      the Opalix studio (themes/studio.js): one background, the brand slate edge to edge,
+ *               with a slim header (logo, progress line) laid on it; its stage shows a surface:
+ *               the board drawn in chalk on the slate, or a terminal window on a monitor that pops
+ *               up while the board steps back and fades (`surface:` on a beat or a page)
  *
  * Every palette is built on themes/brand.js: a theme picks the lightness that reads on its board,
  * never the hue (themes.test.mjs checks each colour against the brand hue). `mixable` themes share
@@ -55,7 +55,7 @@ const CRT = themePalette({ L: 0.84, C: 0.14, white: '#e4f3e8', grey: '#9fb3a6', 
 /** Steps: printing-ink shades for lines and words on cream (#f3e9d4); the flat fills are light tints of the same hue (themes.css). */
 const STEPS = themePalette({ L: 0.47, C: 0.14, white: '#2a2521', grey: '#6b6256', per: { yellow: { L: 0.52 } } });
 
-/** The studio's slate: a dark blue-grey, a shade lighter than the studio wall, so the board reads as a surface. */
+/** The studio's slate: a dark blue-grey, the studio's one background (the whole frame). */
 export const STUDIO_SLATE = '#1c2731';
 
 export const THEMES = {

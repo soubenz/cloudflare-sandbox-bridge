@@ -13,11 +13,10 @@
  * the page, update(t) depends on t alone.
  */
 
-import { THEMES, STUDIO_SLATE } from './themes/index.js';
+import { THEMES } from './themes/index.js';
 import { createSketch } from './themes/sketch.js';
 import { DARK_PALETTE, PHONE } from './themes/brand.js';
 import { studioLayout, surfaceLayout } from './themes/studio.js';
-import { paintSlate } from './themes/board.js';
 import { barLength, bracketLabel, figureSvg, figuresRowSvg, formatCount, valueAt, zigzagPath } from './tricks.js';
 
 /** The colour names a script can use, in the dark boards' shades (themes/brand.js holds every theme's). */
@@ -256,9 +255,10 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     const hasTerm = Object.values(scene.elements || {}).some((e) => e && e.type === 'terminal');
     regions = phoneFit(regions, W, H, hasTerm);
   }
-  // The studio (themes/studio.js): a fixed stage. The board fills it (surface `board`), or docks as a
-  // thumbnail in the stage's corner while a terminal window shows on a monitor (surface `terminal`).
-  // A scene's own `regions` don't apply: the frame is the same for every video.
+  // The studio (themes/studio.js): one slate, the whole frame (the backdrop), and a fixed stage on it.
+  // The board's grid fills the stage (surface `board`), or steps back and fades while a terminal
+  // window shows on a monitor (surface `terminal`). A scene's own `regions` don't apply: the frame is
+  // the same for every video.
   const STU = TH.studio ? studioLayout(format) : null;
   if (STU) regions = { canvas: { canvas: STU.inner }, split: { canvas: STU.dockInner, term: { x: 0, y: 0, w: STU.screen.w, h: STU.screen.h } } };
 
@@ -266,16 +266,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   const cv = h('div', 'cv');
   cv.style.width = `${W}px`;
   cv.style.height = `${H}px`;
-  // The studio's chalkboard: the slate under the board's ink; it shrinks with the board when it docks.
   const studio = {};
-  if (STU) {
-    studio.slate = h('div', 'st-slate');
-    const tex = document.createElement('canvas');
-    paintSlate(tex, Math.round(STU.stage.w), Math.round(STU.stage.h), STUDIO_SLATE);
-    studio.slate.appendChild(tex);
-    Object.assign(studio.slate.style, { width: `${STU.stage.w}px`, height: `${STU.stage.h}px` });
-    root.appendChild(studio.slate);
-  }
   root.appendChild(cv);
   const under = s('svg', { class: 'cv-svg', viewBox: `0 0 ${W} ${H}`, width: W, height: H });
   const over = s('svg', { class: 'cv-svg cv-over', viewBox: `0 0 ${W} ${H}`, width: W, height: H });
@@ -286,9 +277,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   // Whiteboard and chalkboard: outlines, arrows and hand-written words are redrawn as strokes (themes/sketch.js).
   const sk = TH.sketch ? createSketch({ theme: TH, cv, layer, W, H, colorOf }) : null;
   if (STU) {
-    // Over the docked board: a light veil (it is set aside, not the subject); then the monitor.
-    studio.dim = root.appendChild(h('div', 'st-dim'));
-    Object.assign(studio.dim.style, { width: `${STU.stage.w}px`, height: `${STU.stage.h}px` });
+    // The monitor, over the slate.
     studio.monitor = root.appendChild(h('div', 'st-monitor'));
     Object.assign(studio.monitor.style, { left: `${STU.monitor.x}px`, top: `${STU.monitor.y}px`, width: `${STU.monitor.w}px`, height: `${STU.monitor.h}px` });
     studio.monitor.appendChild(h('i', 'st-cam'));
@@ -921,7 +910,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     const ids = pageList.length ? pageList.map((p) => p.id) : [null];
     const opens = ids.map((id, i) => (i === 0 ? -1e9 : pageEv.find((e) => e.id === id)?.t ?? 1e9));
     const rc = regionRect('canvas');
-    const A = STU ? STU.inner : PHONE.area;
+    const A = STU ? STU.safe : PHONE.area;
     ids.forEach((id, i) => {
       const from = opens[i];
       const to = Math.min(...opens.filter((o) => o > from), 1e9);
@@ -969,8 +958,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     let ra = regionRect(prevLayout);
     let rb = regionRect(layout);
     let splitness = layout === 'split' ? lk : prevLayout === 'split' ? 1 - lk : 0;
-    // The studio's surface switch: the board shrinks into its dock while the monitor pops up a beat
-    // later; on the way back the monitor closes first and the board grows back.
+    // The studio's surface switch: the board's chalk steps back and fades while the monitor pops up
+    // a beat later; on the way back the monitor closes first and the board grows back.
     let dockK = 0;
     let pop = 0;
     if (STU) {
@@ -992,20 +981,11 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     const ds = 1 + (DRIFT ? 0.003 * Math.sin(t * 0.13) : 0);
     const cam = { x: lerp(ra.x, rb.x, lk) + dx, y: lerp(ra.y, rb.y, lk) + dy + shiftAt(t) * (STU ? lerp(1, STU.k, dockK) : 1), s: sc * ds };
     cv.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})`;
-    let clip = null;
     if (STU) {
-      // The slate (and the veil over it once docked) follow the board; the monitor pops in and out.
-      const k = lerp(1, STU.k, dockK);
-      const sx = lerp(STU.stage.x, STU.dock.x, dockK);
-      const sy = lerp(STU.stage.y, STU.dock.y, dockK);
-      for (const el of [studio.slate, studio.dim]) el.style.transform = `translate(${sx}px, ${sy}px) scale(${k})`;
-      studio.dim.style.opacity = String((STU.docked ? 0.06 : 0) * dockK);
-      studio.dim.style.visibility = STU.docked && dockK > 0.001 ? 'visible' : 'hidden';
-      // On a phone the board does not dock: it steps back and fades while the monitor takes the stage.
-      const gone = STU.docked ? 1 : 1 - clamp(dockK * 1.25, 0, 1);
-      if (!studio.fade) studio.fade = [studio.slate, cv, ...root.querySelectorAll('.sk-layer')];
+      // The slate stays (it is the frame); the board's chalk steps back and fades while the monitor pops up.
+      const gone = 1 - clamp(dockK * 1.25, 0, 1);
+      if (!studio.fade) studio.fade = [cv, ...root.querySelectorAll('.sk-layer')];
       for (const el of studio.fade) el.style.opacity = String(gone);
-      clip = { x: sx, y: sy, w: STU.stage.w * k, h: STU.stage.h * k, r: 18 * k };
       const opening = layout === 'split';
       const ps = opening ? lerp(0.82, 1, backOut(pop)) : lerp(0.92, 1, pop);
       studio.monitor.style.opacity = String(clamp(pop * (opening ? 2.2 : 1), 0, 1));
@@ -1318,7 +1298,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       sk.draw(t, {
         cam, els, arrows, meshes, focus: sketchFocus,
         erase: erasing ? { front: lerp(-160, W + 160, easeInOut(pg.k)), k: pg.k } : null,
-        eraseAt: pg.prev != null && pg.trans === 'erase' ? pg.at : null, pageT: PAGE_T, clip,
+        eraseAt: pg.prev != null && pg.trans === 'erase' ? pg.at : null, pageT: PAGE_T,
       });
     }
   }
@@ -1439,9 +1419,9 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   function audit(t) {
     const pg = pageAt(t);
     const frame = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-    const board = STU ? { ...STU.stage } : (() => { const r = regionRect('canvas'); return { x: r.x, y: r.y, w: W * r.s, h: H * r.s }; })();
+    const board = STU ? { ...STU.frame } : (() => { const r = regionRect('canvas'); return { x: r.x, y: r.y, w: W * r.s, h: H * r.s }; })();
     const shown = (el) => { for (let e = el; e && e !== root.parentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.3) return false; } return true; };
-    const out = { docked: lastDock > 0.01, dock: lastDock, page: pg.cur, turning: pg.prev != null && pg.k < 1, board, items: [], texts: [] };
+    const out = { docked: lastDock > 0.01, dock: lastDock, page: pg.cur, turning: pg.prev != null && pg.k < 1, board, stage: STU ? { ...STU.stage } : null, items: [], texts: [] };
     for (const it of items.values()) {
       if (['arrow', 'mesh', 'packet', 'terminal', 'item', 'bracket'].includes(it.kind)) continue;
       const vis = Number(it.node.style.opacity || 0);

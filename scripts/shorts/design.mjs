@@ -10,12 +10,16 @@
  *   text      every word drawn at DESIGN.minText[format] px or more (the frame's own pixels: 40 on a
  *             1080-wide phone frame, 34 in landscape), terminal text included
  *   margin    nothing closer to the board's edge than DESIGN.margin of its width (left, right) or its
- *             height (top, bottom)
+ *             height (top, bottom). In the studio the board is the whole frame (the slate is the one
+ *             background), and things also keep DESIGN.clear px off the header and the captions
+ *             (the stage's top and bottom edges)
  *
  * No DOM here: the tests feed it samples directly.
  */
 
-export const DESIGN = { maxElements: 5, minText: { vertical: 40, landscape: 34 }, margin: 0.08 };
+import { FRAME_MARGIN } from './page/themes/studio.js';
+
+export const DESIGN = { maxElements: 5, minText: { vertical: 40, landscape: 34 }, margin: FRAME_MARGIN, clear: 24 };
 
 /** Whether a video gets the design checks: the studio always, any other theme with `design: true`. */
 export function designApplies(video) {
@@ -46,7 +50,7 @@ const r1 = (x) => Math.round(x);
 const named = (id) => (/^__title_/.test(id) ? `the title of page "${id.slice(8)}"` : `"${id}"`);
 
 /**
- * Warnings from what the frame showed at each sampled moment ([{ t, docked, dock, page, turning, board,
+ * Warnings from what the frame showed at each sampled moment ([{ t, docked, dock, page, turning, board, stage,
  * items: [{ id, kind, rect, vis }], texts: [{ id, px, text, term }] }], canvas.js `audit`). One warning
  * per page (too many things) or per element (small text, too near the edge), naming its worst moment.
  */
@@ -56,6 +60,7 @@ export function designWarnings(samples, format, rules = DESIGN) {
   const crowded = new Map(); // page -> { n, t, ids }
   const small = new Map(); // id -> { px, t, text }
   const tight = new Map(); // id -> { gap, need, side, t }
+  const chrome = new Map(); // id -> { gap, need, side, t }
   for (const s of samples) {
     if (!s || s.turning) continue;
     const settled = s.dock == null ? !s.docked : s.dock < 0.01;
@@ -83,10 +88,19 @@ export function designWarnings(samples, format, rules = DESIGN) {
         const prev = tight.get(it.id);
         if (!prev || gap - need < prev.gap - prev.need) tight.set(it.id, { gap, need, side, t: s.t });
       }
+      // the header and the captions lie on the board in the studio: keep off them too
+      if (!s.stage) continue;
+      const need = rules.clear ?? 0;
+      for (const [side, gap] of [['header', R.y - s.stage.y], ['captions', s.stage.y + s.stage.h - (R.y + R.h)]]) {
+        if (gap + 1 >= need) continue;
+        const prev = chrome.get(it.id);
+        if (!prev || gap - need < prev.gap - prev.need) chrome.set(it.id, { gap, need, side, t: s.t });
+      }
     }
   }
   for (const [page, c] of crowded) out.push(`${format}: page "${page}" shows ${c.n} things at once at ${c.t.toFixed(1)} s (${c.ids.map((id) => (/^__title_/.test(id) ? 'its title' : id)).join(', ')}), over ${rules.maxElements}: one idea per board, so split it with another page or drop what isn't the point`);
   for (const [id, x] of small) out.push(`${format}: ${named(id)} draws text at ${r1(x.px)} px ("${x.text}") at ${x.t.toFixed(1)} s, under ${minText} px: make it bigger (size, scale or labelSize)`);
   for (const [id, x] of tight) out.push(`${format}: ${named(id)} comes within ${r1(Math.max(0, x.gap))} px of the board's ${x.side} edge at ${x.t.toFixed(1)} s; keep ${r1(x.need)} px (${Math.round(rules.margin * 100)} %) clear`);
+  for (const [id, x] of chrome) out.push(`${format}: ${named(id)} ${x.gap < 0 ? 'runs under' : 'comes within ' + r1(x.gap) + ' px of'} the ${x.side} at ${x.t.toFixed(1)} s; keep ${r1(x.need)} px clear of it`);
   return out;
 }

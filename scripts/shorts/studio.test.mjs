@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PHONE_CAPTIONS, STUDIO, SURFACES, studioLayout, surfaceLayout } from './page/themes/studio.js';
+import { FRAME_MARGIN, PHONE_CAPTIONS, STUDIO, SURFACES, studioLayout, surfaceLayout } from './page/themes/studio.js';
 import { DESIGN, designApplies, designWarnings, sampleTimes } from './design.mjs';
 import { THEMES } from './page/themes/index.js';
 import { barLength, bracketLabel, figureSvg, figuresRowSvg, formatCount, POSE_NAMES, valueAt, zigzagPath } from './page/tricks.js';
@@ -25,42 +25,46 @@ test('the studio is a chalk theme with a frame of its own', () => {
   assert.equal(th.palette, THEMES.chalkboard.palette, 'the chalk shades are the chalkboard ones (on the brand hues)');
 });
 
-test('the stage sits between the top bar and the captions, in both formats', () => {
+test('one background: the slate is the frame, the stage sits between the header and the captions', () => {
   const captions = { vertical: PHONE_CAPTIONS.top, landscape: 962 };
   for (const [format, size] of [['vertical', [1080, 1920]], ['landscape', [1920, 1080]]]) {
     const L = studioLayout(format);
-    assert.ok(L.stage.y > L.bar, `${format}: the stage starts under the bar`);
-    assert.ok(L.stage.y + L.stage.h < captions[format], `${format}: the stage ends above the captions`);
-    assert.ok(L.stage.x >= 0 && L.stage.x + L.stage.w <= size[0], `${format}: the stage is inside the frame`);
-    // the board fills the stage: no big empty half on a phone
-    assert.ok(L.stage.h / (captions[format] - L.bar) > 0.9, `${format}: the stage uses the height`);
+    assert.deepEqual(L.frame, { x: 0, y: 0, w: size[0], h: size[1] }, `${format}: the slate is the whole frame`);
+    assert.ok(L.stage.y >= L.bar, `${format}: the stage starts under the header`);
+    assert.ok(L.stage.y + L.stage.h <= captions[format], `${format}: the stage ends above the captions`);
+    assert.equal(L.stage.x, 0, `${format}: edge to edge, no inset panel`);
+    assert.equal(L.stage.w, size[0], `${format}: edge to edge, no inset panel`);
+    assert.ok(L.stage.h / (captions[format] - L.bar) > 0.97, `${format}: the stage uses the height`);
+    // where things may stand: 8 % of the frame from each edge, and clear of the header and the captions
+    assert.ok(Math.abs(L.safe.x - FRAME_MARGIN * size[0]) < 1e-9, `${format}: the side margin is the frame's`);
+    assert.ok(L.safe.y >= FRAME_MARGIN * size[1] - 1e-9 && L.safe.y >= L.bar + STUDIO[format].clear, `${format}: the top margin`);
+    assert.ok(L.safe.y + L.safe.h <= captions[format] - STUDIO[format].clear + 1e-9, `${format}: clear of the captions`);
+    assert.ok(inside(L.safe, L.stage), format);
   }
+  assert.equal(FRAME_MARGIN, DESIGN.margin, 'the design checks measure the same margin');
 });
 
-test('a terminal surface: landscape docks the board as a small card, a phone lets it step back', () => {
+test('a terminal surface: the board steps back and fades while the monitor pops up over the slate', () => {
   for (const format of ['vertical', 'landscape']) {
     const L = studioLayout(format);
     assert.ok(inside(L.dock, L.stage) && inside(L.monitor, L.stage), format);
     assert.ok(inside(L.screen, L.monitor), format);
-    assert.ok(Math.abs(L.dock.w / L.stage.w - STUDIO[format].dockK) < 1e-9, `${format}: the dock is the stage scaled`);
-    assert.equal(L.label, undefined, `${format}: no title beside the dock`);
+    assert.ok(Math.abs(L.dock.w / L.stage.w - STUDIO[format].dockK) < 1e-9, `${format}: the board steps back by dockK`);
+    assert.ok(Math.abs(L.dock.x + L.dock.w / 2 - (L.stage.x + L.stage.w / 2)) < 1e-6, `${format}: round its centre`);
+    assert.equal(L.docked, undefined, `${format}: no docked card`);
+    assert.ok(Math.abs(L.monitor.x + L.monitor.w / 2 - (L.stage.x + L.stage.w / 2)) < 1e-6, `${format}: the monitor is centred`);
     if (L.stand) assert.ok(L.stand.y + L.stand.h <= L.stage.y + L.stage.h + 1e-6, `${format}: the monitor's stand stays on the stage`);
   }
   const land = studioLayout('landscape');
-  assert.equal(land.docked, true);
-  assert.ok(!overlap(land.dock, land.monitor), 'landscape: the card and the monitor do not overlap');
-  assert.equal(land.dock.x, land.stage.x, 'landscape: the card sits on the stage\'s left edge');
-  assert.ok(Math.abs(land.dock.y + land.dock.h / 2 - (land.stage.y + (land.stage.h - STUDIO.landscape.stand) / 2)) < 1e-6, 'landscape: the card is centred down the edge');
   assert.ok(land.monitor.w * land.monitor.h > 0.6 * land.stage.w * land.stage.h, 'landscape: the terminal gets most of the stage');
   const phone = studioLayout('vertical');
-  assert.equal(phone.docked, false, 'vertical: no thumbnail a phone could not read');
-  assert.equal(phone.monitor.w, phone.stage.w, 'vertical: the monitor takes the stage\'s width');
+  assert.ok(phone.monitor.w / phone.stage.w > 0.9, 'vertical: the monitor takes nearly the frame\'s width');
   assert.ok(phone.monitor.h < phone.stage.h, 'vertical: and fewer lines than the whole stage would hold');
 });
 
 test('the vertical frame is phone first: a slim bar, a tall stage, captions above the app\'s buttons', () => {
   const V = STUDIO.vertical;
-  assert.ok(V.bar <= 110, 'a slim top bar');
+  assert.ok(V.bar <= 110, 'a slim header');
   assert.ok(V.stage.h / 1920 > 0.7, 'the stage takes most of the frame');
   assert.ok(V.stage.y + V.stage.h < PHONE_CAPTIONS.top, 'the captions sit under the stage');
   assert.ok(PHONE_CAPTIONS.top + PHONE_CAPTIONS.height <= 1920 * 0.85, 'and above the lowest 15 % (the app\'s own buttons)');
@@ -76,8 +80,13 @@ test('surfaces: board and terminal are built, browser and editor are reserved na
   assert.throws(() => surfaceLayout('tv'), /must be one of board, terminal/);
 });
 
-test('the top bar and the studio CSS are in place', () => {
+test('the header and the studio CSS are in place', () => {
   const brand = readFileSync(join(HERE, 'page/themes/brand.css'), 'utf8');
+  // a light overlay on the slate: a fade, not a band of its own colour
+  assert.match(brand, /\.studio \.st-bar \{[^}]*background: linear-gradient\(180deg, rgb\([^)]*\/ 0\.[0-9]+\) 0%/);
+  assert.doesNotMatch(/\.studio \.st-bar \{[^}]*\}/.exec(brand)[0], /brand-plate|box-shadow/);
+  const themes = readFileSync(join(HERE, 'page/themes/themes.css'), 'utf8');
+  assert.doesNotMatch(themes, /\.st-slate|\.st-dim/, 'no inset slate panel and no veil');
   assert.match(brand, new RegExp(`\\.studio \\.st-bar \\{[^}]*height: ${STUDIO.vertical.bar}px`));
   assert.match(brand, new RegExp(`\\.studio\\.fmt-landscape \\.st-bar \\{ height: ${STUDIO.landscape.bar}px`));
   assert.match(brand, new RegExp(`\\.studio \\.progress \\{ top: ${STUDIO.vertical.bar - 6}px`), 'the progress bar is the bar\'s bottom edge');
@@ -182,6 +191,15 @@ test('design checks: room round everything', () => {
   assert.equal(w.length, 2);
   assert.match(w[0], /"l" comes within 30 px of the board's left edge at 7\.0 s; keep 80 px \(8 %\) clear/);
   assert.match(w[1], /"b" comes within 20 px of the board's bottom edge .* keep 96 px/);
+  // in the studio the board is the whole frame, and the header and the captions lie on it
+  const frame = { x: 0, y: 0, w: 1080, h: 1920 };
+  const stage = { x: 0, y: 104, w: 1080, h: 1390 };
+  const c = (items) => designWarnings([{ t: 3, dock: 0, page: 'p', board: frame, stage, items, texts: [] }], 'vertical');
+  assert.deepEqual(c([item('ok', 200, 160, 100, 1300)]), [], 'between the header and the captions, 8 % in');
+  const cw = c([item('low', 300, 1400, 100, 90)]);
+  assert.equal(cw.length, 1);
+  assert.match(cw[0], /"low" comes within 4 px of the captions at 3\.0 s; keep 24 px clear of it/);
+  assert.match(c([item('under', 300, 1450, 100, 200)]).join('\n'), /"under" runs under the captions/);
 });
 
 test('design checks: when they run, and when the board is looked at', () => {
@@ -262,23 +280,24 @@ test('in the page: the studio frame, a surface switch and every new element', as
       assert.equal(await at(4, "return document.querySelector('.cv-count').textContent"), '1,000 articles');
       const w = await at(4, "return parseFloat(document.querySelector('.cv-bar-fill').style.width)");
       assert.ok(Math.abs(w - 500) < 1, `bar ${w}`);
-      // before the switch: no monitor, the slate at full size
+      // before the switch: no monitor, the board's chalk at full strength; no inset panel
       assert.equal(await at(1.9, "return getComputedStyle(document.querySelector('.st-monitor')).visibility"), 'hidden');
-      assert.match(await at(1.9, "return document.querySelector('.st-slate').style.transform"), /scale\(1\)/);
-      // mid-switch: the board is on its way to the dock, the monitor is coming up
-      const k = await at(2.45, "return Number(/scale\\(([\\d.]+)\\)/.exec(document.querySelector('.st-slate').style.transform)[1])");
-      assert.ok(k < 1 && k > STUDIO[format].dockK, `mid-switch scale ${k}`);
-      // docked: the slate at the dock's scale, the monitor up, the terminal printing, the bracket over the GAP lines
-      const docked = await at(4.5, "const s = document.querySelector('.st-slate').style.transform; return { k: Number(/scale\\(([\\d.]+)\\)/.exec(s)[1]), mon: document.querySelector('.st-monitor').style.opacity, label: document.querySelector('.cv-bracket-label').textContent, vis: document.querySelector('.cv-bracket').style.visibility }");
-      assert.ok(Math.abs(docked.k - STUDIO[format].dockK) < 1e-3, `docked scale ${docked.k}`);
-      // landscape keeps the board on show as a card; a phone lets it fade out
-      assert.equal(await at(4.5, "return document.querySelector('.st-slate').style.opacity"), format === 'landscape' ? '1' : '0');
-      assert.equal(docked.mon, '1');
-      assert.equal(docked.vis, 'visible');
-      assert.equal(docked.label, '3 failed searches');
-      // back on the board: the monitor is gone, the slate full size again
+      assert.equal(await at(1.9, "return document.querySelector('.cv').style.opacity"), '1');
+      assert.equal(await at(1.9, "return document.querySelectorAll('.st-slate, .st-dim').length"), 0);
+      // the slate is the backdrop, the whole frame
+      assert.deepEqual(await at(1.9, "const r = document.querySelector('.bg canvas.board').getBoundingClientRect(); return [r.width, r.height]"), format === 'landscape' ? [1920, 1080] : [1080, 1920]);
+      // mid-switch: the board is stepping back and fading, the monitor is coming up
+      const mid = await at(2.45, "const c = document.querySelector('.cv'); return { o: Number(c.style.opacity), k: Number(/scale\\(([\\d.]+)\\)/.exec(c.style.transform)[1]) }");
+      assert.ok(mid.o < 1 && mid.o > 0, `mid-switch opacity ${mid.o}`);
+      // up: the board gone, the monitor up, the terminal printing, the bracket over the GAP lines
+      const up = await at(4.5, "return { o: document.querySelector('.cv').style.opacity, mon: document.querySelector('.st-monitor').style.opacity, label: document.querySelector('.cv-bracket-label').textContent, vis: document.querySelector('.cv-bracket').style.visibility }");
+      assert.equal(up.o, '0', 'the board has stepped back and faded');
+      assert.equal(up.mon, '1');
+      assert.equal(up.vis, 'visible');
+      assert.equal(up.label, '3 failed searches');
+      // back on the board: the monitor is gone, the chalk back
       assert.equal(await at(8, "return getComputedStyle(document.querySelector('.st-monitor')).visibility"), 'hidden');
-      assert.match(await at(8, "return document.querySelector('.st-slate').style.transform"), /scale\(1\)/);
+      assert.equal(await at(8, "return document.querySelector('.cv').style.opacity"), '1');
       // the hand-drawn engine hid the DOM outlines it redraws; versus cells, lanes and figures exist
       const dom = await at(8, "return { cells: document.querySelectorAll('.cv-vs-cell').length, lanes: document.querySelectorAll('.cv-tl-lane').length, figs: document.querySelectorAll('.cv-figure svg').length, zig: document.querySelectorAll('.cv-zig').length, ink: document.querySelector('.sk-ink') != null }");
       assert.deepEqual(dom, { cells: 2, lanes: 2, figs: 2, zig: 1, ink: true });
@@ -287,6 +306,8 @@ test('in the page: the studio frame, a surface switch and every new element', as
       // the design checks' view: every board element with its box, every word with its drawn size
       const a = await page.evaluate(() => window.shorts.audit(8));
       assert.equal(a.docked, false);
+      assert.deepEqual(a.board, { x: 0, y: 0, w: format === 'landscape' ? 1920 : 1080, h: format === 'landscape' ? 1080 : 1920 }, 'margins are measured against the whole frame');
+      assert.deepEqual(a.stage, studioLayout(format).stage);
       const st = a.items.find((x) => x.id === 'st');
       assert.ok(st && st.rect.w > 100 && st.kind === 'stack', 'the stack is one element on the board');
       const sub = a.texts.find((x) => x.id === 'st' && x.text === '14 articles');

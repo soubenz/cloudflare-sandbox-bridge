@@ -16,6 +16,7 @@
 import { boardTile, circle, line, ribbon } from './marker.js';
 import { rng, n1 } from './chalk.js';
 import { clamp, mulberry } from './lib.js';
+import { STUDIO_SLATE } from './index.js';
 
 // a smooth noise image whose alpha is the noise (fixed colour); scaled up it stays smooth
 function noiseLayer(w, h, seed, rgb, aMax, pow = 1) {
@@ -139,43 +140,26 @@ function crt(c, W, H) {
 }
 
 // --- the studio (themes/studio.js) -------------------------------------------------------------
-// Our own: the studio wall behind every surface, and the slate the chalkboard surface is drawn on.
-
-function studio(c, W, H) {
-  // a deep brand navy wall, lit softly from above the stage, with the site's faint dot grid
-  const g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#11162f'); g.addColorStop(0.55, '#0c1027'); g.addColorStop(1, '#080b1c');
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  const lg = c.createRadialGradient(W / 2, H * 0.32, 40, W / 2, H * 0.4, Math.max(W, H) * 0.75);
-  lg.addColorStop(0, 'rgba(70,90,190,0.20)'); lg.addColorStop(1, 'rgba(70,90,190,0)');
-  c.fillStyle = lg; c.fillRect(0, 0, W, H);
-  c.fillStyle = 'rgba(154,171,255,0.07)';
-  for (let y = 18; y < H; y += 36) for (let x = 18; x < W; x += 36) { c.beginPath(); c.arc(x, y, 1.6, 0, Math.PI * 2); c.fill(); }
-  // a warm brand-orange glow low on the wall, very faint
-  const og = c.createRadialGradient(W * 0.85, H * 1.05, 20, W * 0.85, H * 1.05, Math.max(W, H) * 0.5);
-  og.addColorStop(0, 'rgba(240,129,47,0.08)'); og.addColorStop(1, 'rgba(240,129,47,0)');
-  c.fillStyle = og; c.fillRect(0, 0, W, H);
-}
+// Our own: the studio's one background, the slate the chalkboard surface is drawn on.
 
 /**
- * The studio's chalkboard surface, w x h: the brand slate (STUDIO_SLATE), calm. A very slow, faint
+ * The studio's slate, the whole frame: the brand slate (STUDIO_SLATE), calm. A very slow, faint
  * mottling and a fine grain so it reads as slate, not flat paint; no smudges or haze of old wipes
  * (they read as dirt on a phone); a soft light from above and a gentle vignette towards the edges.
- * No wooden frame: the frame is the surface's own edge (themes.css).
+ * No frame and no wall round it: it is the background, edge to edge. The header's faint fade at the
+ * very top is the brand chrome's (brand.css).
  */
-export function paintSlate(canvas, w, h, slate = '#1c2731') {
-  canvas.width = w; canvas.height = h;
-  const c = canvas.getContext('2d');
-  c.fillStyle = slate; c.fillRect(0, 0, w, h);
-  c.drawImage(noiseLayer(Math.ceil(w / 320) + 2, Math.ceil(h / 320) + 2, 4, [44, 58, 70], 0.18), 0, 0, w, h);
+function studio(c, W, H) {
+  c.fillStyle = STUDIO_SLATE; c.fillRect(0, 0, W, H);
+  c.drawImage(noiseLayer(Math.ceil(W / 320) + 2, Math.ceil(H / 320) + 2, 4, [44, 58, 70], 0.18), 0, 0, W, H);
   const R = mulberry(9);
-  for (let i = 0; i < (w * h) / 420; i++) { c.fillStyle = `rgba(${R() < 0.5 ? '215,225,235' : '0,0,0'},${(R() * 0.03).toFixed(3)})`; c.fillRect(R() * w, R() * h, 1 + R(), 1 + R()); }
-  const top = c.createRadialGradient(w * 0.5, h * 0.12, 40, w * 0.5, h * 0.3, Math.max(w, h) * 0.7);
+  for (let i = 0; i < (W * H) / 420; i++) { c.fillStyle = `rgba(${R() < 0.5 ? '215,225,235' : '0,0,0'},${(R() * 0.03).toFixed(3)})`; c.fillRect(R() * W, R() * H, 1 + R(), 1 + R()); }
+  const top = c.createRadialGradient(W * 0.5, H * 0.18, 40, W * 0.5, H * 0.32, Math.max(W, H) * 0.7);
   top.addColorStop(0, 'rgba(255,250,240,0.035)'); top.addColorStop(1, 'rgba(255,250,240,0)');
-  c.fillStyle = top; c.fillRect(0, 0, w, h);
-  const vig = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.42, w / 2, h / 2, Math.hypot(w, h) * 0.62);
-  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.22)');
-  c.fillStyle = vig; c.fillRect(0, 0, w, h);
+  c.fillStyle = top; c.fillRect(0, 0, W, H);
+  const vig = c.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.42, W / 2, H * 0.45, Math.hypot(W, H) * 0.62);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.24)');
+  c.fillStyle = vig; c.fillRect(0, 0, W, H);
 }
 
 /** Paints the board of a theme that draws its own (whiteboard, chalkboard, sketchnote, crt, steps, studio) into a backdrop; other themes keep their CSS backdrop. */

@@ -1,19 +1,18 @@
 /**
  * The Opalix studio (docs/shorts.md, "Studio"): one fixed frame for every video on the channel.
  *
- *   top bar     a slim dark header across the frame: the Opalix logo on the left, an optional show
- *               label on the right, the orange progress bar as its bottom edge (brand.css)
- *   backdrop    one studio wall behind everything (board.js `studio`), the same for the whole video
- *   stage       the area between the top bar and the captions, where a surface sits
+ *   slate       one background: the brand slate fills the frame edge to edge (board.js `studio`),
+ *               the same for the whole video; the board is drawn on it in chalk
+ *   header      a slim overlay on the slate: the Opalix logo on the left, an optional show label on
+ *               the right, the orange progress line at its foot, over a faint dark fade (brand.css)
+ *   stage       the band between the header and the captions, where a board's grid is fitted
  *   surfaces    what the stage shows: the chalkboard (`board`, the default) or a terminal window on a
- *               monitor (`terminal`). A switch is an animation, not a cut: in landscape the board
- *               shrinks and docks down the left edge as a small clean card (no title beside it) while
- *               the monitor pops up; on a phone, where such a card can't be read, the board steps
- *               back and fades and the monitor takes the stage. On the way back the monitor closes and
- *               the board grows back. `browser` and `editor` are reserved for later surfaces.
+ *               monitor (`terminal`). A switch is an animation, not a cut: the board's chalk steps
+ *               back and fades while the monitor pops up over the slate; on the way back the monitor
+ *               closes and the board grows back. `browser` and `editor` are reserved for later surfaces.
  *
- * Captions, logo, top bar, progress bar and backdrop never change. Geometry only, no DOM: render.mjs
- * and the tests import it; canvas.js places the board, the dock and the monitor from it.
+ * Captions, logo, header, progress line and slate never change. Geometry only, no DOM: render.mjs
+ * and the tests import it; canvas.js places the board and the monitor from it.
  */
 
 /** The surfaces a board can show. `built: false` ones are reserved names: the render refuses them for now. */
@@ -25,7 +24,7 @@ export const SURFACES = {
 };
 export const SURFACE_NAMES = Object.keys(SURFACES);
 
-/** The canvas layout a surface stands for: the board fills the stage (`canvas`) or docks beside a window (`split`). */
+/** The canvas layout a surface stands for: the board fills the stage (`canvas`) or steps back behind a window (`split`). */
 export function surfaceLayout(name) {
   const s = SURFACES[name];
   if (!s) throw new Error(`surface must be one of ${SURFACE_NAMES.join(', ')}, not ${name}`);
@@ -34,31 +33,33 @@ export function surfaceLayout(name) {
 }
 
 /**
- * Frame geometry per format (frame pixels). The vertical frame is laid out phone first: a slim bar,
- * a tall stage, and the captions low (PHONE_CAPTIONS) but above the app's own buttons (the lowest
- * ~15 % of the frame).
+ * Frame geometry per format (frame pixels). One background: the slate fills the frame edge to edge,
+ * and the header (logo, progress line) and the captions lie on it. The stage is the band between
+ * them where a board's grid is fitted; `safe` is where its things may stand (DESIGN.margin of the
+ * frame from each edge, and `clear` px off the header and the captions). The vertical frame is laid
+ * out phone first: a slim header, a tall stage, the captions low (PHONE_CAPTIONS) but above the
+ * app's own buttons (the lowest ~15 % of the frame).
  */
 export const STUDIO = {
   vertical: {
-    bar: 104, // top bar height; the progress bar is its last 6 px
-    stage: { x: 24, y: 118, w: 1032, h: 1366 }, // ends at 1484, above the caption band
-    pad: 22, // the board's margin inside the slate
-    // No dock on a phone: a board at a third of its size can't be read, so it steps back and fades
-    // while the monitor takes the stage (`dockK` is how far it shrinks on its way out).
-    dock: false,
+    size: [1080, 1920],
+    bar: 104, // the header's height; the progress line is its last 6 px
+    stage: { x: 0, y: 104, w: 1080, h: 1390 }, // ends at 1494, just above the captions (1500)
+    clear: 24, // keep this far off the header and the captions
+    // The board steps back where it is (`dockK` is how far it shrinks on its way out) and fades while
+    // the monitor pops up over the slate.
     dockK: 0.86,
-    monitor: { h: 1010, at: 0.3 }, // the monitor's height, and where it sits in the stage's free height (0 top, 1 bottom)
-    gap: 22,
+    monitor: { w: 1032, h: 1010, at: 0.5 }, // the monitor's size, and where it sits in the stage's free height (0 top, 1 bottom)
     bezel: { side: 14, top: 14, bottom: 34 }, // the monitor's frame round the screen (a chin at the bottom)
     stand: 0,
   },
   landscape: {
+    size: [1920, 1080],
     bar: 66,
-    stage: { x: 32, y: 82, w: 1856, h: 866 }, // ends at 948, above the captions (962)
-    pad: 22,
-    dock: true, // the board docks as a small clean card, centred down the stage's left edge
-    dockK: 0.28,
-    gap: 34,
+    stage: { x: 0, y: 66, w: 1920, h: 890 }, // ends at 956, just above the captions (962)
+    clear: 24,
+    dockK: 0.86,
+    monitor: { w: 1400, h: 790, at: 0.5 },
     bezel: { side: 14, top: 14, bottom: 30 },
     stand: 56, // neck and foot under the monitor
   },
@@ -67,33 +68,34 @@ export const STUDIO = {
 /** The studio's caption band in the vertical frame (brand.css `.studio.cap-small #captions`): its bottom, 1630, stays above the app's buttons. */
 export const PHONE_CAPTIONS = { top: 1500, height: 130 };
 
+/** The share of the frame kept clear at each edge (design.mjs DESIGN.margin, the same number). */
+export const FRAME_MARGIN = 0.08;
+
 /**
- * The studio's rectangles for a format: { bar, stage, inner, dock, dockInner, k, docked, monitor, screen, stand }.
- * `inner` is where the board's grid is fitted; `dockInner` is the same box once docked (the stage scaled
- * by `k` into `dock`); `docked` says whether the board stays on show beside the monitor (landscape) or
- * steps back and fades (vertical); `screen` is the monitor's glass, where the terminal window sits.
+ * The studio's rectangles for a format: { frame, bar, stage, safe, inner, dock, k, monitor, screen, stand }.
+ * `frame` is the slate (the whole frame); `inner` is where the board's grid is fitted (the stage);
+ * `safe` is where its things may stand; `dock` is the stage scaled by `k` round its centre, where the
+ * board steps back to as it fades while the monitor shows; `screen` is the monitor's glass, where the
+ * terminal window sits.
  */
 export function studioLayout(format) {
   const G = STUDIO[format] || STUDIO.vertical;
   const S = G.stage;
+  const [FW, FH] = G.size;
   const k = G.dockK;
-  const inner = { x: S.x + G.pad, y: S.y + G.pad, w: S.w - 2 * G.pad, h: S.h - 2 * G.pad };
-  let dock;
-  let monitor;
-  if (G.dock) {
-    // the board: a small card down the left edge, centred; the monitor: the rest of the stage
-    dock = { x: S.x, y: S.y + (S.h - G.stand - S.h * k) / 2, w: S.w * k, h: S.h * k };
-    const x = dock.x + dock.w + G.gap;
-    monitor = { x, y: S.y, w: S.x + S.w - x, h: S.h - G.stand };
-  } else {
-    // the board steps back where it is (shrinks round its centre) and fades out
-    dock = { x: S.x + (S.w * (1 - k)) / 2, y: S.y + (S.h * (1 - k)) / 2, w: S.w * k, h: S.h * k };
-    const mh = Math.min(G.monitor?.h ?? S.h, S.h - G.stand);
-    monitor = { x: S.x, y: S.y + (S.h - G.stand - mh) * (G.monitor?.at ?? 0.5), w: S.w, h: mh };
-  }
+  const frame = { x: 0, y: 0, w: FW, h: FH };
+  const inner = { ...S };
+  const sx = FRAME_MARGIN * FW;
+  const top = Math.max(FRAME_MARGIN * FH, S.y + G.clear);
+  const bottom = Math.min(FH - FRAME_MARGIN * FH, S.y + S.h - G.clear);
+  const safe = { x: sx, y: top, w: FW - 2 * sx, h: bottom - top };
+  const dock = { x: S.x + (S.w * (1 - k)) / 2, y: S.y + (S.h * (1 - k)) / 2, w: S.w * k, h: S.h * k };
   const map = (r) => ({ x: dock.x + (r.x - S.x) * k, y: dock.y + (r.y - S.y) * k, w: r.w * k, h: r.h * k });
+  const mw = Math.min(G.monitor.w, S.w);
+  const mh = Math.min(G.monitor.h, S.h - G.stand);
+  const monitor = { x: S.x + (S.w - mw) / 2, y: S.y + (S.h - G.stand - mh) * G.monitor.at, w: mw, h: mh };
   const B = G.bezel;
   const screen = { x: monitor.x + B.side, y: monitor.y + B.top, w: monitor.w - 2 * B.side, h: monitor.h - B.top - B.bottom };
   const stand = G.stand ? { x: monitor.x + monitor.w / 2, y: monitor.y + monitor.h, h: G.stand } : null;
-  return { bar: G.bar, stage: { ...S }, inner, dock, dockInner: map(inner), k, docked: Boolean(G.dock), monitor, screen, stand };
+  return { frame, bar: G.bar, stage: { ...S }, safe, inner, dock, dockInner: map(inner), k, monitor, screen, stand };
 }

@@ -335,7 +335,7 @@ before choosing: `node scripts/shorts/render.mjs <short.yaml> --video <id> --the
 | `sketchnote` | visual notes on warm dot-grid paper: wobbly fineliner outlines in each actor's colour, translucent marker of the same hue under them with a grey shadow down-right, an orange highlighter swash under titles; words stay typeset in Kalam | outlines and arrows are drawn stroke by stroke (no visible pen), then the marker is laid; words write on left to right | a clean paper band slides across |
 | `crt` | a black phosphor screen: everything glows in its own colour, fine scanlines, a vignetted glass in a dark bezel; the terminal is set 12% larger and brighter so its output reads on a phone | as navy, without the pop | a bright scan front (a clear-screen) |
 | `steps` | printed step cards on cream paper: each part a flat tint printed a few pixels off its line, a paper drop shadow, circles as numbered medallions (a disc in the actor's colour, an ink numeral); the technique of Lemo-Opuscar's mid-century style, no characters | pop with a back-ease | a colour block wipes across |
-| `studio` | the Opalix studio ([Studio](#studio)): a fixed frame with a top bar, one navy wall, and a stage that shows a chalkboard on the brand slate or a terminal on a monitor | drawn in chalk, as `chalkboard` | a damp cloth, as `chalkboard`, on the slate only |
+| `studio` | the Opalix studio ([Studio](#studio)): one background, the brand slate edge to edge, with a slim header laid on it, and a stage that shows the board in chalk or a terminal on a monitor | drawn in chalk, as `chalkboard` | a damp cloth, as `chalkboard` |
 
 `sketchnote` is meant as a base look; `crt` suits terminal and log boards, `steps` recipe and summary
 boards. All three are `mixable`: they use the brand's three fonts exactly, so they can share a video
@@ -446,14 +446,18 @@ single-line fonts are SIL OFL 1.1 (`themes/fonts/OFL.txt`).
 `theme: studio` is the channel's fixed frame (`scripts/shorts/page/themes/studio.js`), the same for
 every video:
 
-- **A top bar** across the frame, like a show's header, kept slim: the Opalix logo on its left, an
-  optional show label on its right (`studio: { label: "System design" }`, file-wide or per video; small
-  and quiet, and best left off), and the orange progress bar as its bottom edge (104 px tall in
-  vertical, 66 px in landscape).
-- **One backdrop** behind everything: a deep navy studio wall with the site's faint dot grid. It never
-  changes during a video. Captions are the brand chrome's ([Brand layer](#brand-layer)).
-- **A stage** between the top bar and the captions (vertical 1032 × 1366 px from y 118; landscape
-  1856 × 866 px from y 82), where a **surface** sits. A scene's own `regions` don't apply in the studio.
+- **One background**: the brand slate fills the frame edge to edge, in both formats (no wall round it,
+  no inset panel, no border). It never changes during a video, and the board is drawn on it.
+- **A slim header** laid on the slate, like a show's: the Opalix logo on its left, an optional show
+  label on its right (`studio: { label: "System design" }`, file-wide or per video; small and quiet, and
+  best left off), and the orange progress line at its foot (104 px tall in vertical, 66 px in
+  landscape). It has no band colour of its own, only a faint darker fade at the very top for contrast.
+  Captions are the brand chrome's plates ([Brand layer](#brand-layer)), on the slate.
+- **A stage** between the header and the captions, the full width of the frame (vertical 1080 × 1390
+  px from y 104; landscape 1920 × 890 px from y 66), where a **surface** sits: a board's grid is fitted
+  to it. Things on the board keep the [Design rules](#design-rules)' margin from the frame's edges and
+  stay clear of the header and the captions; in vertical, a page is centred in that room. A scene's
+  own `regions` don't apply in the studio.
 - **Phone first.** In vertical the captions sit lower than in the other themes (1500-1630 px,
   `PHONE_CAPTIONS` in `studio.js`), just above the lowest 15 % that TikTok, Reels and Shorts cover with
   their own buttons, so the stage can take the height.
@@ -462,16 +466,17 @@ every video:
 
 | surface | what it is |
 |---|---|
-| `board` (default) | a chalkboard on the brand slate fills the stage; everything is drawn on it in chalk (the chalkboard theme's technique and shades, all on the brand hues, laid thicker and cleaner: `chalk` in `themes/index.js`), and pages are wiped with a damp cloth. The slate is calm: a faint grain, a soft light from above and a gentle vignette, no smudges |
-| `terminal` | a terminal window (title bar with three dots, real output in mono, a cursor) on a monitor: a dark bezel with a chin and the orange mark, and a stand in landscape |
+| `board` (default) | the slate itself is the chalkboard; everything is drawn on it in chalk (the chalkboard theme's technique and shades, all on the brand hues, laid thicker and cleaner: `chalk` in `themes/index.js`), and pages are wiped with a damp cloth. The slate is calm: a faint grain, a soft light from above and a gentle vignette, no smudges |
+| `terminal` | a terminal window (title bar with three dots, real output in mono, a cursor) on a monitor that pops up over the slate: a dark bezel with a chin and the orange mark, and a stand in landscape |
 | `browser`, `editor` | reserved names for later surfaces; a script that uses them fails for now |
 
-A switch is an animation, not a cut. Board → terminal, in landscape: the board shrinks over 0.75 s into
-a small clean **card** centred down the stage's left edge (it keeps updating; no title beside it), and
-the monitor pops up a beat later with a little overshoot in the rest of the stage. On a phone a card
-that small can't be read, so the board instead steps back and fades out, and the monitor takes the
-stage's width (about 13 lines of 40 px output). Terminal → board: the monitor closes (0.35 s) and the
-board grows back. Set terminal text large (`size: 38`, `vertical: { size: 40 }`) and let `follow: true`
+A switch is an animation, not a cut. Board → terminal: the board's chalk steps back and fades out over
+0.75 s, and the monitor pops up a beat later with a little overshoot, centred on the slate (vertical:
+nearly the frame's width, about 13 lines of 40 px output; landscape: 1400 × 790 px on a stand).
+Terminal → board: the monitor closes (0.35 s) and the board grows back. Both formats do the same: with
+one background a board shrunk to a docked card has no edge of its own (giving it one brings back the
+inset panel), and at a quarter of its size its words are ~20 px, too small to read, so it is clearer
+to let the board go while the terminal is the subject. Set terminal text large (`size: 38`, `vertical: { size: 40 }`) and let `follow: true`
 keep the newest lines in view: the window shows the interesting part, not the whole log. A `bracket`
 whose label has no room beside the lines sets it over their right ends on a solid plate. Keep the
 terminal up for as long as the narration is about it.
@@ -503,7 +508,10 @@ breaks (`scripts/shorts/design.mjs`, `--strict` fails on them):
    larger things. Draw a whole collection as one `stack` ("docs_seed · 12 articles") where the items
    don't matter, and show ids only where they do (the 2 new articles, the 3 rewritten).
 3. **Space.** Nothing within **8 %** of the board's edge (of its width at the sides, its height at top
-   and bottom). Centre things round one axis and keep to a few rows or columns.
+   and bottom). In the studio the board is the whole frame (the slate is the one background): 86 px
+   at the sides and 154 px top and bottom in vertical, 154 px and 86 px in landscape; and nothing
+   within 24 px of the header or the captions (`DESIGN.clear`). Centre things round one axis and keep
+   to a few rows or columns. With the room that frees, draw a sparse board bigger, not fuller.
 4. **A clean surface, a restrained palette.** White chalk plus at most two meaning colours in focus;
    `dim` what is not the point.
 5. **The running example only where it is the point.** The reindex video's search box shows on the
@@ -518,7 +526,8 @@ element's `scale` and the board's fit to the format. The warnings name the eleme
 ```
 warning: vertical: page "s2" shows 7 things at once at 37.5 s (sb, sbr, gb2, u1, ub1, cnt, gapbar), over 5: one idea per board, so split it with another page or drop what isn't the point
 warning: vertical: "ub1" draws text at 25 px ("0 results") at 36.9 s, under 40 px: make it bigger (size, scale or labelSize)
-warning: landscape: "rq" comes within 57 px of the board's top edge at 92.3 s; keep 69 px (8 %) clear
+warning: landscape: "rq" comes within 57 px of the board's top edge at 92.3 s; keep 86 px (8 %) clear
+warning: vertical: "dead" comes within 9 px of the captions at 109.2 s; keep 24 px clear of it
 ```
 
 ## Drawing tricks
