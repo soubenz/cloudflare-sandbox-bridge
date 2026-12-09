@@ -50,14 +50,16 @@
 # real, worth-recording finding from that process: pgvector's raw cosine
 # similarity and Postgres's raw ts_rank do not merely differ in scale by
 # some fixed factor that a naive implementation could get lucky on --
-# ts_rank on this corpus tops out under ~0.05, while cosine similarity has
-# a structural floor well above zero for almost any two documents (a
-# property of summing a handful of high-dimensional unit vectors), so a
-# fusion that adds the two raw numbers together doesn't just favor vector
-# search on one cherry-picked query -- on this corpus it favors vector
-# search on EVERY query, silently, which is exactly why the dominance
-# check's decoy (sched-1) needed to be built to beat the correct answer
-# (api-1) specifically on keyword's home turf, not just anywhere.
+# ts_rank on this corpus tops out under ~0.1 (about 0.05 on the graded
+# queries), while cosine similarity sits well above that for most pairs of
+# documents (a property of summing a handful of high-dimensional unit
+# vectors), so a fusion that adds the two raw numbers together doesn't just
+# favor vector search on one cherry-picked query -- on this corpus it
+# favors vector search on almost every query, and on all five graded ones
+# the shipped merge returns nothing but vector results -- silently, which
+# is exactly why the dominance check's decoy (sched-1) needed to be built
+# to beat the correct answer (api-1) specifically on keyword's home turf,
+# not just anywhere.
 #
 # `search`'s own startup (workspace/search/db.py, called from app.py) is
 # what creates the `vector` extension, the `documents` table and seeds the

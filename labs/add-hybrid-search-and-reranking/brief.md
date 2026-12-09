@@ -8,10 +8,15 @@ both and sorts by whatever score each already has.
 
 That shipped because it often works. But:
 
-- An article that's a great match on both signals can appear twice.
 - Keyword and vector scores aren't on the same scale, so sorting by the
   raw number quietly lets one signal win regardless of which article
-  answers the question.
+  answers the question. Here that signal is vector search: keyword scores
+  stay under about 0.1, most vector scores are far above that, so for
+  most queries the keyword results never make it into the top `k` at all.
+- Nothing is deduplicated. The shipped merge rarely shows it, since the
+  keyword copies usually fall below the cut, but once you put the two
+  signals on a comparable scale, an article that's a great match on both
+  can take two of the `k` slots.
 
 ## What you have
 

@@ -13,7 +13,8 @@ purpose so that:
     search tells them apart, because the pseudo-embedding never learned
     that exact codes matter;
   - some queries are a strong match on both signals for the same document
-    -- a fusion that doesn't deduplicate will show it twice;
+    -- a fusion that puts the two signals on a comparable scale but doesn't
+    deduplicate will show it twice;
   - some queries have a "technically mentions it" document that pulls
     ahead on raw (pseudo-)vector similarity while a document with the
     literal term the user typed sits behind it in keyword rank alone --
@@ -131,8 +132,9 @@ DOCUMENTS = [
                 "Home app, not the name set in the Aurora app."),
 
     # --- api_rate_limit: the keyword-vs-dominance target. Contains the
-    # rare, distinctive term "429" so ts_rank is high for a query naming
-    # it, and only loosely touches any other concept. ---
+    # distinctive term "429", which no other article uses, so it tops the
+    # keyword list for a query naming it, and only loosely touches any
+    # other concept. ---
     ("api-1", "The Aurora developer API returns HTTP 429 with a "
               "quota_exceeded body when a client polls the /status endpoint "
               "more often than once every 30 seconds per device; back off "

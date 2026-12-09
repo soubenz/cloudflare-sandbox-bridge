@@ -20,6 +20,23 @@ This fixes both problems in the shipped skeleton:
 RRF_K=60 is the commonly-cited default in the IR literature (Cormack et al.
 2009) and is not tuned per-corpus here; the point of this lab is fixing the
 combination logic, not hyperparameter search.
+
+Exact ties. An RRF score is a sum of one or two 1/(RRF_K + rank) terms, so
+two documents at the same rank pattern score exactly the same. On the
+graded queries this happens at the top of two lists:
+
+  - dedup (E-47) query: e47-1 is keyword #1 and vector #2, e52-1 is
+    keyword #2 and vector #1 -- both 1/61 + 1/62 (~0.0325).
+  - keyword-only (E-52) query: e52-1 is keyword #1 only, hum-2 is vector
+    #1 only -- both 1/61 (~0.0164).
+
+Nothing here breaks those ties on purpose: `sorted` is stable, so tied
+documents keep their insertion order in `scores` (keyword list first, then
+documents only the vector list found). The checks were built not to depend
+on that order. The dedup check only counts how often e47-1 appears, and the
+keyword-only check only needs e52-1 (1/61) above e47-1 (1/62), which are
+not tied. A solution that walks the vector list first, or breaks ties some
+other way, passes the same checks.
 """
 
 RRF_K = 60

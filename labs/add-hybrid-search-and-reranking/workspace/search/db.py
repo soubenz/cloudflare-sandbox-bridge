@@ -52,10 +52,11 @@ def ensure_ready(conn):
 
 def keyword_search(conn, query_text, k):
     """Real Postgres full-text search: ts_rank over an OR-combined query
-    (any lexeme in the query text may match, ranked by how well and how
-    rarely each matched) -- not a plain AND, which would return nothing the
-    moment a query includes one word the corpus never uses (like
-    "thermostat" or "fix")."""
+    (any lexeme in the query text may match, ranked by how often the
+    query's lexemes occur in each document; ts_rank uses no corpus-wide
+    statistics, so a rare word counts no more than a common one) -- not a
+    plain AND, which would return nothing the moment a query includes one
+    word the corpus never uses (like "thermostat" or "fix")."""
     with conn.cursor() as cur:
         cur.execute(
             "SELECT string_agg(lexeme, ' | ') FROM unnest("

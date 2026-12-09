@@ -7,7 +7,7 @@ embedding.py, given files the learner isn't asked to change), a fresh
 throwaway Postgres database (dropped and recreated every run, so a
 previous run's state or a learner's own experiments in psql can never leak
 in), and the learner's CURRENT workspace/search/fusion.py -- then calls it
-with four real HTTP requests, exactly the way any caller would.
+with five real HTTP requests, exactly the way any caller would.
 
 Design of the five queries (see corpus.py's own header for the corpus
 side of this): each is built to make a DIFFERENT one of the three checks
@@ -22,11 +22,16 @@ proving it live.
     pseudo-embedding never learned to key on -- keyword search must both
     find it AND correctly outrank its near-identical sibling (e47-1).
   - dedup: the right answer (e47-1) is a strong match on BOTH signals --
-    exposes a fusion that concatenates instead of deduplicating.
-  - dominance: the right answer (api-1) has by far the best keyword match,
-    but a decoy (sched-1) has a slightly higher RAW vector-similarity
-    number -- exposes a fusion that sorts by raw, un-normalized score
-    instead of by rank (or another scale-invariant combination).
+    exposes a fusion that puts the two signals on a comparable scale but
+    concatenates instead of deduplicating. (The SHIPPED fusion.py passes
+    this part: its keyword copy of e47-1, ts_rank ~0.05, sorts below all
+    ten vector results, so it never reaches the output. The shipped code
+    fails on the keyword-only and dominance queries instead.)
+  - dominance: the right answer (api-1) is the ONLY keyword match, but a
+    decoy (sched-1) has a much higher RAW vector-similarity number (1.0
+    against api-1's ~0.56) -- exposes a fusion that sorts by raw,
+    un-normalized score instead of by rank (or another scale-invariant
+    combination).
   - semantic_vs_false_positive: the right answer (batt-1) is a
     (pseudo-)semantic match that shares only "time" and "power" with the
     query; a decoy (clock-1) repeats most of the query's own words (forgets,
@@ -310,6 +315,18 @@ def get_results():
 
 # ------------------------------------------------------------- the checks
 
+def _vector_score(query_result, doc_id):
+    """The raw score `doc_id` got in the response's own `vector_results`,
+    or None if it isn't there."""
+    body = query_result.get("body")
+    if not isinstance(body, dict):
+        return None
+    for r in body.get("vector_results") or []:
+        if isinstance(r, dict) and r.get("id") == doc_id and isinstance(r.get("score"), (int, float)):
+            return r["score"]
+    return None
+
+
 def _ids(query_result):
     body = query_result.get("body")
     if not isinstance(body, dict):
@@ -426,14 +443,20 @@ def check_no_duplicate_or_dominated_results():
     correct = QUERIES["dominance"]["expect_doc"]
     decoy = QUERIES["dominance"]["decoy_doc"]
     if dominance_ids[0] != correct:
+        decoy_score = _vector_score(dominance_q, decoy)
+        correct_score = _vector_score(dominance_q, correct)
+        if decoy_score is not None and correct_score is not None:
+            gap = "much higher than %r's (%.4f against %.4f)" % (correct, decoy_score, correct_score)
+        else:
+            gap = "much higher than %r's" % (correct,)
         _finish(
             False,
             "the dominance query ranked %r first (got %r), not %r -- %r only mentions the topic in "
-            "passing and has no real keyword match, but its raw vector-similarity NUMBER is slightly "
-            "higher than %r's; %r has by far the strongest keyword match (the exact term the caller "
-            "used) and should win once the two signals are combined on a comparable scale, not by "
-            "adding their raw, differently-scaled numbers together"
-            % (dominance_ids[0], dominance_ids, correct, decoy, correct, correct),
+            "passing and has no real keyword match, but its raw vector-similarity NUMBER is %s; "
+            "%r has by far the strongest keyword match (the exact term the caller used) and should "
+            "win once the two signals are combined on a comparable scale, not by adding their raw, "
+            "differently-scaled numbers together"
+            % (dominance_ids[0], dominance_ids, correct, decoy, gap, correct),
         )
     fp_q = r.get("semantic_vs_false_positive") or {}
     if fp_q.get("status") != 200:

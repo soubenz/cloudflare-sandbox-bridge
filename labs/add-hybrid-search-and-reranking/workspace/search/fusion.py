@@ -4,9 +4,9 @@ ONE ranked list. THIS is the file you build.
 Both `keyword_results` and `vector_results` are lists of
 {"id", "text", "score", "source"}, already sorted best-first by their own
 `score` -- ts_rank for keyword_results (Postgres full-text search, real
-english-language ranking, typically small numbers), and a cosine-similarity
-score for vector_results (1 - distance/2, real pgvector `<=>` math, mapped
-onto 0..1 -- typically much bigger numbers than ts_rank, because there are
+english-language ranking, typically small numbers), and the raw cosine
+similarity for vector_results (1 - distance, real pgvector `<=>` math, on a
+-1..1 scale -- typically much bigger numbers than ts_rank, because there are
 only ever a handful of vector directions in play here, not because vector
 search is "more confident").
 
@@ -15,12 +15,18 @@ exactly as it came back, from both lists, and sort the lot by that raw
 `score` field. It runs, and it's often even right -- which is exactly why
 this bug survives code review. Two things are wrong with it:
 
-  1. A document that shows up in BOTH lists (a strong match on both
-     signals) shows up in the output TWICE.
-  2. ts_rank and the cosine-similarity score are not the same scale. Sorting
-     the concatenated list by raw `score` means whichever signal happens to
-     produce bigger numbers on this corpus wins almost every tie -- not
-     whichever signal is actually more relevant for a given query.
+  1. ts_rank and the cosine-similarity score are not the same scale. Sorting
+     the concatenated list by raw `score` lets whichever signal produces
+     bigger numbers win -- not whichever signal is actually more relevant
+     for a given query. On this corpus that is nearly always the vector
+     signal: ts_rank stays under about 0.1 while most vector scores are
+     far larger, so for most queries the top k is just the vector list and
+     the keyword search never counts at all.
+  2. Nothing is deduplicated. A document that shows up in BOTH lists is
+     kept twice in the combined list. As shipped that rarely reaches the
+     output, because the keyword copy usually sorts below the cut -- but
+     once both signals compete on a comparable scale, the same article
+     can fill two of the k slots.
 """
 
 
