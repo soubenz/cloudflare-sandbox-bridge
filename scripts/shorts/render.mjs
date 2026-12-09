@@ -16,7 +16,7 @@
  *   --fps <n>            frames per second (default 30)
  *   --cache <dir>        narration cache (default: scripts/shorts/.cache)
  *   --theme <name>       draw everything in this theme instead of the script's, boards' own `theme:` included
- *                        (navy, black, whiteboard, chalkboard, mechanism, sketchnote, crt, steps)
+ *                        (navy, black, whiteboard, chalkboard, mechanism, sketchnote, crt, steps, studio)
  *
  * Writes <id>-vertical.mp4, <id>-landscape.mp4, a poster frame
  * <id>-landscape.jpg and a WebVTT sidecar <id>.vtt (captions for embedding). Narration (and its Whisper word timings) is made once
@@ -176,6 +176,7 @@ function loadScript(file, themeOverride = null) {
       poster: v.poster,
       colors: { ...doc.colors, ...v.colors },
       theme,
+      studio: v.studio ?? doc.studio ?? null,
       brandChrome,
       phoneFit,
       endCard,
@@ -427,6 +428,7 @@ async function main() {
     timeline.fps = o.fps;
     timeline.title = video.title;
     timeline.theme = video.theme;
+    timeline.studio = video.studio;
     timeline.brandChrome = video.brandChrome;
     timeline.phoneFit = video.phoneFit;
     timeline.warnings.push(...mixWarnings(timeline));

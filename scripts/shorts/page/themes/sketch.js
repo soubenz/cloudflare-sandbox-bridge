@@ -22,6 +22,7 @@ import * as M from './marker.js';
 import * as C from './chalk.js';
 import { clamp, lerp, mulberry, seedOf } from './lib.js';
 import { fromOklch, oklch } from './brand.js';
+import { zigzagPath } from '../tricks.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const IN = 0.42; // seconds: a pen flies in from its park before its first stroke
@@ -158,7 +159,7 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
         const base = y + baseRatio * hgt;
         const x0 = x + (w - nat * sc) * 0.35;
         const strokes = M.text(word, x0, base, { h, font: theme.font, seed: seed + (n++) * 7, w: Math.max(chalk ? 3.2 : 2.6, h * (theme.inkRatio ?? 0.15)) });
-        out.push(...many(strokes, color, { text: true }));
+        for (const st of many(strokes, color, { text: true })) { st.src = p; out.push(st); }
         lines.push([x, y + hgt * 0.88, x + w]);
       }
     }
@@ -171,6 +172,8 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
     const out = [];
     let n = 0;
     for (const svg of node.querySelectorAll('.cv-ico svg')) {
+      // `.cv-ico.own`: an icon in a colour of its own (a red scribble on a blue chip, a ✓ badge in a cell).
+      const col = svg.parentElement.classList.contains('own') ? getComputedStyle(svg.parentElement).color : color;
       const vb = (svg.getAttribute('viewBox') || '0 0 24 24').split(/[\s,]+/).map(Number);
       const [sx, sy, sw0, sh0] = rectOf(svg.getBoundingClientRect());
       const kx = sw0 / (vb[2] || 24);
@@ -184,12 +187,12 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
         const step = Math.max(0.25, len / 140);
         let cur = [];
         let prev = null;
-        const flush = () => { if (cur.length >= 4) out.push(...medium(new M.Stroke(cur, { w: Math.max(3, sw * kx * 1.25), jitter: 0.25, wav: 60, seed: seed + (n++) * 5 }), color)); cur = []; };
+        const flush = () => { if (cur.length >= 4) out.push(...medium(new M.Stroke(cur, { w: Math.max(3, sw * Math.min(kx, ky) * 1.25), jitter: 0.25, wav: 60, seed: seed + (n++) * 5 }), col)); cur = []; };
         for (let s = 0; s <= len + 1e-6; s += step) {
           const p = g.getPointAtLength(Math.min(s, len));
           const x = sx + (p.x - vb[0]) * kx;
           const y = sy + (p.y - vb[1]) * ky;
-          if (prev && Math.hypot(x - prev[0], y - prev[1]) > step * kx * 3) flush();
+          if (prev && Math.hypot(x - prev[0], y - prev[1]) > step * Math.max(kx, ky) * 3) flush();
           cur.push(x, y);
           prev = [x, y];
         }
@@ -290,6 +293,33 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
       const base = M.roundRect(x, y, w, h, r, { jitter: 0, seed: s });
       return many(M.dashed(Array.from(base.pts), { w: o.w ?? LW * 0.8, dash: 26, gap: 16, seed: s }), o.color || c);
     };
+    /**
+     * The drawing tricks mark what is drawn in their DOM: `.sk-box` (a rounded frame), `.sk-ring` (a
+     * circle), `.sk-line` (a rule along its middle); `thin`, `thick` and `dashed` change the line. Each
+     * is drawn in its own CSS colour.
+     */
+    const shapes = (root, s0) => {
+      const out = [];
+      const found = [...(root.matches('.sk-box, .sk-ring, .sk-line') ? [root] : []), ...root.querySelectorAll('.sk-box, .sk-ring, .sk-line')];
+      found.forEach((el, j) => {
+        const [x, y, w, hh] = rectOf(el.getBoundingClientRect());
+        const col = getComputedStyle(el).color;
+        const lw = LW * (el.classList.contains('thin') ? 0.55 : el.classList.contains('thick') ? 1.3 : 1);
+        const dashed = el.classList.contains('dashed');
+        const sd = s0 + j * 11;
+        if (el.classList.contains('sk-ring')) out.push(...many(M.circle(x + w / 2, y + hh / 2, w / 2, { w: lw, seed: sd }), col));
+        else if (el.classList.contains('sk-line')) {
+          const pts = [x, y + hh / 2, x + w, y + hh / 2];
+          out.push(...many(dashed ? M.dashed(pts, { w: lw * 0.6, dash: 18, gap: 12, seed: sd }) : M.line(...pts, { w: lw * 0.6, seed: sd }), col));
+        } else {
+          const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16, w / 2, hh / 2);
+          out.push(...(dashed ? dashedRound : pill)(x, y, w, hh, r, sd, { color: col, w: lw }));
+        }
+      });
+      return out;
+    };
+    /** A band that grows from its left end (a bar, a timeline span): one wide stroke, drawn by fraction (see paintGrow). */
+    const band = (x, y, w, th, s0, col) => many(M.line(x, y, x + Math.max(w, 1), y, { w: th, seed: s0, jitter: 0.35 }), col);
     if (kind === 'chip') outline.push(...pill(-ow / 2, -oh / 2, ow, oh, n.classList.contains('font-mono') ? 12 : oh / 2, seed));
     else if (kind === 'node') outline.push(...pill(-ow / 2, -oh / 2, ow, oh, 22, seed, { w: LW * 1.1 }));
     else if (kind === 'circle') outline.push(...many(M.circle(0, 0, ow / 2, { w: LW, seed }), c));
@@ -319,6 +349,18 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
         outline.push(...many(M.circle(x + w / 2, y + w / 2, w / 2, { w: Math.max(3, LW * 0.7), seed: seed + (j++) * 3, lap: 0.5 }), c));
       }
     }
+    if (!it.children) outline.push(...shapes(n, seed + 600));
+    if (kind === 'bar') {
+      // The track: a faint dashed rule the whole length with end ticks; the bar itself grows on it (draw()).
+      const th = parseFloat(getComputedStyle(n).getPropertyValue('--th')) || 24;
+      if (n.querySelector('.cv-bar-track')) {
+        const g = colorOf('grey');
+        outline.push(...many(M.dashed([-ow / 2, 0, ow / 2, 0], { w: LW * 0.45, dash: 16, gap: 12, seed: seed + 3 }), g));
+        outline.push(...many(M.line(-ow / 2, -th * 0.9, -ow / 2, th * 0.9, { w: LW * 0.6, seed: seed + 4 }), g));
+        outline.push(...many(M.line(ow / 2, -th * 0.9, ow / 2, th * 0.9, { w: LW * 0.6, seed: seed + 5 }), g));
+      }
+      parts.push({ key: 'grow:bar', strokes: band(-ow / 2, 0, ow, th, seed + 6, c), grow: { bar: true, len: ow } });
+    }
     if (theme.marker) outline.push(...markerFor(kind, ow, oh, seed, c, n, it));
     if (outline.length) parts.push({ key: 'show', strokes: outline });
     // List chips: each chip its own part (a gated item draws on its own beat).
@@ -335,8 +377,26 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
       }
       const title = n.querySelector('.cv-list-title');
       if (title && HAND) parts.push({ key: 'show', strokes: textStrokes(title, seed + 300, k, rectOf) });
+    } else if (it.children) {
+      // Versus cells and timeline lanes: each child its own part (a gated one draws on its own beat).
+      for (const ch of it.children) {
+        const cs = seedOf(ch.id);
+        const cc = getComputedStyle(ch.node).color;
+        const strokes = [...shapes(ch.node, cs), ...iconStrokes(ch.node, cs + 50, rectOf, cc)];
+        if (HAND) strokes.push(...textStrokes(ch.node, cs + 90, k, rectOf));
+        const key = ch.gated ? `child:${ch.id}` : 'show';
+        for (const [j, sp] of (ch.spans || []).entries()) {
+          // A timeline span: a band that fills in as the lane's time front passes it.
+          const [x, y, w, hh] = rectOf(sp.el.getBoundingClientRect());
+          const words = strokes.filter((st) => st.text && sp.el.contains(st.src));
+          parts.push({ key: `grow:${ch.id}:${j}`, strokes: band(x, y + hh / 2, w, hh * 0.9, cs + 200 + j, getComputedStyle(sp.el).color), grow: { child: ch.id, gated: ch.gated, from: sp.from, to: sp.to }, words });
+        }
+        parts.push({ key, strokes: strokes.filter((st) => !(st.text && ch.spans?.some((sp) => sp.el.contains(st.src)))) });
+      }
+      const axis = n.querySelector('.cv-tl-axis');
+      if (axis) parts.push({ key: 'show', strokes: [...iconStrokes(axis, seed + 700, rectOf, getComputedStyle(axis).color), ...(HAND ? textStrokes(axis, seed + 750, k, rectOf) : [])] });
     }
-    const icons = kind === 'list' ? [] : iconStrokes(n, seed + 500, rectOf, c);
+    const icons = it.children ? [] : iconStrokes(n, seed + 500, rectOf, c);
     if (icons.length) parts.push({ key: 'show', strokes: icons });
     if (kind !== 'list' && !HAND && kind === 'title') {
       // A highlighter swash under the title's last line, in the brand orange, laid after it is written.
@@ -347,7 +407,7 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
         parts.push({ key: 'swash', strokes: [{ g, color: 'rgba(240,129,47,0.42)', swash: true }] });
       }
     }
-    if (kind !== 'list' && HAND) {
+    if (!it.children && HAND) {
       const words = textStrokes(n, seed + 900, k, rectOf);
       if (kind === 'title' && it.spec.underline && words.lines.length) {
         const last = words.lines[words.lines.length - 1];
@@ -364,6 +424,7 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
       if (m) m.strokes.push(...p.strokes); else merged.push({ ...p, strokes: [...p.strokes] });
     }
     for (const p of merged) {
+      if (p.words) fit(p.words, 0.5);
       const L = p.strokes.reduce((a, s) => a + s.g.len * (s.text ? 1.5 : 1), 0);
       p.dur = clamp(0.2 + L / (theme.speed ?? 1700), 0.35, p.key === 'text' && kind === 'title' ? 2.4 : 1.8);
       fit(p.strokes, p.dur);
@@ -477,6 +538,19 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
       ctx.fill();
     }
   }
+  /** Paints the first `f` (0..1) of a band's strokes, by length: a bar or a span as it grows. */
+  function paintGrow(ctx, strokes, f, alpha) {
+    if (f <= 0) return;
+    const total = strokes.reduce((a, st) => a + st.g.len, 0) || 1;
+    const L = f * total;
+    let acc = 0;
+    for (const st of strokes) {
+      const u = clamp((L - acc) / st.g.len);
+      if (u > 0) paint(ctx, st, u, alpha);
+      acc += st.g.len;
+    }
+  }
+
   /** Draws a part that started at S; returns its absolute segments for the pen. */
   function drawPart(ctx, part, S, t, alpha, segs, toCv) {
     if (S == null || t < S) {
@@ -550,9 +624,11 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
      * Draws the frame. `cam`: the board's place in the frame ({ x, y, s }, as canvas.js transforms `cv`). `els`: elements with `view` ({ x, y, s, a, shownAt, textAt, colorNow, ringAt, struckAt, childShown }),
      * `arrows` and `meshes` with their views, `focus` ({ box, at, color } or null), `erase` ({ front, k } or null).
      */
-    draw(t, { cam, els, arrows, meshes, focus, erase, eraseAt, pageT }) {
+    draw(t, { cam, els, arrows, meshes, focus, erase, eraseAt, pageT, clip }) {
       ictx.setTransform(1, 0, 0, 1, 0, 0);
       ictx.clearRect(0, 0, ink.width, ink.height);
+      // The studio: chalk stays on the slate, wherever the slate is (full stage or docked).
+      if (clip) { ictx.save(); ictx.beginPath(); ictx.roundRect(clip.x, clip.y, clip.w, clip.h, clip.r); ictx.clip(); }
       if (topDirty) { tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.clearRect(0, 0, top.width, top.height); topDirty = false; }
       ictx.setTransform(cam.s, 0, 0, cam.s, cam.x, cam.y);
       const pens = [];
@@ -587,9 +663,20 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
         for (const p of parts) {
           let S = v.shownAt;
           let a = v.a;
-          if (p.key === 'text') S = v.textAt != null && v.textAt > v.shownAt ? v.textAt : outlineEnd;
+          if (p.key === 'text') S = v.instant ? -1e9 : v.textAt != null && v.textAt > v.shownAt ? v.textAt : outlineEnd;
           else if (p.key === 'swash') S = v.shownAt + 0.9;
           else if (p.key.startsWith('child:')) { const c = v.childShown?.[p.key.slice(6)]; S = c?.at ?? null; a = v.a * (c?.a ?? 0); }
+          if (p.grow) {
+            // A bar: as long as canvas.js says it is now. A timeline span: as far as its lane's time front.
+            if (p.grow.bar) { paintGrow(ictx, p.strokes, (v.barLen || 0) / p.grow.len, a); continue; }
+            const front = v.fronts?.[p.grow.child] ?? 0;
+            const f = clamp((front - p.grow.from) / Math.max(1e-6, p.grow.to - p.grow.from));
+            const ca = p.grow.gated ? v.a * (v.childShown?.[p.grow.child]?.a ?? 0) : a;
+            if (ca <= 0.002 || f <= 0) continue;
+            paintGrow(ictx, p.strokes, f, ca);
+            for (const w of p.words || []) paint(ictx, w, 1, ca * clamp(f * 6));
+            continue;
+          }
           if (a <= 0.002) continue;
           drawPart(ictx, p, S, t, a, segs, toCv);
         }
@@ -603,6 +690,19 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
             return { key: 'strike', strokes: st, dur: 0.4 };
           });
           drawPart(ictx, strike, v.struckAt, t, v.a, segs, toCv);
+        }
+        // A scribble beat: a red zigzag scratched across the element, left to right.
+        if (v.scribbleAt != null && t >= v.scribbleAt) {
+          const ow = it.node.offsetWidth;
+          const oh = it.node.offsetHeight;
+          const zig = cached(`${it.id}|zig|${ow}x${oh}`, () => {
+            const pts = zigzagPath(ow + 24, oh * 0.8).slice(1).split('L').flatMap((q) => q.split(' ').map(Number));
+            for (let i = 0; i < pts.length; i += 2) { pts[i] -= ow / 2 + 12; pts[i + 1] -= oh * 0.4; }
+            const st = many(M.poly(pts, { w: LW * 1.15, seed: seedOf(it.id) + 61, jitter: 0.6 }), colorOf('red'));
+            fit(st, 0.7);
+            return { key: 'zig', strokes: st, dur: 0.7 };
+          });
+          drawPart(ictx, zig, v.scribbleAt, t, v.a, segs, toCv);
         }
         // A ring beat: a hand-drawn loop round the element, held, then faded.
         if (v.ringAt != null && t >= v.ringAt - IN && t < v.ringAt + 3) {
@@ -622,6 +722,25 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
           if (pose) pens.push({ ...pose, at: segs.length ? Math.max(...segs.filter((x) => x.a0 <= t + IN).map((x) => x.a0), -1e9) : 0 });
         }
         // Arrow and mesh labels are written once their line is drawn.
+      }
+
+      // Call-out leaders: a dashed chalk line from the lens to its subject, and a small ring round the subject.
+      for (const it of els) {
+        const L = it.view?.leader;
+        if (!L || L.a <= 0.002) continue;
+        const p0 = L.p0.map((q) => Math.round(q * 2) / 2);
+        const p1 = L.p1.map((q) => Math.round(q * 2) / 2);
+        const part = cached(`${it.id}|leader|${p0}|${p1}|${it.view.colorNow}`, () => {
+          const col = colorOf(it.view.colorNow);
+          const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+          const ux = (p1[0] - p0[0]) / len;
+          const uy = (p1[1] - p0[1]) / len;
+          const st = many(M.dashed([p0[0], p0[1], p1[0], p1[1]], { w: LW * 0.8, dash: 20, gap: 13, seed: seedOf(it.id) + 5 }), col);
+          st.push(...many(M.circle(p1[0] + ux * 18, p1[1] + uy * 18, 16, { w: LW * 0.8, seed: seedOf(it.id) + 9 }), col));
+          fit(st, 0.55);
+          return { key: 'leader', strokes: st, dur: 0.55 };
+        });
+        drawPart(ictx, part, L.at, t, L.a, null, null);
       }
 
       for (const it of arrows) {
@@ -693,6 +812,7 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
         drawPart(ictx, part, focus.at, t, focus.a, null, null);
       }
 
+      if (clip) { ictx.restore(); ictx.setTransform(cam.s, 0, 0, cam.s, cam.x, cam.y); }
       // Dry-marker speckle, locked to the board.
       if (dry) {
         ictx.setTransform(1, 0, 0, 1, 0, 0);

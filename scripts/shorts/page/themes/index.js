@@ -17,6 +17,10 @@
  *               glass vignette; for terminal and log boards (the terminal text is set larger)
  *   steps       printed step cards on cream paper: flat colour printed a few pixels off its ink
  *               line, a paper drop shadow, numbered medallions; for recipe and summary boards
+ *   studio      the Opalix studio (themes/studio.js): a fixed frame (a top bar with the logo, one
+ *               backdrop) whose stage shows a surface: a chalkboard drawn in chalk on the brand
+ *               slate, or a terminal window on a monitor that pops up while the board docks as a
+ *               live thumbnail (`surface:` on a beat or a page)
  *
  * Every palette is built on themes/brand.js: a theme picks the lightness that reads on its board,
  * never the hue (themes.test.mjs checks each colour against the brand hue). `mixable` themes share
@@ -51,6 +55,9 @@ const CRT = themePalette({ L: 0.84, C: 0.14, white: '#e4f3e8', grey: '#9fb3a6', 
 /** Steps: printing-ink shades for lines and words on cream (#f3e9d4); the flat fills are light tints of the same hue (themes.css). */
 const STEPS = themePalette({ L: 0.47, C: 0.14, white: '#2a2521', grey: '#6b6256', per: { yellow: { L: 0.52 } } });
 
+/** The studio's slate: a dark blue-grey, a shade lighter than the studio wall, so the board reads as a surface. */
+export const STUDIO_SLATE = '#1c2731';
+
 export const THEMES = {
   navy: {},
   black: {},
@@ -69,6 +76,12 @@ export const THEMES = {
   },
   crt: { palette: CRT, pop: false, pulse: false, board: 'crt', mixable: true, light: false },
   steps: { palette: STEPS, pulse: false, board: 'steps', mixable: true, light: true },
+  // Chalk on the brand slate, in the studio frame. The chalk shades are the chalkboard's (they sit on the brand hues).
+  studio: {
+    sketch: 'chalk', palette: CHALKBOARD, pop: false, pulse: false, pen: false, eraser: 'wet',
+    font: 'ems-delight', fontUrl: '/scripts/shorts/page/themes/fonts/ems-delight.json', capRatio: 0.58, inkRatio: 0.15, lineWidth: 5.5, speed: 1500,
+    board: 'studio', studio: true, light: false,
+  },
 };
 export const THEME_NAMES = Object.keys(THEMES);
 

@@ -5,6 +5,7 @@
  *
  * Times are seconds from the start of the video.
  */
+import { surfaceLayout } from './page/themes/studio.js';
 
 /** No video may run longer than this (the owner's rule: one short per lesson concept, 3 minutes at most). */
 export const MAX_SECONDS = 180;
@@ -220,6 +221,7 @@ export function buildTimeline(video, segs, paceIn, { captions = 'small' } = {}) 
       // Pages: each page's elements (not counting arrows, packets, the terminal or its title) should be few.
       const pages = (s.scene.pages || []).map((pg) => pg.id);
       const els = Object.entries(s.scene.elements || {});
+      for (const pg of s.scene.pages || []) if (pg.surface != null) surfaceLayout(pg.surface);
       for (const [id, el] of els) if (el.page != null && !pages.includes(el.page)) throw new Error(`segment "${s.id}": element "${id}" is on page "${el.page}", which scene "${s.scene.id || s.id}" does not list in \`pages\``);
       const counted = (pg) => els.filter(([, el]) => (el.page ?? null) === pg && !['arrow', 'mesh', 'packet', 'terminal'].includes(el.type)).length;
       for (const pg of pages.length ? pages : [null]) {
@@ -261,6 +263,9 @@ export function buildTimeline(video, segs, paceIn, { captions = 'small' } = {}) 
       for (const [k, b] of s.beats.entries()) {
         const t = paused.startOf.has(k) ? audioStart + paused.startOf.get(k) : b.at == null ? Math.max(scene.start, audioStart - 0.1) : audioStart + cueTime(b.at, s);
         const beat = { ...b, t, segment: s.id };
+        // A studio surface (board, terminal) is the canvas layout it stands for (themes/studio.js).
+        if (b.surface != null) beat.layout = surfaceLayout(b.surface);
+        for (const [id, val] of Object.entries(b.value || {})) if (typeof val !== 'number' || !Number.isFinite(val)) throw new Error(`segment "${s.id}": value: { ${id}: ${JSON.stringify(val)} } must be a number`);
         if (b.page != null) {
           if (!pages.includes(b.page)) throw new Error(`segment "${s.id}": page: "${b.page}" is not one of scene "${scene.scene.id || scene.segment}"'s pages (${pages.join(', ') || 'none'})`);
           if (b.transition && !PAGE_TRANSITIONS.includes(b.transition)) throw new Error(`segment "${s.id}": transition must be ${PAGE_TRANSITIONS.join(', ')}, not ${b.transition}`);
@@ -271,7 +276,7 @@ export function buildTimeline(video, segs, paceIn, { captions = 'small' } = {}) 
         }
         if (b.page != null) scene.lastShow = -Infinity;
         if (b.show != null || b.ring != null || b.travel != null || b.focus != null || b.page != null) lastBeat = Math.max(lastBeat, t);
-        for (const id of [...asList(b.show), ...asList(b.hide), ...asList(b.ring), ...asList(b.travel), ...asList(b.focus), ...asList(b.dim), ...Object.keys(b.move || {}), ...Object.keys(b.text || {}), ...Object.keys(b.color || {}), ...asList(b.strike)]) {
+        for (const id of [...asList(b.show), ...asList(b.hide), ...asList(b.ring), ...asList(b.travel), ...asList(b.focus), ...asList(b.dim), ...Object.keys(b.move || {}), ...Object.keys(b.text || {}), ...Object.keys(b.color || {}), ...asList(b.strike), ...asList(b.scribble), ...asList(b.drop), ...Object.keys(b.value || {})]) {
           const base = String(id).split('/')[0];
           if (!els[base]) throw new Error(`segment "${s.id}": beat at "${b.at ?? 'start'}" names "${id}", which is not an element of scene "${scene.scene.id || scene.segment}"`);
         }
@@ -287,10 +292,10 @@ export function buildTimeline(video, segs, paceIn, { captions = 'small' } = {}) 
           if (!term && !card) throw new Error(`segment "${s.id}": mark: "${m}" is not the id of a terminal, card or chat highlight`);
           if (term) scene.termLast = Math.max(scene.termLast, t);
         }
-        if (b.layout === 'canvas' && scene.termLast > -Infinity && t - scene.termLast < pace.minOutputHold) {
+        if (beat.layout === 'canvas' && scene.termLast > -Infinity && t - scene.termLast < pace.minOutputHold) {
           warnings.push(`segment "${s.id}": the terminal leaves ${(t - scene.termLast).toFixed(1)} s after its last highlight, under minOutputHold ${pace.minOutputHold} s`);
         }
-        if (b.layout === 'canvas') scene.termLast = -Infinity;
+        if (beat.layout === 'canvas') scene.termLast = -Infinity;
         scene.beats.push(beat);
       }
       // The terminal must stay a while after its last highlight before this scene closes.

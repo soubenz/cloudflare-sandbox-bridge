@@ -138,9 +138,48 @@ function crt(c, W, H) {
   c.strokeStyle = 'rgba(117,230,164,0.10)'; c.lineWidth = 3; c.beginPath(); c.roundRect(B + 1.5, B + 1.5, W - 2 * B - 3, H - 2 * B - 3, rad); c.stroke();
 }
 
-/** Paints the board of a theme that draws its own (whiteboard, chalkboard, sketchnote, crt, steps) into a backdrop; other themes keep their CSS backdrop. */
+// --- the studio (themes/studio.js) -------------------------------------------------------------
+// Our own: the studio wall behind every surface, and the slate the chalkboard surface is drawn on.
+
+function studio(c, W, H) {
+  // a deep brand navy wall, lit softly from above the stage, with the site's faint dot grid
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#11162f'); g.addColorStop(0.55, '#0c1027'); g.addColorStop(1, '#080b1c');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const lg = c.createRadialGradient(W / 2, H * 0.32, 40, W / 2, H * 0.4, Math.max(W, H) * 0.75);
+  lg.addColorStop(0, 'rgba(70,90,190,0.20)'); lg.addColorStop(1, 'rgba(70,90,190,0)');
+  c.fillStyle = lg; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(154,171,255,0.07)';
+  for (let y = 18; y < H; y += 36) for (let x = 18; x < W; x += 36) { c.beginPath(); c.arc(x, y, 1.6, 0, Math.PI * 2); c.fill(); }
+  // a warm brand-orange glow low on the wall, very faint
+  const og = c.createRadialGradient(W * 0.85, H * 1.05, 20, W * 0.85, H * 1.05, Math.max(W, H) * 0.5);
+  og.addColorStop(0, 'rgba(240,129,47,0.08)'); og.addColorStop(1, 'rgba(240,129,47,0)');
+  c.fillStyle = og; c.fillRect(0, 0, W, H);
+}
+
+/**
+ * The studio's chalkboard surface, w x h: the brand slate (STUDIO_SLATE) with the chalkboard's grain,
+ * slow mottling and haze of old wipes; no wooden frame (the frame is the surface's own edge, brand.css).
+ */
+export function paintSlate(canvas, w, h, slate = '#1c2731') {
+  canvas.width = w; canvas.height = h;
+  const c = canvas.getContext('2d');
+  c.fillStyle = slate; c.fillRect(0, 0, w, h);
+  c.drawImage(noiseLayer(Math.ceil(w / 260) + 2, Math.ceil(h / 260) + 2, 4, [40, 54, 66], 0.55), 0, 0, w, h);
+  c.drawImage(noiseLayer(Math.ceil(w / 60), Math.ceil(h / 60), 5, [14, 20, 28], 0.3), 0, 0, w, h);
+  const R = mulberry(9);
+  for (let i = 0; i < (w * h) / 260; i++) { c.fillStyle = `rgba(${R() < 0.5 ? '215,225,235' : '0,0,0'},${(R() * 0.05).toFixed(3)})`; c.fillRect(R() * w, R() * h, 1 + R() * 1.5, 1 + R() * 1.5); }
+  c.save(); c.filter = 'blur(30px)';
+  for (let i = 0; i < 6; i++) { c.fillStyle = `rgba(205,215,230,${(0.02 + R() * 0.025).toFixed(3)})`; c.beginPath(); c.ellipse(R() * w, R() * h, 300 + R() * 400, 60 + R() * 90, (R() - 0.5) * 0.3, 0, Math.PI * 2); c.fill(); }
+  c.restore();
+  const lg = c.createRadialGradient(w * 0.35, h * 0.2, 50, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+  lg.addColorStop(0, 'rgba(255,250,235,0.05)'); lg.addColorStop(1, 'rgba(0,0,0,0.28)');
+  c.fillStyle = lg; c.fillRect(0, 0, w, h);
+}
+
+/** Paints the board of a theme that draws its own (whiteboard, chalkboard, sketchnote, crt, steps, studio) into a backdrop; other themes keep their CSS backdrop. */
 export function decorateBoard(theme, bg) {
-  const paint = { whiteboard, chalkboard, sketchnote, crt, steps }[theme];
+  const paint = { whiteboard, chalkboard, sketchnote, crt, steps, studio }[theme];
   if (!paint || !bg) return;
   const W = window.innerWidth, H = window.innerHeight;
   const c = document.createElement('canvas');

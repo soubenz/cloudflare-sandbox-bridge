@@ -13,9 +13,12 @@
  * the page, update(t) depends on t alone.
  */
 
-import { THEMES } from './themes/index.js';
+import { THEMES, STUDIO_SLATE } from './themes/index.js';
 import { createSketch } from './themes/sketch.js';
 import { DARK_PALETTE, PHONE } from './themes/brand.js';
+import { studioLayout, surfaceLayout } from './themes/studio.js';
+import { paintSlate } from './themes/board.js';
+import { barLength, bracketLabel, figureSvg, figuresRowSvg, formatCount, valueAt, zigzagPath } from './tricks.js';
 
 /** The colour names a script can use, in the dark boards' shades (themes/brand.js holds every theme's). */
 export const PALETTE = DARK_PALETTE;
@@ -27,7 +30,7 @@ export const PALETTE = DARK_PALETTE;
 const PALETTES = { black: PALETTE, navy: { ...PALETTE, white: '#e8ebf7', grey: '#9aa2c4' } };
 
 /** How an element enters: `pop` (scale with overshoot) or `write` (revealed left to right, like handwriting). */
-const WRITE_KINDS = new Set(['title', 'kicker', 'text']);
+const WRITE_KINDS = new Set(['title', 'kicker', 'text', 'count']);
 const PULSE_KINDS = new Set(['node', 'chip', 'circle', 'list', 'card', 'bubble', 'icon', 'logo', 'chat', 'dots']);
 /** Elements whose lines can carry highlights that a `mark` beat lights. */
 const MARKED_KINDS = new Set(['card', 'chat']);
@@ -116,6 +119,9 @@ const ICONS = {
   mail: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+  // the badges of a do / don't box (`versus`)
+  no: '<circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/>',
+  yes: '<circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.5 3.5L17 8.5"/>',
 };
 /** The built-in icon names; any other `icon:` name comes from the asset library (render.mjs checks). */
 export const ICON_NAMES = Object.keys(ICONS);
@@ -250,11 +256,26 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     const hasTerm = Object.values(scene.elements || {}).some((e) => e && e.type === 'terminal');
     regions = phoneFit(regions, W, H, hasTerm);
   }
+  // The studio (themes/studio.js): a fixed stage. The board fills it (surface `board`), or docks as a
+  // thumbnail in the stage's corner while a terminal window shows on a monitor (surface `terminal`).
+  // A scene's own `regions` don't apply: the frame is the same for every video.
+  const STU = TH.studio ? studioLayout(format) : null;
+  if (STU) regions = { canvas: { canvas: STU.inner }, split: { canvas: STU.dockInner, term: { x: 0, y: 0, w: STU.screen.w, h: STU.screen.h } } };
 
-  const root = h('div', `cv-root${TH.sketch ? ' sk' : ''}`);
+  const root = h('div', `cv-root${TH.sketch ? ' sk' : ''}${STU ? ' st' : ''}`);
   const cv = h('div', 'cv');
   cv.style.width = `${W}px`;
   cv.style.height = `${H}px`;
+  // The studio's chalkboard: the slate under the board's ink; it shrinks with the board when it docks.
+  const studio = {};
+  if (STU) {
+    studio.slate = h('div', 'st-slate');
+    const tex = document.createElement('canvas');
+    paintSlate(tex, Math.round(STU.stage.w), Math.round(STU.stage.h), STUDIO_SLATE);
+    studio.slate.appendChild(tex);
+    Object.assign(studio.slate.style, { width: `${STU.stage.w}px`, height: `${STU.stage.h}px` });
+    root.appendChild(studio.slate);
+  }
   root.appendChild(cv);
   const under = s('svg', { class: 'cv-svg', viewBox: `0 0 ${W} ${H}`, width: W, height: H });
   const over = s('svg', { class: 'cv-svg cv-over', viewBox: `0 0 ${W} ${H}`, width: W, height: H });
@@ -264,6 +285,21 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   cv.appendChild(over);
   // Whiteboard and chalkboard: outlines, arrows and hand-written words are redrawn as strokes (themes/sketch.js).
   const sk = TH.sketch ? createSketch({ theme: TH, cv, layer, W, H, colorOf }) : null;
+  if (STU) {
+    // Over the docked board: a dim veil and its frame; beside it, the board's title; then the monitor.
+    studio.dim = root.appendChild(h('div', 'st-dim'));
+    Object.assign(studio.dim.style, { width: `${STU.stage.w}px`, height: `${STU.stage.h}px` });
+    studio.label = root.appendChild(h('div', `st-docklabel ${format}`));
+    Object.assign(studio.label.style, { left: `${STU.label.x}px`, top: `${STU.label.y}px`, width: `${STU.label.w}px`, height: `${STU.label.h}px` });
+    studio.monitor = root.appendChild(h('div', 'st-monitor'));
+    Object.assign(studio.monitor.style, { left: `${STU.monitor.x}px`, top: `${STU.monitor.y}px`, width: `${STU.monitor.w}px`, height: `${STU.monitor.h}px` });
+    studio.monitor.appendChild(h('i', 'st-cam'));
+    studio.monitor.appendChild(h('i', 'st-chin'));
+    studio.screen = studio.monitor.appendChild(h('div', 'st-screen'));
+    Object.assign(studio.screen.style, { left: `${STU.screen.x - STU.monitor.x}px`, top: `${STU.screen.y - STU.monitor.y}px`, width: `${STU.screen.w}px`, height: `${STU.screen.h}px` });
+    if (STU.stand) { const st = studio.monitor.appendChild(h('div', 'st-stand')); st.style.height = `${STU.stand.h}px`; }
+  }
+  const brackets = [];
 
   // Element state is folded from events (t-sorted) every frame.
   const items = new Map(); // id -> { spec, node, kind, ev: [] , hw, hh }
@@ -328,9 +364,9 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       continue;
     }
     if (type === 'terminal') {
-      const term = buildTerminal(id, spec, colorOf);
+      const term = buildTerminal(id, spec, colorOf, { studio: Boolean(STU) });
       if (spec.size) term.el.style.setProperty('--term-size', `${spec.size}px`);
-      root.appendChild(term.el);
+      (STU ? studio.screen : root).appendChild(term.el);
       const it = addItem(id, spec, term.el, 'terminal');
       it.term = term;
       terminals.push(it);
@@ -469,12 +505,155 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       node.style.setProperty('--c', c);
       layer.appendChild(node);
       continue;
+    } else if (type === 'figure' || type === 'figures') {
+      // A stick figure in a `pose`, or a row of `n` of them holding hands (`figures`; tricks.js).
+      const f = type === 'figure' ? figureSvg(spec.pose || 'stand', spec.flip) : figuresRowSvg(spec.n || 3, { hands: spec.hands !== false, gap: spec.gap });
+      const size = spec.size || 150;
+      node = h('div', 'cv-el cv-figure');
+      const ico = node.appendChild(h('span', 'cv-ico'));
+      ico.innerHTML = `<svg viewBox="0 0 ${f.w} ${f.h}" width="${((size * f.w) / f.h).toFixed(1)}" height="${size}" fill="none" stroke="currentColor" stroke-width="${spec.weight || 3.4}" stroke-linecap="round" stroke-linejoin="round">${f.inner}</svg>`;
+      if (spec.label) rich(node.appendChild(h('div', 'cv-label')), spec.label);
+      if (spec.label && spec.labelSize) node.lastChild.style.fontSize = `${spec.labelSize}px`;
+    } else if (type === 'bar') {
+      // A bar drawn to scale: `value` of `max` is that share of `length`; a `value:` beat grows it.
+      node = h('div', 'cv-el cv-bar');
+      node.style.width = `${spec.length || 800}px`;
+      node.style.setProperty('--th', `${spec.thickness || 24}px`);
+      if (spec.track !== false) node.appendChild(h('div', 'cv-bar-track'));
+      node.appendChild(h('div', 'cv-bar-fill'));
+      if (spec.label != null) {
+        const lab = rich(node.appendChild(h('div', `cv-bar-label cv-label${spec.labelAt === 'below' ? ' below' : ''}`)), spec.label);
+        if (spec.labelSize) lab.style.fontSize = `${spec.labelSize}px`;
+      }
+    } else if (type === 'count') {
+      // A number that rolls to a new value on a `value:` beat.
+      node = h('div', 'cv-el cv-text font-hand cv-count', formatCount(spec.value ?? 0, spec));
+      if (spec.size) node.style.fontSize = `${spec.size}px`;
+    } else if (type === 'versus') {
+      // A do / don't box: a ✗ cell and a ✓ cell of the same size, side by side (or `stack`ed). Each
+      // cell is a child (`id/0` the ✗, `id/1` the ✓) that shows on its own beat unless `gate: false`.
+      node = h('div', `cv-el cv-versus${spec.stack ? ' stack' : ''}`);
+      if (spec.gap != null) node.style.gap = `${spec.gap}px`;
+      const [cw, ch] = spec.size || [420, 300];
+      const it = addItem(id, spec, node, 'versus');
+      const cells = [{ mark: 'no', text: spec.bad ?? "don't", color: spec.badColor || 'red' }, { mark: 'yes', text: spec.good ?? 'do', color: spec.goodColor || 'green' }];
+      it.children = cells.map((cell, k) => {
+        const el = h('div', 'cv-vs-cell sk-box');
+        Object.assign(el.style, { width: `${cw}px`, height: `${ch}px` });
+        el.style.setProperty('--c', colorOf(cell.color));
+        const head = el.appendChild(h('div', 'cv-vs-head'));
+        head.appendChild(icon(cell.mark, spec.badge || 52));
+        rich(head.appendChild(h('span', 'cv-label')), cell.text);
+        if (spec.labelSize) head.lastChild.style.fontSize = `${spec.labelSize}px`;
+        node.appendChild(el);
+        const child = { id: `${id}/${k}`, node: el, ev: [], gated: spec.gate !== false, kind: 'item', spec: cell, parent: it };
+        items.set(child.id, child);
+        return child;
+      });
+      node.style.setProperty('--c', c);
+      layer.appendChild(node);
+      continue;
+    } else if (type === 'timeline') {
+      // Two clocks, two rulers: lanes of time over one ticked axis. Each lane is a child (`id/0`, ...)
+      // whose coloured spans fill in left to right over `grow` seconds once it is shown.
+      node = h('div', 'cv-el cv-timeline');
+      const len = spec.length || 900;
+      node.style.setProperty('--len', `${len}px`);
+      if (spec.labelWidth) node.style.setProperty('--lw', `${spec.labelWidth}px`);
+      const it = addItem(id, spec, node, 'timeline');
+      it.children = (spec.lanes || []).map((lane, k) => {
+        const row = h('div', 'cv-tl-lane');
+        row.style.setProperty('--c', colorOf(lane.color || spec.color));
+        rich(row.appendChild(h('div', 'cv-tl-label cv-label')), lane.label ?? '');
+        const track = row.appendChild(h('div', 'cv-tl-track'));
+        track.appendChild(h('i', 'cv-tl-line sk-line'));
+        const spans = (lane.spans || []).map((sp) => {
+          const el = h('div', 'cv-tl-span');
+          const a = sp.from ?? 0;
+          const b = sp.to ?? 1;
+          Object.assign(el.style, { left: `${a * 100}%`, width: `${(b - a) * 100}%` });
+          el.style.setProperty('--c', colorOf(sp.color || lane.color || spec.color));
+          if (sp.label) rich(el.appendChild(h('span', 'cv-tl-span-label')), sp.label);
+          track.appendChild(el);
+          return { el, from: a, to: b };
+        });
+        node.appendChild(row);
+        const child = { id: `${id}/${k}`, node: row, ev: [], gated: spec.gate !== false, kind: 'item', spec: lane, parent: it, spans, grow: lane.grow ?? spec.grow ?? 2.4 };
+        items.set(child.id, child);
+        return child;
+      });
+      const axis = node.appendChild(h('div', 'cv-tl-axis'));
+      const n = spec.ticks ?? 10;
+      let ticks = '';
+      for (let k = 0; k <= n; k++) ticks += `M${((k * (len - 16)) / n).toFixed(1)} 4V${k % 5 === 0 ? 18 : 12}`;
+      const ax = axis.appendChild(h('span', 'cv-ico'));
+      ax.innerHTML = `<svg viewBox="0 0 ${len} 22" width="${len}" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0 4H${len - 2}"/><path d="${ticks}"/><path d="M${len - 14} -3L${len - 2} 4L${len - 14} 11"/></svg>`;
+      if (spec.axis !== false) rich(axis.appendChild(h('span', 'cv-tl-axis-label')), spec.axis ?? 'time');
+      node.style.setProperty('--c', colorOf(spec.color || 'grey'));
+      layer.appendChild(node);
+      continue;
+    } else if (type === 'magnifier') {
+      // A call-out: a lens of radius `r` beside the wide view, a dashed leader to its subject (`target`,
+      // plus `offset`, or a `point`), and the detail big inside it (`text`, a small `sub` line above).
+      const r = spec.r || 110;
+      node = h('div', 'cv-el cv-mag');
+      Object.assign(node.style, { width: `${2 * r}px`, height: `${2 * r}px` });
+      node.appendChild(h('div', 'cv-mag-lens sk-ring'));
+      node.appendChild(h('div', 'cv-mag-rim sk-ring thin'));
+      const body = node.appendChild(h('div', 'cv-mag-body'));
+      if (spec.sub) rich(body.appendChild(h('div', 'cv-mag-sub')), spec.sub);
+      const txt = rich(body.appendChild(h('div', `cv-mag-text cv-label font-${spec.font || 'mono'}`)), spec.text ?? '');
+      if (spec.size) txt.style.fontSize = `${spec.size}px`;
+      node.style.setProperty('--c', c);
+      layer.appendChild(node);
+      const it = addItem(id, spec, node, 'magnifier');
+      it.leader = s('path', { class: 'cv-mag-leader', stroke: c, 'stroke-dasharray': '10 9' });
+      it.dot = s('circle', { class: 'cv-mag-leader', stroke: c, r: 16 });
+      under.append(it.leader, it.dot);
+      continue;
+    } else if (type === 'panel') {
+      // A numbered step panel: a frame, a medallion with its number on the corner, a small picture
+      // made of chips (`items`; `strike: true` scribbles one out, "→" stays plain), a title under it.
+      node = h('div', 'cv-el cv-panel sk-box');
+      const [pw, ph] = spec.size || [360, 240];
+      Object.assign(node.style, { width: `${pw}px`, height: `${ph}px` });
+      const badge = node.appendChild(h('div', 'cv-panel-badge sk-ring'));
+      badge.appendChild(h('span', 'cv-panel-n', String(spec.n ?? '')));
+      const row = node.appendChild(h('div', 'cv-panel-items'));
+      for (const x of spec.items || []) {
+        const item = typeof x === 'string' ? { text: x } : x;
+        const plain = item.plain ?? /^[→←↓↑+=×]$/.test(item.text);
+        const chip = row.appendChild(h('div', plain ? 'cv-panel-plain font-hand' : `cv-chip sk-box font-${item.font || 'mono'}`));
+        rich(chip.appendChild(h('span')), item.text);
+        chip.style.setProperty('--c', colorOf(item.color || spec.color));
+        if (spec.itemSize) chip.style.fontSize = `${spec.itemSize}px`;
+        if (item.strike) {
+          const z = chip.appendChild(h('span', 'cv-ico own cv-zig'));
+          z.style.setProperty('--c', colorOf('red'));
+          z.innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" d="${zigzagPath(100, 40, { teeth: 6 })}"/></svg>`;
+        }
+      }
+      if (spec.title) rich(node.appendChild(h('div', 'cv-panel-title cv-label')), spec.title);
+      if (spec.title && spec.titleSize) node.lastChild.style.fontSize = `${spec.titleSize}px`;
+    } else if (type === 'bracket') {
+      // A bracket over lines of a terminal (built once every element exists, below).
+      brackets.push([id, spec]);
+      continue;
     } else {
       throw new Error(`scene "${scene.id || v.segment}": element "${id}" has unknown type "${type}"`);
     }
     node.style.setProperty('--c', c);
     layer.appendChild(node);
     addItem(id, spec, node, type);
+  }
+
+  // Brackets sit in their terminal's window, over the lines they span.
+  for (const [id, spec] of brackets) {
+    const T = items.get(spec.on);
+    if (!T || T.kind !== 'terminal') throw new Error(`scene "${scene.id || v.segment}": bracket "${id}" needs on: <a terminal element>, not ${spec.on}`);
+    const bk = T.term.addBracket(spec, colorOf);
+    const it = addItem(id, spec, bk.el, 'bracket');
+    it.bk = bk;
   }
 
   // Which page each element is on: its own `page`, else its arrow's, else its source's. None: it stays across pages.
@@ -514,6 +693,9 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     for (const [id, txt] of Object.entries(b.text || {})) ev(id, { t, k: 'text', v: txt });
     for (const [id, col] of Object.entries(b.color || {})) ev(id, { t, k: 'color', v: col });
     asList(b.strike).forEach((id) => ev(id, { t, k: 'strike' }));
+    asList(b.scribble).forEach((id) => ev(id, { t, k: 'scribble' }));
+    asList(b.drop).forEach((id, k) => ev(id, { t: t + k * (b.stagger || 0), k: 'drop' }));
+    for (const [id, val] of Object.entries(b.value || {})) ev(id, { t, k: 'value', v: val });
     if ('focus' in b) sceneEv.push({ t, k: 'focus', v: asList(b.focus) });
     if (b.page != null) pageEv.push({ t, id: b.page, trans: b.transition || 'erase' });
     if (b.card) cardEv.push({ t, kicker: b.card.kicker || '', title: b.card.title || '', hold: b.card.hold ?? CARD_HOLD });
@@ -524,8 +706,15 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     }
   }
   for (const it of items.values()) it.ev.sort((a, b) => a.t - b.t);
-  sceneEv.sort((a, b) => a.t - b.t);
+  for (const it of items.values()) it.valueEv = it.ev.filter((e) => e.k === 'value');
   pageEv.sort((a, b) => a.t - b.t);
+  // A page's own `surface` (board, terminal): the scene shows it as the page opens; beats may switch within the page.
+  let firstLayout = scene.layout || 'canvas';
+  if (pageList.some((pg) => pg.surface)) {
+    firstLayout = surfaceLayout(pageList[0].surface || 'board');
+    for (const e of pageEv) sceneEv.push({ t: e.t - 1e-4, k: 'layout', v: surfaceLayout(pageList.find((pg) => pg.id === e.id)?.surface || 'board') });
+  }
+  sceneEv.sort((a, b) => a.t - b.t);
   eraser.style.height = `${H + 180}px`;
   cardOver.style.left = `${W / 2}px`;
   cardOver.style.top = `${Math.round(H * 0.47)}px`;
@@ -588,6 +777,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     let travelAt = null;
     let run = null;
     let struckAt = null;
+    let scribbleAt = null;
+    let dropAt = null;
     const marks = new Set();
     for (const e of it.ev) {
       if (e.t > t) break;
@@ -603,6 +794,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       else if (e.k === 'run') run = e.v;
       else if (e.k === 'mark') marks.add(e.v);
       else if (e.k === 'strike') struckAt = e.t;
+      else if (e.k === 'scribble') scribbleAt = e.t;
+      else if (e.k === 'drop') dropAt = e.t;
     }
     let alpha = 0;
     let scale = 1;
@@ -635,7 +828,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     if (dimAt != null) dim = clamp((t - dimAt) / 0.35, 0, 1) * (undimAt != null ? 1 - clamp((t - undimAt) / 0.35, 0, 1) : 1);
     const mk = movedAt == null ? 1 : easeInOut((t - movedAt) / 0.6);
     const p = [lerp(from[0], pos[0], mk), lerp(from[1], pos[1], mk)];
-    return { shownAt, hiddenAt, alpha, scale, reveal, sink, dim, pos: p, text, textAt, color, ringAt, travelAt, run, marks, struckAt };
+    return { shownAt, hiddenAt, alpha, scale, reveal, sink, dim, pos: p, text, textAt, color, ringAt, travelAt, run, marks, struckAt, scribbleAt, dropAt };
   }
 
   function edgePoint(it, toward, st) {
@@ -677,7 +870,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   let measured = false;
   function measure() {
     for (const it of items.values()) {
-      if (it.kind === 'arrow' || it.kind === 'mesh' || it.kind === 'item' || it.kind === 'terminal') continue;
+      if (it.kind === 'arrow' || it.kind === 'mesh' || it.kind === 'item' || it.kind === 'terminal' || it.kind === 'bracket') continue;
       it.hw = (it.node.offsetWidth / 2) * (it.spec.scale || 1);
       it.hh = (it.node.offsetHeight / 2) * (it.spec.scale || 1);
     }
@@ -698,22 +891,23 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     const ids = pageList.length ? pageList.map((p) => p.id) : [null];
     const opens = ids.map((id, i) => (i === 0 ? -1e9 : pageEv.find((e) => e.id === id)?.t ?? 1e9));
     const rc = regionRect('canvas');
-    const A = PHONE.area;
+    const A = STU ? STU.inner : PHONE.area;
     ids.forEach((id, i) => {
       const from = opens[i];
       const to = Math.min(...opens.filter((o) => o > from), 1e9);
-      let layout = scene.layout || 'canvas';
+      let layout = firstLayout;
       let split = false;
       for (const e of sceneEv) {
         if (e.k !== 'layout') continue;
         if (e.t <= from) layout = e.v;
         else if (e.t < to && e.v === 'split') split = true;
       }
-      if (split || layout === 'split') { pageShift.set(id, 0); return; }
+      // (In the studio the terminal has its own place, so a page that brings it in is centred too.)
+      if (!STU && (split || layout === 'split')) { pageShift.set(id, 0); return; }
       let y0 = Infinity;
       let y1 = -Infinity;
       for (const it of items.values()) {
-        if (['arrow', 'mesh', 'packet', 'terminal', 'item'].includes(it.kind)) continue;
+        if (['arrow', 'mesh', 'packet', 'terminal', 'item', 'bracket'].includes(it.kind)) continue;
         if (it.page != null && it.page !== id) continue;
         y0 = Math.min(y0, it.pos[1] - it.hh);
         y1 = Math.max(y1, it.pos[1] + it.hh);
@@ -737,21 +931,55 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   function update(t) {
     if (!measured) measure();
     // Layout: canvas alone, or split with the terminal.
-    let layout = scene.layout || 'canvas';
+    let layout = firstLayout;
     let prevLayout = layout;
     let layoutAt = -1e9;
     for (const e of sceneEv) if (e.k === 'layout' && e.t <= t) { prevLayout = layout; layout = e.v; layoutAt = e.t; }
-    const lk = easeInOut((t - layoutAt) / 0.6);
-    const ra = regionRect(prevLayout);
-    const rb = regionRect(layout);
+    let lk = easeInOut((t - layoutAt) / 0.6);
+    let ra = regionRect(prevLayout);
+    let rb = regionRect(layout);
+    let splitness = layout === 'split' ? lk : prevLayout === 'split' ? 1 - lk : 0;
+    // The studio's surface switch: the board shrinks into its dock while the monitor pops up a beat
+    // later; on the way back the monitor closes first and the board grows back.
+    let dockK = 0;
+    let pop = 0;
+    if (STU) {
+      const age = t - layoutAt;
+      const to = layout === 'split';
+      const from = prevLayout === 'split';
+      dockK = to ? (from ? 1 : easeInOut(age / 0.75)) : from ? 1 - easeInOut((age - 0.15) / 0.7) : 0;
+      pop = to ? (from ? 1 : clamp((age - 0.3) / 0.5, 0, 1)) : from ? 1 - clamp(age / 0.35, 0, 1) : 0;
+      ra = regionRect('canvas');
+      rb = regionRect('split');
+      lk = dockK;
+      splitness = pop > 0 ? 1 : 0;
+    }
     const sc = lerp(ra.s, rb.s, lk);
     // A very small, slow drift keeps the board alive.
     const dx = DRIFT * Math.sin(t * 0.21) * sc;
     const dy = DRIFT * 0.7 * Math.cos(t * 0.17) * sc;
     const ds = 1 + (DRIFT ? 0.003 * Math.sin(t * 0.13) : 0);
-    const cam = { x: lerp(ra.x, rb.x, lk) + dx, y: lerp(ra.y, rb.y, lk) + dy + shiftAt(t), s: sc * ds };
+    const cam = { x: lerp(ra.x, rb.x, lk) + dx, y: lerp(ra.y, rb.y, lk) + dy + shiftAt(t) * (STU ? lerp(1, STU.k, dockK) : 1), s: sc * ds };
     cv.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})`;
-    const splitness = layout === 'split' ? lk : prevLayout === 'split' ? 1 - lk : 0;
+    let clip = null;
+    if (STU) {
+      // The slate (and the veil over it once docked) follow the board; the monitor pops in and out.
+      const k = lerp(1, STU.k, dockK);
+      const sx = lerp(STU.stage.x, STU.dock.x, dockK);
+      const sy = lerp(STU.stage.y, STU.dock.y, dockK);
+      for (const el of [studio.slate, studio.dim]) el.style.transform = `translate(${sx}px, ${sy}px) scale(${k})`;
+      studio.dim.style.opacity = String(0.38 * dockK);
+      studio.dim.style.visibility = dockK > 0.001 ? 'visible' : 'hidden';
+      clip = { x: sx, y: sy, w: STU.stage.w * k, h: STU.stage.h * k, r: 18 * k };
+      const opening = layout === 'split';
+      const ps = opening ? lerp(0.82, 1, backOut(pop)) : lerp(0.92, 1, pop);
+      studio.monitor.style.opacity = String(clamp(pop * (opening ? 2.2 : 1), 0, 1));
+      studio.monitor.style.transform = `scale(${ps.toFixed(4)})`;
+      studio.monitor.style.visibility = pop > 0.001 ? 'visible' : 'hidden';
+      const title = pageList.find((pg) => pg.id === pageAt(t).cur)?.title || '';
+      if (studio.label.textContent !== title) studio.label.textContent = title;
+      studio.label.style.opacity = String(clamp((dockK - 0.7) / 0.3, 0, 1));
+    }
 
     // Page breaks and title cards.
     const pg = pageAt(t);
@@ -785,10 +1013,11 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       if (it.kind === 'arrow' || it.kind === 'mesh') continue;
       if (it.kind === 'terminal') {
         const on = it !== active ? 0 : activeAt === -Infinity ? 1 : clamp((t - activeAt) / 0.3, 0, 1);
-        it.term.update(t, st, splitness * on);
+        it.term.update(t, st, STU ? on : splitness * on);
         continue;
       }
       if (it.kind === 'packet') continue;
+      if (it.kind === 'bracket') { it.bk.update(t, st); continue; }
       const n = it.node;
       const fx = pageFx(it, pg, st.pos[0]);
       st.vis = st.alpha * fx.a * board;
@@ -805,7 +1034,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
         it.view = {
           x: st.pos[0] + fx.dx, y: st.pos[1] + fx.dy + st.sink, s: slam * fx.s * (it.spec.scale || 1), a: st.vis * (1 - 0.75 * st.dim),
           shownAt: st.shownAt, textAt: st.textAt, colorNow: st.color || it.spec.color, ringAt: st.ringAt, ringColor: st.color || it.spec.color,
-          struckAt: st.struckAt, childShown: null,
+          struckAt: st.struckAt, scribbleAt: st.scribbleAt, childShown: null,
         };
       }
       if (WRITE_KINDS.has(it.kind)) n.style.clipPath = st.reveal >= 1 ? 'none' : `inset(-30% ${((1 - st.reveal) * 100).toFixed(1)}% -30% -4%)`;
@@ -838,7 +1067,26 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
         n.style.setProperty('--strike-angle', `${(-Math.atan2(hh * 0.8, w) * 180 / Math.PI).toFixed(2)}deg`);
         n.style.setProperty('--strike', easeInOut((t - st.struckAt) / 0.45).toFixed(3));
       }
-      if (it.kind === 'list') {
+      if (it.kind === 'bar' || it.kind === 'count') {
+        // A bar or a count rolls to the value of its latest `value:` beat (tricks.js valueAt).
+        const val = valueAt(it.spec.value ?? 0, it.valueEv, t, it.spec.roll ?? 1.6);
+        if (it.kind === 'count') {
+          const d = it.spec.decimals ?? 0;
+          const txt = formatCount(Math.round(val * 10 ** d) / 10 ** d, it.spec);
+          if (n.textContent !== txt) n.textContent = txt;
+          if (sk) it.view.instant = it.valueEv.length > 0 && t >= it.valueEv[0].t;
+        } else {
+          const max = it.spec.max ?? Math.max(Number(it.spec.value) || 0, ...it.valueEv.map((e) => Number(e.v) || 0), 1e-9);
+          const th = it.spec.thickness || 24;
+          const grow = st.shownAt == null ? 0 : easeOut((t - st.shownAt) / 0.6);
+          const len = barLength(val, { max, length: it.spec.length || 800, min: it.spec.min ?? th * 0.8 }) * grow;
+          n.querySelector('.cv-bar-fill').style.width = `${len.toFixed(1)}px`;
+          if (sk) it.view.barLen = len;
+        }
+      }
+      if (it.kind === 'magnifier') magnifier(it, st, t, board, pg);
+      if (st.scribbleAt != null && !sk) scribbleDom(it, t - st.scribbleAt);
+      if (it.children) {
         for (const ch of it.children) {
           let a = 1;
           let scl = 1;
@@ -860,6 +1108,16 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
           if (sk && ch.gated) (it.view.childShown ||= {})[ch.id] = { at: cs.shownAt, a: cs.alpha * (1 - 0.75 * cs.dim) };
           ch.node.style.opacity = String(a);
           ch.node.style.transform = `scale(${scl})`;
+          if (ch.spans) {
+            // A timeline lane: its spans fill in left to right, `grow` seconds from when the lane shows.
+            const shownAt = ch.gated ? cs.shownAt : st.shownAt;
+            const front = shownAt == null ? 0 : easeInOut((t - shownAt - 0.35) / ch.grow);
+            for (const sp of ch.spans) {
+              const f = clamp((front - sp.from) / Math.max(1e-6, sp.to - sp.from), 0, 1);
+              sp.el.style.clipPath = `inset(-60px ${((1 - f) * 100).toFixed(2)}% -10px -4px)`;
+            }
+            if (sk) (it.view.fronts ||= {})[ch.id] = front;
+          }
         }
       }
     }
@@ -954,7 +1212,9 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       const ends = arrowEnds(arrow, t);
       if (!ends) { n.style.opacity = '0'; continue; }
       const dur = it.spec.dur || PACKET;
-      const k = (t - st.travelAt) / dur;
+      const dropK = st.dropAt != null && t >= st.dropAt ? t - st.dropAt : null;
+      // A dropped packet stops where it was, then falls, tips over and greys out (a search that got nothing).
+      const k = dropK != null ? Math.min((st.dropAt - st.travelAt) / dur, 1) : (t - st.travelAt) / dur;
       const [a0, b0] = it.spec.reverse ? [ends[1], ends[0]] : ends;
       // The pill rides between the arrow's ends, its edge (not its middle) reaching the tip,
       // so one that stays never covers the box it arrived at.
@@ -965,14 +1225,16 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       const a = [a0[0] + ux * half, a0[1] + uy * half];
       const b = [b0[0] - ux * half, b0[1] - uy * half];
       const e = easeInOut(k);
+      const fall = dropK == null ? 0 : Math.min(it.spec.fall ?? 110, 0.5 * 1600 * dropK * dropK);
       n.style.left = `${lerp(a[0], b[0], e)}px`;
-      n.style.top = `${lerp(a[1], b[1], e) - (it.spec.lift ?? 0)}px`;
-      const fadeOut = it.spec.stay ? 1 : 1 - clamp((k - 1) / 0.3, 0, 1);
+      n.style.top = `${lerp(a[1], b[1], e) - (it.spec.lift ?? 0) + fall}px`;
+      const fadeOut = it.spec.stay || dropK != null ? (dropK != null ? 1 - 0.35 * clamp(dropK / 0.5, 0, 1) : 1) : 1 - clamp((k - 1) / 0.3, 0, 1);
       const hidden = st.hiddenAt != null && st.hiddenAt >= st.travelAt ? 1 - clamp((t - st.hiddenAt) / 0.28, 0, 1) : 1;
       const pfx = pageFx(it, pg, parseFloat(n.style.left) || 0).a * board;
       n.style.opacity = String(clamp(k * 8, 0, 1) * fadeOut * hidden * pfx * (1 - 0.75 * st.dim));
       n.style.visibility = 'visible';
-      n.style.transform = `translate(-50%, -50%) scale(${it.spec.scale || 1})`;
+      n.style.transform = `translate(-50%, -50%) scale(${it.spec.scale || 1})${dropK == null ? '' : ` rotate(${(16 * clamp(dropK / 0.45, 0, 1)).toFixed(2)}deg)`}`;
+      if (dropK != null) n.style.setProperty('--c', colorOf(dropK > 0.12 ? 'grey' : st.color || it.spec.color));
       if (st.text?.text != null && it.lastText !== st.text.text) { n.textContent = st.text.text; it.lastText = st.text.text; }
     }
 
@@ -1004,7 +1266,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     rings.forEach((r) => r.remove());
     rings.length = 0;
     for (const it of items.values()) {
-      if (it.kind === 'item' || it.kind === 'arrow' || it.kind === 'mesh' || it.kind === 'terminal') continue;
+      if (it.kind === 'item' || it.kind === 'arrow' || it.kind === 'mesh' || it.kind === 'terminal' || it.kind === 'bracket') continue;
       const st = states.get(it.id);
       if (st.ringAt != null && (st.vis ?? st.alpha) > 0.05 && !sk) ringFor(it, st, t);
     }
@@ -1016,13 +1278,13 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       for (const it of items.values()) {
         if (it.kind === 'arrow') arrows.push(it);
         else if (it.kind === 'mesh') meshes.push(it);
-        else if (it.kind !== 'item' && it.kind !== 'terminal' && it.kind !== 'packet' && it.kind !== 'stamp') els.push(it);
+        else if (it.kind !== 'item' && it.kind !== 'terminal' && it.kind !== 'packet' && it.kind !== 'stamp' && it.kind !== 'bracket') els.push(it);
       }
       const erasing = pg.prev != null && pg.trans === 'erase' && pg.k < 1;
       sk.draw(t, {
         cam, els, arrows, meshes, focus: sketchFocus,
         erase: erasing ? { front: lerp(-160, W + 160, easeInOut(pg.k)), k: pg.k } : null,
-        eraseAt: pg.prev != null && pg.trans === 'erase' ? pg.at : null, pageT: PAGE_T,
+        eraseAt: pg.prev != null && pg.trans === 'erase' ? pg.at : null, pageT: PAGE_T, clip,
       });
     }
   }
@@ -1064,6 +1326,44 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     return out;
   }
 
+  /** A call-out's leader, from the lens's rim to its subject (`target` + `offset`, or a `point`); drawn after the lens. */
+  function magnifier(it, st, t, board, pg) {
+    const tgt = it.spec.target ? items.get(it.spec.target) : null;
+    const off = forFormat(it.spec.offset, format) || [0, 0];
+    let P = forFormat(it.spec.point, format) || null;
+    if (tgt) { const ts = state(tgt, t); P = [ts.pos[0] + off[0], ts.pos[1] + off[1]]; }
+    const draw = st.shownAt == null ? 0 : easeInOut((t - st.shownAt - 0.45) / 0.5);
+    if (!P || draw <= 0) { it.leader.setAttribute('d', ''); it.dot.style.opacity = '0'; if (sk) it.view.leader = null; return; }
+    const C = st.pos;
+    const r = (it.node.offsetWidth / 2) * (it.spec.scale || 1);
+    const len = Math.hypot(P[0] - C[0], P[1] - C[1]) || 1;
+    const u = [(P[0] - C[0]) / len, (P[1] - C[1]) / len];
+    const p0 = [C[0] + u[0] * (r + 4), C[1] + u[1] * (r + 4)];
+    const p1 = [P[0] - u[0] * 18, P[1] - u[1] * 18];
+    const tip = [lerp(p0[0], p1[0], draw), lerp(p0[1], p1[1], draw)];
+    const a = st.alpha * pageFx(it, pg, C[0]).a * board * (1 - 0.75 * st.dim);
+    it.leader.setAttribute('d', `M${p0[0].toFixed(1)} ${p0[1].toFixed(1)} L${tip[0].toFixed(1)} ${tip[1].toFixed(1)}`);
+    it.leader.style.opacity = String(a);
+    it.dot.setAttribute('cx', P[0].toFixed(1));
+    it.dot.setAttribute('cy', P[1].toFixed(1));
+    it.dot.style.opacity = String(a * clamp((draw - 0.8) * 5, 0, 1));
+    if (sk) it.view.leader = { p0, p1, at: st.shownAt + 0.45, a };
+  }
+
+  /** A `scribble` beat outside the hand-drawn themes: a red zigzag drawn across the element. */
+  function scribbleDom(it, age) {
+    if (!it.zig) {
+      const w = it.node.offsetWidth;
+      const hh = it.node.offsetHeight;
+      it.zig = s('svg', { class: 'cv-scribble', viewBox: `0 0 ${w} ${hh}`, width: w, height: hh });
+      it.zigPath = s('path', { d: zigzagPath(w, hh), pathLength: 1, stroke: PALETTE.red });
+      it.zig.appendChild(it.zigPath);
+      it.node.appendChild(it.zig);
+    }
+    it.zigPath.style.strokeDasharray = '1';
+    it.zigPath.style.strokeDashoffset = String(1 - easeInOut(age / 0.7));
+  }
+
   function boxOf(it, states, t) {
     if (it.kind === 'item') {
       const pr = it.parent;
@@ -1100,8 +1400,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
 
 // --- the terminal of a split scene -----------------------------------------------------------
 
-function buildTerminal(id, spec, colorOf) {
-  const el = h('div', 'cv-term');
+function buildTerminal(id, spec, colorOf, { studio = false } = {}) {
+  const el = h('div', `cv-term${studio ? ' st-term' : ''}`);
   const bar = h('div', 'cv-term-bar');
   bar.append(h('i'), h('i'), h('i'), h('span', null, spec.title || 'learner@opalix: /workspace'));
   el.appendChild(bar);
@@ -1148,6 +1448,8 @@ function buildTerminal(id, spec, colorOf) {
   scroll.appendChild(endLine);
   let LINE = 36;
   let region = null;
+  let shiftPx = 0;
+  const textRight = new Map(); // row node -> where its text ends (px from the view's left)
 
   return {
     el,
@@ -1161,11 +1463,59 @@ function buildTerminal(id, spec, colorOf) {
       const room = r.h - bar.offsetHeight - pad - cmdLine.offsetHeight - 16;
       const need = Math.ceil(scroll.scrollHeight / LINE - 0.02) * LINE;
       view.style.height = `${Math.min(Math.floor(room / LINE) * LINE, need)}px`;
+      if (studio) {
+        // In the studio the window fills the monitor's screen, and its output view the rest of it.
+        el.style.height = `${r.h}px`;
+        view.style.height = `${Math.floor(room / LINE) * LINE}px`;
+      }
+      for (const r of rows) {
+        const rg = document.createRange();
+        rg.selectNodeContents(r.node);
+        textRight.set(r.node, r.node.offsetLeft + rg.getBoundingClientRect().width);
+      }
+    },
+    /** A bracket over some of the output lines (`match`: a highlight id, or `lines: "8-33"`), with a label ("{n} failed searches"). */
+    addBracket(bs, colorOfB) {
+      const box = h('div', 'cv-bracket');
+      box.style.setProperty('--c', colorOfB(bs.color || 'red'));
+      const svg = s('svg', { class: 'cv-bracket-svg' });
+      const path = s('path', { pathLength: 1 });
+      svg.appendChild(path);
+      const label = h('div', 'cv-bracket-label');
+      box.append(svg, label);
+      el.appendChild(box);
+      const wanted = bs.lines != null ? new Set(lineSet(bs.lines, all.length)) : null;
+      const hits = rows.filter((r) => (wanted ? wanted.has(r.at) : marks.some((m) => m.row === r.node && m.id === bs.match)));
+      return {
+        el: box,
+        update(t, st) {
+          const printed = hits.filter((r) => r.node.style.display !== 'none');
+          const a = st.alpha * (st.hiddenAt != null ? 1 : 1);
+          if (!printed.length || a <= 0.001 || st.shownAt == null) { box.style.visibility = 'hidden'; return; }
+          const vt = view.offsetTop;
+          const vb = vt + view.clientHeight;
+          const first = printed[0].node;
+          const last = printed[printed.length - 1].node;
+          const top = clamp(vt + first.offsetTop - shiftPx, vt, vb);
+          const bot = clamp(vt + last.offsetTop + last.offsetHeight - shiftPx, vt, vb);
+          if (bot - top < 8) { box.style.visibility = 'hidden'; return; }
+          const x = view.offsetLeft + Math.max(...hits.map((r) => textRight.get(r.node) || 0)) + 26;
+          const mid = (top + bot) / 2;
+          path.setAttribute('d', `M${x - 16} ${top + 3} Q${x} ${top + 3} ${x} ${top + 18} L${x} ${mid - 10} L${x + 12} ${mid} L${x} ${mid + 10} L${x} ${bot - 18} Q${x} ${bot - 3} ${x - 16} ${bot - 3}`);
+          const k = easeInOut((t - st.shownAt) / 0.5);
+          path.style.strokeDasharray = '1';
+          path.style.strokeDashoffset = String(1 - k);
+          label.textContent = bracketLabel(bs.label ?? '{n} lines', printed.length);
+          Object.assign(label.style, { left: `${x + 24}px`, top: `${mid}px`, maxWidth: `${Math.max(120, el.clientWidth - x - 40)}px`, opacity: String(clamp((t - st.shownAt - 0.3) / 0.3, 0, 1)) });
+          box.style.visibility = 'visible';
+          box.style.opacity = String(a);
+        },
+      };
     },
     update(t, st, splitness) {
       el.style.opacity = String(splitness);
       el.style.visibility = splitness > 0.001 ? 'visible' : 'hidden';
-      el.style.transform = `translateY(${(1 - easeOut(splitness)) * 40}px)`;
+      el.style.transform = studio ? 'none' : `translateY(${(1 - easeOut(splitness)) * 40}px)`;
       const times = st.run;
       if (!times) {
         cmd.textContent = '';
@@ -1201,7 +1551,8 @@ function buildTerminal(id, spec, colorOf) {
         if (newest) target = newest.node.offsetTop + newest.node.offsetHeight;
       }
       const over = Math.max(0, target - view.clientHeight);
-      scroll.style.transform = `translateY(${-Math.ceil(over / LINE - 0.02) * LINE}px)`;
+      shiftPx = Math.ceil(over / LINE - 0.02) * LINE;
+      scroll.style.transform = `translateY(${-shiftPx}px)`;
       void region;
     },
   };

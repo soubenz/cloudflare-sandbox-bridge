@@ -593,6 +593,13 @@ async function init(timeline, library, format = 'vertical') {
   // One theme: its class on <html>, as always. Several: each layer carries its own (see buildMixedCanvas).
   root.classList.add(MIXED ? 'mixed' : `theme-${base}`);
   if (timeline.brandChrome) root.classList.add('brand-chrome');
+  if (THEMES[base]?.studio) {
+    // The studio's top bar (themes/studio.js, brand.css): the logo on its left, the show label on its right.
+    root.classList.add('studio');
+    const studioBar = h('div', 'st-bar');
+    if (timeline.studio?.label) studioBar.appendChild(h('div', 'st-bar-label', timeline.studio.label));
+    document.querySelector('.progress').before(studioBar);
+  }
   stage = document.getElementById('stage');
   const sceneBox = document.getElementById('scene');
   capBox = document.getElementById('captions');

@@ -24,7 +24,9 @@ The default look is the site's navy: `#0a0f2c` with a soft top light, a gentle n
 gradient and the site's faint dot grid. Outlines and text are a slightly bluish white.
 `theme: black` gives the near-black of the KodeKloud reference, and six more looks
 (`whiteboard`, `chalkboard`, `mechanism`, `sketchnote`, `crt`, `steps`) are described under
-[Themes](#themes). All of them share one palette, one type system and one chrome (the
+[Themes](#themes). `theme: studio` is the channel's own frame: a fixed Opalix studio whose stage
+shows a chalkboard or a terminal on a monitor ([Studio](#studio)); its boards can use the
+[Drawing tricks](#drawing-tricks). All of them share one palette, one type system and one chrome (the
 [Brand layer](#brand-layer)), and a video may switch look between boards
 ([Per-board theme](#per-board-theme)).
 
@@ -88,7 +90,7 @@ voice down to fill time: add a step to the example instead.
 
 ```yaml
 voice: workers-ai:arcas         # or dir:<folder>, see "Pre-made narration"
-theme: navy                     # navy (default) | black | whiteboard | chalkboard | mechanism | sketchnote | crt | steps
+theme: navy                     # navy (default) | black | whiteboard | chalkboard | mechanism | sketchnote | crt | steps | studio
 captions: small                 # off | small | karaoke
 pace: { gap: 0.7, tail: 2.0 }   # see "Pace"
 colors:                         # one colour per actor, used everywhere
@@ -223,6 +225,7 @@ element to skip it).
 | `arrow` | `from`, `to`, `head: false` (a plain line), `label`, `labelSide` (below), `labelSize`, `labelWidth` (wraps the label), `dashed`, `offset`: drawn from box edge to box edge, following moves |
 | `mesh` | `from`, `to`, `via`, `stagger`, `dashed`, `width`, `opacity`, `label`, `labelPos`, `labelColor`: many lines at once, from every dot or list chip of `from` to every one of `to` (or each to and from a hub `via`), drawn `stagger` seconds apart; its `label` is a count that `text:` can change. Like arrows, meshes don't count towards `pageMax` |
 | `packet` | `on` (an arrow), `label` (`\n` stacks it in rows), `reverse`, `dur`, `stay`, `lift`, `scale`: a pill that rides an arrow when it gets `travel` |
+| `figure`, `figures`, `bar`, `count`, `versus`, `timeline`, `magnifier`, `panel`, `bracket` | the drawing tricks: see [Drawing tricks](#drawing-tricks) |
 | `terminal` | `command`, `output` (verbatim), `show: "0-2,5-10"` (which output lines; gaps show as "…"), `clip`, `highlight: [{ id, match, lines, color, command }]` (`command: true` also lights it in the typed command), `size` (font px), `title`, `prompt`, `mask`, `typingSeconds`, `lineGap` (seconds per printed line, default 0.07; a watcher that prints every 0.1 s uses 0.1, so its lines arrive at their real pace), `follow: true` (scroll to the newest printed line, like `tail -f`) |
 
 Built-in icons: agent, server, gateway, key, clock, cloud, warn, check, cross, user, log, model,
@@ -254,6 +257,10 @@ A beat is `{ at, ... }` with one or more of:
 | `strike: [ids]` | a red line draws through each, corner to corner |
 | `color: { id: actor }` | recolour (a server that failed turns red) |
 | `layout: split` / `layout: canvas` | bring the terminal in (landscape: right; vertical: under the canvas) or send it away; the canvas glides to make room |
+| `surface: terminal` / `surface: board` | the same, said as a studio surface ([Studio](#studio)); any theme reads it as `split` / `canvas` |
+| `value: { id: n }` | a `bar` or `count` rolls to `n` (over its `roll` seconds) |
+| `scribble: [ids]` | a red zigzag scratches each out, left to right |
+| `drop: [packets]` | a packet stops where it is, falls, tips over and turns grey (a search that got nothing) |
 | `page: id`, `transition` | turn to another page (see "Pages") |
 | `pause: <seconds>` | open a silence in the narration before this beat's word |
 | `card: { kicker, title, hold }` | a brief title card between topics |
@@ -327,6 +334,7 @@ before choosing: `node scripts/shorts/render.mjs <short.yaml> --video <id> --the
 | `sketchnote` | visual notes on warm dot-grid paper: wobbly fineliner outlines in each actor's colour, translucent marker of the same hue under them with a grey shadow down-right, an orange highlighter swash under titles; words stay typeset in Kalam | outlines and arrows are drawn stroke by stroke (no visible pen), then the marker is laid; words write on left to right | a clean paper band slides across |
 | `crt` | a black phosphor screen: everything glows in its own colour, fine scanlines, a vignetted glass in a dark bezel; the terminal is set 12% larger and brighter so its output reads on a phone | as navy, without the pop | a bright scan front (a clear-screen) |
 | `steps` | printed step cards on cream paper: each part a flat tint printed a few pixels off its line, a paper drop shadow, circles as numbered medallions (a disc in the actor's colour, an ink numeral); the technique of Lemo-Opuscar's mid-century style, no characters | pop with a back-ease | a colour block wipes across |
+| `studio` | the Opalix studio ([Studio](#studio)): a fixed frame with a top bar, one navy wall, and a stage that shows a chalkboard on the brand slate or a terminal on a monitor | drawn in chalk, as `chalkboard` | a damp cloth, as `chalkboard`, on the slate only |
 
 `sketchnote` is meant as a base look; `crt` suits terminal and log boards, `steps` recipe and summary
 boards. All three are `mixable`: they use the brand's three fonts exactly, so they can share a video
@@ -431,6 +439,66 @@ The adapted files are listed in `scripts/shorts/page/themes/LEMO-NOTICE.md`. Lem
 `themes/vendor-lemo/` and the passages adapted from them are listed in
 `themes/REBUILD-BEFORE-COMMERCIAL-USE.md` and must be rewritten before commercial use. The
 single-line fonts are SIL OFL 1.1 (`themes/fonts/OFL.txt`).
+
+## Studio
+
+`theme: studio` is the channel's fixed frame (`scripts/shorts/page/themes/studio.js`), the same for
+every video:
+
+- **A top bar** across the frame, like a show's header: the Opalix logo on its left, an optional show
+  label on its right (`studio: { label: "System design" }`, file-wide or per video), and the orange
+  progress bar as its bottom edge (128 px tall in vertical, 74 px in landscape).
+- **One backdrop** behind everything: a deep navy studio wall with the site's faint dot grid. It never
+  changes during a video. Captions are the brand chrome's ([Brand layer](#brand-layer)).
+- **A stage** between the top bar and the captions (vertical 1032 × 1218 px from y 146; landscape
+  1856 × 860 px from y 90), where a **surface** sits. A scene's own `regions` don't apply in the studio.
+
+**Surfaces.** What the stage shows, switched per board, never a theme switch:
+
+| surface | what it is |
+|---|---|
+| `board` (default) | a chalkboard on the brand slate fills the stage; everything is drawn on it in chalk (the chalkboard theme's technique and shades, all on the brand hues), and pages are wiped with a damp cloth |
+| `terminal` | a terminal window (title bar with three dots, real output in mono, a cursor) on a monitor: a dark bezel with a chin and the orange mark, and a stand in landscape |
+| `browser`, `editor` | reserved names for later surfaces; a script that uses them fails for now |
+
+A switch is an animation, not a cut. Board → terminal: the board shrinks into the stage's top-left
+corner as a small **live thumbnail** (it keeps updating, under a dim veil with an orange edge) over
+0.75 s, and the monitor pops up a beat later with a little overshoot; the board's page title appears
+beside the thumbnail (vertical) or under it (landscape). Terminal → board: the monitor closes
+(0.35 s) and the board grows back to full size. In vertical the monitor takes the stage under the
+thumbnail (14-15 lines of 30 px output); in landscape it takes the right 70 % of the stage.
+
+Switch with a beat (`surface: terminal`, `surface: board`), usually on the same beat as `run:`, or
+give a page its own (`pages: [{ id: s6, surface: terminal }]`): once any page names a surface, every
+page opens on its own (default `board`), and beats may still switch within it. Timing rules are the
+terminal's: `minOutputHold` warns when the board comes back too soon after the last highlight.
+
+Compare a script in the studio with `--theme studio --at ...`. The variant of the reindex video in the
+studio, with the tricks below, is built from the committed `short.yaml` (narration unchanged) by a
+scratch script; the committed video stays in `whiteboard` until the owner chooses.
+
+## Drawing tricks
+
+Picture devices for one point each, picked from `docs/research/visual-devices.md` (which names where
+each was seen). They work in every theme; in the hand-drawn themes (studio, chalkboard, whiteboard)
+they are drawn stroke by stroke like any outline, in the element's colour.
+
+| element | fields | what it draws |
+|---|---|---|
+| `figure` | `pose` (stand, search, point, shrug), `flip`, `size` (px tall, 150), `label`, `weight` | a stick figure; `search` holds a phone up. Put a `bubble` beside it for what it says (`color:` and `text:` beats turn it red "0 results") |
+| `figures` | `n`, `gap` (in figure units, 58), `hands` (default true), `size`, `label` | a row of figures holding hands: each pair's inner arms meet halfway |
+| `bar` | `value`, `max`, `length` (px at `max`), `thickness`, `min` (the dot a tiny value gets), `label`, `labelAt: below`, `track` (false: no dashed track), `roll` | a bar drawn to scale from its left end: 12 of 10,000,000 is a dot; a `value:` beat grows it |
+| `count` | `value`, `prefix`, `suffix`, `decimals`, `format: plain` (no commas), `size`, `roll` (1.6 s) | a number in the hand that rolls to the value of each `value:` beat; give a bar and a count the same beat and they move together |
+| `versus` | `bad`, `good` (the cells' labels), `size: [w, h]` (each cell), `gap`, `stack` (one above the other), `labelSize`, `badge`, `badColor`, `goodColor`, `gate` | a do / don't box: a ✗ cell and a ✓ cell of the same size. `id/0` is the ✗ cell, `id/1` the ✓ one; each shows on its own beat (`show: [vs, vs/0]`), and other elements placed inside them are the pictures |
+| `timeline` | `lanes: [{ label, color, spans: [{ from, to, color, label }] }]` (from/to 0-1), `length`, `labelWidth`, `ticks`, `axis` (its label, `false` for none), `grow` (s) | two clocks, two rulers: lanes over one ticked axis; each lane (`id/0`, `id/1`, ...) shows on its beat and its spans fill in left to right over `grow` seconds, so a gap shows as a missing stretch |
+| `magnifier` | `target` + `offset: [dx, dy]` (or `point: [x, y]`), `r`, `text`, `font` (mono), `size`, `sub` | a call-out lens: the detail big inside it, a dashed leader to a small ring on its subject, drawn after the lens |
+| `panel` | `n`, `title`, `size`, `items: [text or { text, color, font, strike }]` ("→" stays plain), `itemSize`, `titleSize` | a numbered step panel: frame, number medallion, a small picture of chips (`strike: true` scribbles one out), a title |
+| `bracket` | `on` (a terminal), `match` (a highlight id) or `lines: "8-33"`, `label` (`{n}` = the lines it spans so far), `color` | a bracket in the terminal window over the printed lines it names, with a label; it grows as matching lines print, so `{n} failed searches` counts the real output |
+
+Helpers: `scribble:` (a zigzag strike, for "we drop this one"), `drop:` on a packet (it falls and greys
+out), and `strike:` as before. The figures, zigzag and number formatting are in
+`scripts/shorts/page/tricks.js`; `scripts/shorts/studio.test.mjs` tests them and the studio frame,
+including a headless render of every element.
 
 ## Narration
 

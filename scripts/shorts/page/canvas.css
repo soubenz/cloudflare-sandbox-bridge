@@ -235,3 +235,72 @@ html, body { background: var(--page); }
   border: 4px solid #ff6b6b; border-radius: 10px; color: #ff6b6b; font-family: var(--hand); font-weight: 700;
   font-size: 34px; letter-spacing: 0.08em; text-transform: uppercase; background: color-mix(in srgb, var(--page) 70%, transparent);
 }
+
+/* ------------------------------------------------------------ drawing tricks -- */
+/* (docs/shorts.md, "Drawing tricks"). `.sk-box`, `.sk-ring` and `.sk-line` mark what the hand-drawn
+   themes redraw in chalk or marker (themes/sketch.js); elsewhere the CSS below draws it. */
+
+/* A stick figure (`figure`) or a row of them holding hands (`figures`), a label under it. */
+.cv-figure { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--c, var(--ink)); }
+.cv-figure > .cv-label { font-family: var(--hand); font-weight: 700; font-size: 28px; line-height: 1.1; color: var(--c, var(--ink)); }
+
+/* A bar drawn to scale (`bar`): a dashed track with end ticks, the bar growing from the left end. */
+.cv-bar { height: var(--th, 24px); }
+.cv-bar-track { position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed var(--muted); opacity: 0.7; }
+.cv-bar-track::before, .cv-bar-track::after { content: ''; position: absolute; top: calc(-0.9 * var(--th, 24px)); height: calc(1.8 * var(--th, 24px)); border-left: 3px solid var(--muted); }
+.cv-bar-track::before { left: 0; }
+.cv-bar-track::after { right: 0; }
+.cv-bar-fill { position: absolute; left: 0; top: 0; height: 100%; width: 0; border-radius: calc(var(--th, 24px) / 2); background: var(--c, var(--ink)); }
+.cv-bar-label { position: absolute; left: 0; bottom: calc(100% + 14px); font-family: var(--hand); font-weight: 700; font-size: 30px; line-height: 1.1; color: var(--c, var(--ink)); white-space: nowrap; }
+.cv-bar-label.below { bottom: auto; top: calc(100% + 14px); }
+
+/* A rolling count (`count`). */
+.cv-count { font-size: 60px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* A do / don't box (`versus`): two cells of one size, a ✗ badge and a ✓ badge. */
+.cv-versus { display: flex; gap: 28px; align-items: stretch; }
+.cv-versus.stack { flex-direction: column; }
+.cv-vs-cell { position: relative; border: 3px solid var(--c); border-radius: 22px; color: var(--c); transform-origin: center; }
+.cv-vs-head { position: absolute; left: 16px; top: 12px; display: flex; align-items: center; gap: 12px; }
+.cv-vs-head .cv-label { font-family: var(--hand); font-weight: 700; font-size: 32px; line-height: 1.1; white-space: nowrap; color: var(--c); }
+
+/* Two clocks, two rulers (`timeline`): lanes over a ticked axis, spans filling in. */
+.cv-timeline { --lw: 250px; display: grid; gap: 30px; color: var(--c, var(--muted)); }
+.cv-tl-lane { display: grid; grid-template-columns: var(--lw) var(--len); align-items: center; color: var(--c); transform-origin: left center; }
+.cv-tl-label { font-family: var(--hand); font-weight: 700; font-size: 30px; text-align: right; padding-right: 22px; color: var(--c); white-space: nowrap; }
+.cv-tl-track { position: relative; height: 24px; }
+.cv-tl-line { position: absolute; left: 0; right: 0; top: 11px; height: 2px; display: block; background: var(--muted); opacity: 0.6; color: var(--muted); }
+.cv-tl-span { position: absolute; top: 0; height: 100%; border-radius: 12px; background: var(--c); color: var(--c); }
+.cv-tl-span-label { position: absolute; left: 4px; bottom: calc(100% + 8px); font-family: var(--hand); font-weight: 700; font-size: 26px; white-space: nowrap; color: var(--c); }
+.cv-tl-axis { margin-left: var(--lw); display: flex; flex-direction: column; color: var(--muted); }
+.cv-tl-axis-label { align-self: flex-end; font-family: var(--hand); font-weight: 700; font-size: 24px; color: var(--muted); }
+
+/* A magnifier call-out (`magnifier`): a lens, the detail big inside, a dashed leader to its subject. */
+.cv-mag { border-radius: 50%; }
+.cv-mag-lens { position: absolute; inset: 0; border-radius: 50%; border: 5px solid var(--c, var(--ink)); background: var(--fill); color: var(--c, var(--ink)); }
+.cv-mag-rim { position: absolute; inset: 13px; border-radius: 50%; border: 2px solid var(--c, var(--ink)); opacity: 0.45; color: var(--c, var(--ink)); }
+.cv-mag-body { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.cv-mag-text { font-size: 38px; color: var(--c, var(--ink)); }
+.cv-mag-sub { font-family: var(--hand); font-weight: 700; font-size: 26px; color: var(--muted); }
+.cv-mag-leader { fill: none; stroke-width: 3; }
+
+/* A numbered step panel (`panel`): frame, number medallion, a small picture of chips, a title. */
+.cv-panel { border: 3px solid var(--c, var(--ink)); border-radius: 20px; color: var(--c, var(--ink)); }
+.cv-panel-badge { position: absolute; left: 14px; top: 14px; width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--c, var(--ink)); display: grid; place-items: center; color: var(--c, var(--ink)); }
+.cv-panel-n { font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1; }
+.cv-panel-items { position: absolute; left: 0; right: 0; top: 47%; transform: translateY(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 12px; padding: 0 20px; }
+.cv-panel-items .cv-chip { position: relative; font-size: 24px; padding: 5px 12px; }
+.cv-panel-plain { font-size: 36px; line-height: 1; color: var(--c, var(--ink)); }
+.cv-zig { position: absolute; inset: -4px -10px; }
+.cv-zig svg { width: 100%; height: 100%; display: block; }
+.cv-panel-title { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 30px; line-height: 1.1; white-space: normal; padding: 0 16px; color: var(--c, var(--ink)); }
+
+/* A `scribble` beat: a red zigzag across the element. */
+.cv-scribble { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.cv-scribble path { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* A bracket over terminal lines (`bracket`), with its label. */
+.cv-bracket { position: absolute; inset: 0; pointer-events: none; color: var(--c); }
+.cv-bracket-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cv-bracket-svg path { fill: none; stroke: var(--c); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.cv-bracket-label { position: absolute; transform: translateY(-50%); font-family: var(--hand); font-weight: 700; font-size: 32px; line-height: 1.12; color: var(--c); white-space: normal; padding: 4px 12px 6px; border-radius: 12px; background: rgb(0 0 0 / 0.45); }
