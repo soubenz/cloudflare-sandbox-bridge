@@ -45,5 +45,26 @@ Every video goes through the same steps. The owner approves where marked; nothin
 - **Full quality only on request.** Render at full quality (both formats, finish step) only when the
   owner explicitly says to build the final.
 
+## Which model does which step (owner rule)
+
+Use the strongest model where judgment and writing quality decide the result, and Sonnet where the
+work is mechanical, well specified or repeated.
+
+| Step / task | Model | Why |
+|---|---|---|
+| 1. Find ideas: weekly scan of news, releases, interview lists into ideas.md | Sonnet | search and summarise; the owner picks |
+| 2. Pick one | the owner | |
+| 3. Research: vocabulary, sources, what the lab really prints | Opus | judging sources and accuracy |
+| 3. Running the lab to capture real output | Sonnet | follow the lab's steps, copy output verbatim |
+| 4. Narrative: hooks, transcript, line-by-line rewrites | Opus | voice, accuracy, the writing rules |
+| 5. Adjust the video: board layouts, new drawing tricks, renderer features, design critique | Opus | visual judgment and code design |
+| 5. Applying an approved script to the yaml, moving cues, re-timing | Sonnet | mechanical, specified |
+| 6. Tune: small fixes the owner names (a colour, a hold, a word swap already approved) | Sonnet | well specified |
+| 6. Tune: "it doesn't look/sound right" (open-ended) | Opus | needs judgment |
+| Voice: TTS takes, Whisper checks, retakes | Sonnet | repeatable checks |
+| Draft clips, still sheets, TikTok overlay, contact sheets | Sonnet | run commands, check output |
+| 7. Build: full render, finish step, loudness and frame checks | Sonnet | long mechanical runs |
+| Business research, strategy, reviews of the whole idea | Opus | judgment |
+
 Lessons from each tune round go into the shared rules (this file, video-prompt.md, docs/shorts.md),
 so the next video starts better.
