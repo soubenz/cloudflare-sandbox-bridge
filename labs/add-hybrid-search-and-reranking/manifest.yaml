@@ -69,7 +69,7 @@
 # is a plain JSON API, not a page, so nothing here is a `ui: true` tab.
 slug: add-hybrid-search-and-reranking
 version: 1.0.0
-title: "Add hybrid search and reranking"
+title: "Add hybrid search"
 type: build
 family: gateway
 path: ai-platform

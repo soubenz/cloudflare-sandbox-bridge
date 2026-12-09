@@ -1,4 +1,4 @@
-# Add hybrid search and reranking
+# Add hybrid search
 
 The Aurora T3 Pro support team has a small search endpoint in front of
 their article corpus. It runs two real searches side by side -- a Postgres

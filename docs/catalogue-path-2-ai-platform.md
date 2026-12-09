@@ -326,7 +326,7 @@ Each module is a set of build labs, one tune lab where it fits, and it ends with
 | See why a document matched | Explore | pgvector, Phoenix | Run queries, read scores, look at what was retrieved and why |
 | Offer teams a retrieval service they do not have to build | Build | pgvector, FastAPI | An API with tenants, filters and a recall test |
 | Build the ingestion pipeline behind it | Build | pgvector or Qdrant | Chunking, embedding, updates, deletes and duplicates, all repeatable |
-| Add hybrid search and reranking | Build | pgvector or Qdrant | Combining keyword and vector without making both worse |
+| Add hybrid search | Build | pgvector | Combining keyword and vector without making both worse |
 | Keep the index fresh without downtime | Build | Qdrant | Incremental updates and reindex while queries keep running |
 | Keep one tenant's documents away from another <sub>P2</sub> | Build | Qdrant or pgvector | Filtering during search, plus permissions checked at query time |
 | Measure retrieval quality continuously <sub>P2</sub> | Build | Phoenix, golden set | A recall harness that runs on every change, not once |

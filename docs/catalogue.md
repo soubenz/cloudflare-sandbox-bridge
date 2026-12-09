@@ -56,7 +56,7 @@ This is the canonical list of labs: one table per learning path, with the code, 
 | M3-1 | `see-why-a-document-matched` | See why a document matched | gateway | explore | 3 | 1 | pro | 15 | built |
 | M3-2 | `offer-a-retrieval-service-teams-dont-build` | Offer teams a retrieval service they do not have to build | gateway | build | 3 | 2 | pro | 15 | built |
 | M3-3 | `build-the-ingestion-pipeline` | Build the ingestion pipeline behind it | gateway | build | 3 | 3 | pro | 55 | built |
-| M3-4 | `add-hybrid-search-and-reranking` | Add hybrid search and reranking | gateway | build | 3 | 4 | pro | 25 | built |
+| M3-4 | `add-hybrid-search-and-reranking` | Add hybrid search | gateway | build | 3 | 4 | pro | 25 | built |
 | M3-5 | `keep-the-index-fresh-without-downtime` | Keep the index fresh without downtime | gateway | build | 3 | 5 | pro | 35 | built |
 | M4-1 | `follow-one-request-through-the-stack` | Follow one request through the stack | gateway | explore | 4 | 1 | pro | 10 | built |
 | M4-2 | `see-one-request-across-every-service` | See one request across every service | gateway | build | 4 | 2 | pro | 30 | built |

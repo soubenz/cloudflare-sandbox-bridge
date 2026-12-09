@@ -50,7 +50,7 @@
           "title": "Retrieval as a service",
           "accent": "green",
           "icon": "search",
-          "intro": "Search that teams call instead of build. You trace why a document matched, offer retrieval as a service, build the ingestion pipeline behind it, blend keyword and vector search with reranking, and refresh the index while it keeps answering.",
+          "intro": "Search that teams call instead of build. You trace why a document matched, offer retrieval as a service, build the ingestion pipeline behind it, blend keyword and vector search into one ranking, and refresh the index while it keeps answering.",
           "outcomes": ["Explain and debug a match", "Ingest, update and delete without duplicates", "Combine keyword and vector search"]
         },
         {
