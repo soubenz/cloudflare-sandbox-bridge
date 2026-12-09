@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { THEMES, THEME_NAMES } from './page/themes/index.js';
+import { mixWarnings, THEMES, THEME_NAMES, themeSpans } from './page/themes/index.js';
 import { PALETTE } from './page/canvas.js';
+import { BRAND_COLORS, DARK_PALETTE, FONTS, HUE_TOLERANCE, HUES, LOGO, MIN_CHROMA, oklch, PHONE } from './page/themes/brand.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../..');
@@ -22,7 +23,7 @@ function contrast(a, b) {
 }
 
 test('navy stays the default and every documented theme exists', () => {
-  assert.deepEqual(THEME_NAMES, ['navy', 'black', 'whiteboard', 'chalkboard', 'mechanism']);
+  assert.deepEqual(THEME_NAMES, ['navy', 'black', 'whiteboard', 'chalkboard', 'mechanism', 'sketchnote', 'crt', 'steps']);
   assert.deepEqual(THEMES.navy, {});
   assert.deepEqual(THEMES.black, {});
 });
@@ -37,7 +38,7 @@ test('a theme palette names every palette colour', () => {
 });
 
 test('every actor colour stays legible on its board (4.5:1 or more)', () => {
-  const boards = { whiteboard: '#f2f1ed', chalkboard: '#1f3128', mechanism: '#faf8f3' };
+  const boards = { whiteboard: '#f2f1ed', chalkboard: '#1f3128', mechanism: '#faf8f3', sketchnote: '#fbfaf6', crt: '#06100b', steps: '#f3e9d4' };
   for (const [name, board] of Object.entries(boards)) {
     for (const [k, c] of Object.entries(THEMES[name].palette)) {
       assert.ok(contrast(c, board) >= 4.5, `${name}.${k} ${c} is ${contrast(c, board).toFixed(2)}:1 on ${board}`);
@@ -48,7 +49,7 @@ test('every actor colour stays legible on its board (4.5:1 or more)', () => {
 test('hand-drawn themes ship their single-line font, with its licence', () => {
   for (const name of THEME_NAMES) {
     const th = THEMES[name];
-    if (!th.sketch) continue;
+    if (!th.font) continue;
     const file = join(ROOT, th.fontUrl);
     assert.ok(existsSync(file), `${name}: ${th.fontUrl}`);
     const font = JSON.parse(readFileSync(file, 'utf8'));
@@ -70,10 +71,85 @@ test('adapted Lemo-Opuscar code keeps its MIT notice; copied docs are listed for
     assert.match(notice, new RegExp(`\`${f.replace('.', '\\.')}\``), `${f} is listed in LEMO-NOTICE.md`);
   }
   const rebuild = readFileSync(join(HERE, 'page/themes/REBUILD-BEFORE-COMMERCIAL-USE.md'), 'utf8');
-  for (const f of ['whiteboard.STYLE.md', 'chalkboard.STYLE.md', 'precise-mechanism.STYLE.md']) {
+  for (const f of ['whiteboard.STYLE.md', 'chalkboard.STYLE.md', 'precise-mechanism.STYLE.md', 'sketchnote.STYLE.md', 'ascii-crt.STYLE.md', 'midcentury-toon.STYLE.md']) {
     const copy = readFileSync(join(HERE, 'page/themes/vendor-lemo', f), 'utf8');
     assert.match(copy.slice(0, 400), /CC BY-NC 4\.0/, `${f} carries the licence at the top`);
     assert.match(copy.slice(0, 400), /changed: (yes|no)/, `${f} says whether it was changed`);
     assert.ok(rebuild.includes(f), `${f} is listed in REBUILD-BEFORE-COMMERCIAL-USE.md`);
   }
+});
+
+// --- the brand layer (page/themes/brand.js, brand.css) ---------------------------------------
+
+/** OKLCH hue distance in degrees. */
+const hueGap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+test('every theme keeps each meaning colour on its brand hue', () => {
+  const palettes = { navy: PALETTE, black: DARK_PALETTE, brand: BRAND_COLORS };
+  for (const name of THEME_NAMES) if (THEMES[name].palette) palettes[name] = THEMES[name].palette;
+  for (const [name, pal] of Object.entries(palettes)) {
+    for (const [colour, hue] of Object.entries(HUES)) {
+      const o = oklch(pal[colour]);
+      assert.ok(hueGap(o.h, hue) <= HUE_TOLERANCE, `${name}.${colour} ${pal[colour]} has hue ${o.h.toFixed(0)}°, brand ${hue}° (±${HUE_TOLERANCE}°)`);
+      assert.ok(o.C >= MIN_CHROMA, `${name}.${colour} ${pal[colour]} is nearly grey (chroma ${o.C.toFixed(3)})`);
+    }
+  }
+});
+
+test('navy and black keep their original colours (navy videos stay pixel for pixel)', () => {
+  assert.equal(PALETTE, DARK_PALETTE);
+  assert.deepEqual(PALETTE, {
+    pink: '#ff7eb6', yellow: '#ffd166', cyan: '#5ad8f5', green: '#6ee7a8', blue: '#8ab4ff',
+    violet: '#c4a3ff', orange: '#ffa94d', red: '#ff6b6b', white: '#f2f2f2', grey: '#8a8f98',
+  });
+});
+
+test('brand.css carries the logo colours, the type roles and the phone caption band of brand.js', () => {
+  const css = readFileSync(join(HERE, 'page/themes/brand.css'), 'utf8');
+  assert.ok(css.includes(`--brand-orange: ${LOGO.orange}`));
+  assert.ok(css.includes(`--brand-plate: ${LOGO.plate}`));
+  assert.ok(css.includes(`--brand-text: ${LOGO.text}`));
+  assert.ok(css.includes(`--brand-hand: ${FONTS.hand}`));
+  assert.ok(css.includes(`--brand-mono: ${FONTS.mono}`));
+  assert.ok(css.includes(`--brand-sans: ${FONTS.sans}`));
+  assert.match(css, new RegExp(`\\.brand-chrome\\.cap-small #captions \\{ top: ${PHONE.captions.top}px; height: ${PHONE.captions.height}px`));
+  assert.ok(PHONE.area.y + PHONE.area.h <= PHONE.captions.top, 'the board area ends above the captions');
+  // The page loads it after the themes, so its chrome wins.
+  const html = readFileSync(join(HERE, 'page/index.html'), 'utf8');
+  assert.ok(html.indexOf('themes/brand.css') > html.indexOf('themes/themes.css'));
+});
+
+test('the mixable themes use the brand fonts and no font of their own', () => {
+  const css = readFileSync(join(HERE, 'page/themes/themes.css'), 'utf8');
+  for (const name of THEME_NAMES.filter((n) => THEMES[n].mixable)) {
+    const rules = css.split('\n').filter((l) => l.includes(`.theme-${name}`) || l.startsWith('  ')).join('\n');
+    assert.ok(!/--hand:/.test(rules.split(`.theme-${name} {`)[1]?.split('}')[0] || ''), `${name} redefines the hand font`);
+    assert.ok(!THEMES[name].font, `${name} brings its own handwriting font`);
+  }
+});
+
+// --- per-board themes --------------------------------------------------------------------------
+
+function fakeTimeline(pageThemes, base = 'sketchnote') {
+  const pages = pageThemes.map((theme, i) => ({ id: `p${i}`, ...(theme ? { theme } : {}) }));
+  const beats = pages.slice(1).map((p, i) => ({ t: (i + 1) * 10, page: p.id }));
+  return { theme: base, visuals: [{ type: 'canvas', start: 0, end: pages.length * 10, scene: { pages }, beats }] };
+}
+
+test('theme switches happen at page breaks and are counted against the base theme', () => {
+  const tl = fakeTimeline([null, 'crt', null, null, null, null, null, null, null, 'steps']);
+  const { switches, baseShare } = themeSpans(tl);
+  assert.deepEqual(switches.map((x) => [x.t, x.from, x.to]), [[10, 'sketchnote', 'crt'], [20, 'crt', 'sketchnote'], [90, 'sketchnote', 'steps']]);
+  assert.equal(baseShare, 0.8);
+  assert.deepEqual(mixWarnings(tl), []);
+  assert.deepEqual(mixWarnings(fakeTimeline([null, null, null])), []);
+});
+
+test('--check warns past 3 switches or under 70 % of the base theme', () => {
+  const many = mixWarnings(fakeTimeline([null, 'crt', null, 'crt', null, 'steps', null, null, null, null]));
+  assert.equal(many.length, 1);
+  assert.match(many[0], /switches theme 6 times/);
+  const thin = mixWarnings(fakeTimeline([null, 'crt', 'crt', 'steps']));
+  assert.equal(thin.length, 1);
+  assert.match(thin[0], /covers 25 %/);
 });

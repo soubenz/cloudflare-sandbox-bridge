@@ -20,7 +20,7 @@
  */
 import { renderDiagram } from '/dashboard/src/diagram.js';
 import { buildCanvas } from '/scripts/shorts/page/canvas.js';
-import { THEMES } from '/scripts/shorts/page/themes/index.js';
+import { THEMES, pageThemes } from '/scripts/shorts/page/themes/index.js';
 import { loadSketchAssets } from '/scripts/shorts/page/themes/sketch.js';
 import { decorateBoard } from '/scripts/shorts/page/themes/board.js';
 
@@ -468,7 +468,80 @@ function buildCallout(c) {
 }
 
 let FORMAT = 'vertical';
-const BUILDERS = { card: buildCard, chat: buildChat, agent: buildAgent, diagram: buildDiagram, terminal: buildTerminal, code: buildCode, canvas: (v) => buildCanvas(v, { format: FORMAT, theme: T.theme || 'navy', pace: T.pace || {} }) };
+let MIXED = false;
+const canvasOpts = (theme) => ({ format: FORMAT, theme, pace: T.pace || {}, fit: Boolean(T.phoneFit) });
+const BUILDERS = { card: buildCard, chat: buildChat, agent: buildAgent, diagram: buildDiagram, terminal: buildTerminal, code: buildCode, canvas: (v) => (MIXED ? buildMixedCanvas(v) : buildCanvas(v, canvasOpts(T.theme || 'navy'))) };
+
+// ------------------------------------------------------- per-board themes --
+
+/** Every theme a timeline draws in. */
+function themesOf(timeline) {
+  const base = timeline.theme || 'navy';
+  const out = new Set([base]);
+  for (const v of timeline.visuals) {
+    if (v.type !== 'canvas') continue;
+    const { map, fallback } = pageThemes(v, base);
+    out.add(fallback);
+    Object.values(map).forEach((x) => out.add(x));
+  }
+  return out;
+}
+
+/**
+ * A canvas scene whose boards (pages) use more than one theme: the scene is built once per theme,
+ * each in its own layer with its own board behind it, and the layer of the page on show is drawn.
+ * When a page break changes the theme, the new layer is wiped in from the left with a soft edge
+ * just behind the old theme's eraser; captions, logo and progress bar (outside the layers) stay put.
+ */
+function buildMixedCanvas(v) {
+  const base = T.theme || 'navy';
+  const { map, fallback } = pageThemes(v, base);
+  const themeOf = (page) => (page == null ? fallback : map[page] || fallback);
+  const names = [...new Set([fallback, ...Object.values(map)])];
+  const el = h('div', 'cv-mixed');
+  const layers = names.map((th) => {
+    const inst = buildCanvas(v, canvasOpts(th));
+    const layer = h('div', `theme-layer theme-${th}`);
+    const bg = h('div', 'bg');
+    layer.append(bg, inst.el);
+    decorateBoard(th, bg);
+    el.appendChild(layer);
+    return { th, layer, inst };
+  });
+  const pageT = T.pace?.pageTransition ?? 0.6;
+  const wipeT = T.pace?.themeTransition ?? 0.8;
+  return {
+    el,
+    full: true,
+    themeAt(t) { return themeOf(layers[0].inst.pageAt(t).cur); },
+    measure() { for (const l of layers) l.inst.measure(); },
+    /** Dims the scene's content (the end card) while each layer's board stays as it is. */
+    dim(a) { for (const l of layers) l.inst.el.style.opacity = String(a); },
+    update(t) {
+      const pg = layers[0].inst.pageAt(t);
+      const cur = themeOf(pg.cur);
+      const prev = pg.prev == null ? cur : themeOf(pg.prev);
+      const k = clamp((t - (pg.at + pageT * 0.35)) / wipeT, 0, 1);
+      const wiping = cur !== prev && k < 1;
+      for (const l of layers) {
+        const on = l.th === cur || (wiping && l.th === prev);
+        l.layer.style.display = on ? '' : 'none';
+        if (!on) continue;
+        l.layer.style.zIndex = l.th === cur ? '2' : '1';
+        if (wiping && l.th === cur) {
+          const p = lerp(-6, 106, easeInOut(k));
+          const m = `linear-gradient(100deg, #000 ${(p - 5).toFixed(2)}%, transparent ${(p + 5).toFixed(2)}%)`;
+          l.layer.style.maskImage = m;
+          l.layer.style.webkitMaskImage = m;
+        } else {
+          l.layer.style.maskImage = 'none';
+          l.layer.style.webkitMaskImage = 'none';
+        }
+        l.inst.update(t);
+      }
+    },
+  };
+}
 
 // ------------------------------------------------------------------ player --
 
@@ -512,16 +585,29 @@ async function init(timeline, library, format = 'vertical') {
   T = timeline;
   TRANSITION = timeline.transition ?? TRANSITION;
   FORMAT = format;
-  document.documentElement.classList.add(`fmt-${format}`, `cap-${timeline.captionsMode || 'small'}`, `theme-${timeline.theme || 'navy'}`);
+  const base = timeline.theme || 'navy';
+  const used = themesOf(timeline);
+  MIXED = used.size > 1;
+  const root = document.documentElement;
+  root.classList.add(`fmt-${format}`, `cap-${timeline.captionsMode || 'small'}`);
+  // One theme: its class on <html>, as always. Several: each layer carries its own (see buildMixedCanvas).
+  root.classList.add(MIXED ? 'mixed' : `theme-${base}`);
+  if (timeline.brandChrome) root.classList.add('brand-chrome');
   stage = document.getElementById('stage');
   const sceneBox = document.getElementById('scene');
   capBox = document.getElementById('captions');
   bar = document.querySelector('.progress i');
   document.querySelector('.brand').insertAdjacentHTML('afterbegin', MARK);
   // A theme may need its handwriting font (whiteboard, chalkboard) and draws its own board texture.
-  const theme = THEMES[timeline.theme || 'navy'] || {};
-  await loadSketchAssets(theme);
-  decorateBoard(timeline.theme || 'navy', document.querySelector('.bg'));
+  for (const name of used) await loadSketchAssets(THEMES[name] || {});
+  const bg = document.querySelector('.bg');
+  if (MIXED) {
+    // The frame's own backdrop (behind anything that is not a mixed scene) wears the base theme.
+    const bd = h('div', `bd theme-${base}`);
+    bg.before(bd);
+    bd.appendChild(bg);
+  }
+  decorateBoard(base, bg);
 
   for (const [i, v] of T.visuals.entries()) {
     const b = BUILDERS[v.type];
@@ -559,7 +645,13 @@ async function init(timeline, library, format = 'vertical') {
     endCard.appendChild(h('div', 'endcard-title', T.endCard.title));
     endCard.appendChild(h('div', 'endcard-sub', T.endCard.sub));
     if (T.endCard.trademarks) endCard.appendChild(h('div', 'endcard-tm', T.endCard.trademarks));
-    document.getElementById('frame').appendChild(endCard);
+    let host = document.getElementById('frame');
+    if (MIXED) {
+      // The end card wears the theme of the board it closes over.
+      const last = [...built].reverse().find((b) => b.inst.themeAt);
+      host = host.appendChild(h('div', `theme-layer endcard-host theme-${last ? last.inst.themeAt(T.endCard.at) : base}`));
+    }
+    host.appendChild(endCard);
   }
   seek(0);
   return { visuals: built.length, captions: capEls.length };
@@ -592,7 +684,8 @@ function seek(t) {
     endCard.style.opacity = String(k);
     endCard.style.visibility = k > 0.001 ? 'visible' : 'hidden';
     endCard.style.setProperty('--k', String(k));
-    document.getElementById('scene').style.opacity = String(1 - 0.9 * k);
+    if (MIXED) for (const b of built) b.inst.dim?.(1 - 0.9 * k);
+    else document.getElementById('scene').style.opacity = String(1 - 0.9 * k);
     stage.style.opacity = String(1 - 0.9 * k);
   }
 

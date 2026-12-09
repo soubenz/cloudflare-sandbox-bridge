@@ -3,8 +3,9 @@
 `scripts/shorts/render.mjs` turns a lesson concept into a short explainer video in two
 formats from one script and one narration:
 
-- **vertical**: 1080×1920, for TikTok, Reels and Shorts. The picture sits in the top
-  ~55% of the frame; the lower part stays clear for the app's own buttons.
+- **vertical**: 1080×1920, for TikTok, Reels and Shorts. The board fills the area between the
+  logo and the captions (see [Brand layer](#brand-layer)); the lowest ~20% stays clear for the
+  app's own buttons.
 - **landscape**: 1920×1080, for websites. The picture is centred and large, and the
   terminal sits beside it when one is shown.
 
@@ -21,8 +22,11 @@ packets and terminal highlights. Terminal output in a video is real.
 
 The default look is the site's navy: `#0a0f2c` with a soft top light, a gentle navy
 gradient and the site's faint dot grid. Outlines and text are a slightly bluish white.
-`theme: black` gives the near-black of the KodeKloud reference, and three more looks
-(`whiteboard`, `chalkboard`, `mechanism`) are described under [Themes](#themes).
+`theme: black` gives the near-black of the KodeKloud reference, and six more looks
+(`whiteboard`, `chalkboard`, `mechanism`, `sketchnote`, `crt`, `steps`) are described under
+[Themes](#themes). All of them share one palette, one type system and one chrome (the
+[Brand layer](#brand-layer)), and a video may switch look between boards
+([Per-board theme](#per-board-theme)).
 
 The sample is `labs/see-how-tools-reach-an-agent/learn/short.yaml`: the four MCP explainers
 of `docs/research/mcp-gateway-scripts.md` (what is MCP, why an MCP gateway, virtual servers,
@@ -59,7 +63,7 @@ node scripts/shorts/render.mjs labs/see-how-tools-reach-an-agent/learn/short.yam
 | `--check` | make the narration, check the length and holds, write `<id>.timeline.json` and `<id>.vtt`; no frames |
 | `--strict` | fail on hold warnings instead of printing them |
 | `--workers <n>` | browser pages drawing frames in parallel (default 3) |
-| `--theme <name>` | draw in this theme instead of the script's `theme:` (to compare looks with `--at`) |
+| `--theme <name>` | draw everything in this theme instead of the script's `theme:`, boards' own `theme:` included (to compare looks with `--at`, or a mixed video with its base look only) |
 
 Output per video: `<id>-vertical.mp4`, `<id>-landscape.mp4`, `<id>-landscape.jpg`,
 `<id>.vtt`. A 2-minute video takes several minutes per format on 4 cores. Never commit a
@@ -84,7 +88,7 @@ voice down to fill time: add a step to the example instead.
 
 ```yaml
 voice: workers-ai:arcas         # or dir:<folder>, see "Pre-made narration"
-theme: navy                     # navy (default) | black | whiteboard | chalkboard | mechanism
+theme: navy                     # navy (default) | black | whiteboard | chalkboard | mechanism | sketchnote | crt | steps
 captions: small                 # off | small | karaoke
 pace: { gap: 0.7, tail: 2.0 }   # see "Pace"
 colors:                         # one colour per actor, used everywhere
@@ -289,6 +293,7 @@ video:
 | `beatHold` | 2.5 | a segment's last beat holds at least this long before the next voice starts |
 | `minBeatGap` | 2.0 | warn when an element appears sooner than this after the one before |
 | `pageTransition` | 0.6 | a page break |
+| `themeTransition` | 0.8 | the wipe from one board's theme to the next (see "Per-board theme") |
 | `pageMax` | 6 | warn when a page (or a scene without pages) has more elements than this, not counting arrows, packets and the terminal |
 | `cardHold` | 1.4 | a title card's hold |
 | `drift` | 4 | a very small, slow camera drift on the board, in grid units (0: still) |
@@ -319,6 +324,15 @@ before choosing: `node scripts/shorts/render.mjs <short.yaml> --video <id> --the
 | `whiteboard` | dry-erase marker on a glossy white board (faint ghost marks, a window sheen) | every outline, arrow, icon and hand-written word is **drawn stroke by stroke** by a floating marker in the element's colour, which flies in, writes and parks off the board | a felt eraser sweeps the board |
 | `chalkboard` | chalk on a matte green slate in a wooden frame | the same drawing in grainy chalk, with no visible hand or stick | the wipe leaves a damp streak that dries |
 | `mechanism` | a colour-coded technical plate: warm paper, each actor a flat tint ringed in a darker shade of its own colour, a grotesk for labels and mono caps for figure lines | colour floods in from the left of each part | a paper band with an ink rule |
+| `sketchnote` | visual notes on warm dot-grid paper: wobbly fineliner outlines in each actor's colour, translucent marker of the same hue under them with a grey shadow down-right, an orange highlighter swash under titles; words stay typeset in Kalam | outlines and arrows are drawn stroke by stroke (no visible pen), then the marker is laid; words write on left to right | a clean paper band slides across |
+| `crt` | a black phosphor screen: everything glows in its own colour, fine scanlines, a vignetted glass in a dark bezel; the terminal is set 12% larger and brighter so its output reads on a phone | as navy, without the pop | a bright scan front (a clear-screen) |
+| `steps` | printed step cards on cream paper: each part a flat tint printed a few pixels off its line, a paper drop shadow, circles as numbered medallions (a disc in the actor's colour, an ink numeral); the technique of Lemo-Opuscar's mid-century style, no characters | pop with a back-ease | a colour block wipes across |
+
+`sketchnote` is meant as a base look; `crt` suits terminal and log boards, `steps` recipe and summary
+boards. All three are `mixable`: they use the brand's three fonts exactly, so they can share a video
+(see [Per-board theme](#per-board-theme)). The older themes can be mixed too, but whiteboard and
+chalkboard write words with their own single-line hands and mechanism sets labels in a grotesk, so a
+switch to or from them changes the look of the words; the render prints a note when a video does it.
 
 **Using the hand-drawn themes (`whiteboard`, `chalkboard`).** Nothing new is needed in the script.
 What to know when writing one:
@@ -348,9 +362,70 @@ What to know when writing one:
   per format for a 3-minute video with 3 workers. Chalk is about half as slow again.
 
 The engines live in `scripts/shorts/page/themes/` (`sketch.js` reads each element's layout and
-schedules its strokes; `marker.js`, `chalk.js` and `board.js` draw them).
+schedules its strokes, and lays sketchnote's marker; `marker.js`, `chalk.js` and `board.js` draw them;
+`board.js` also paints the sketchnote, steps and crt boards).
 
-Some themes adapt code from Lemo-Opuscar by Lemomo (LemoLab), MIT, https://github.com/lemomo-ai/lemo-opuscar
+### Brand layer
+
+One palette and one type system that every theme reads, in `scripts/shorts/page/themes/brand.js`
+(values) and `brand.css` (the chrome):
+
+- **Meaning colours.** Each colour name has one hue (OKLCH degrees in `HUES`): blue 262 (reindex:
+  the old index), violet 298 (the new index), yellow 86 (the `live` alias), red 26 (a failure, a
+  gap), green 156 (a search that works), plus cyan, pink and orange. A theme picks the lightness
+  that reads on its board (dark ink shades on paper, bright phosphors on black) but never the hue:
+  `themes.test.mjs` checks that every theme's shade of every colour is within 12° of the brand hue
+  and keeps some chroma. New themes build their palette with `themePalette({ L, C, white, grey })`;
+  fills (marker, printed tints, medallions) are the same hue made light. Ink and grey are neutrals.
+- **Type roles.** Kalam for titles, labels and hand-written words; JetBrains Mono for code,
+  terminals and packets; Funnel Sans for captions and small UI (`FONTS`, `--brand-hand`,
+  `--brand-mono`, `--brand-sans`).
+- **Chrome.** The logo (the orange Opalix mark and the wordmark on a dark ink pill, top centre in
+  vertical, top left in landscape), the progress bar (orange on a dark track) and small captions (one
+  line of Funnel Sans on the same dark plate with an orange edge) look the same on every board, and
+  stay put when the theme changes. In vertical the caption band is at 1380-1520 px.
+- **Phone layout.** In vertical, the scene (its board, and the terminal when it has one) is scaled
+  and centred into the area between the logo and the captions (`PHONE.area`, 1032 × 1220 px), and a
+  page whose things sit high on the board is moved down so they are centred, during its page break
+  (a page that brings the terminal in keeps its place). A scene's own `regions` still apply; they go
+  through the same fit. Landscape is unchanged.
+
+The chrome and the phone layout are on for every video except one drawn only in navy or black,
+which keeps its original look pixel for pixel. `brand: true` (file-wide or per video) turns the brand
+chrome on for navy too, `brand: false` off elsewhere, and `phoneFit: true|false` sets the phone
+layout on its own.
+
+### Per-board theme
+
+A page (a board) can carry its own look; the scene can too. Anything without one uses the video's
+`theme:`, the base.
+
+```yaml
+theme: sketchnote
+...
+scene:
+  pages:
+    - { id: s1 }
+    - { id: s2, theme: crt, title: "Delete and rebuild" }   # a terminal board
+    - { id: s7, theme: steps, title: "The recipe" }         # a summary board
+```
+
+The look changes only at a page break. The scene is drawn once per theme it uses, each in its own
+layer with its own board; when a page break changes theme, the old theme's page break runs, and just
+behind it the new layer (board and all) is wiped in from the left with a soft edge, in
+`pace.themeTransition` (0.8 s). Captions, logo and progress bar are outside the layers and never move.
+Carry-over elements are redrawn in the new look as the wipe passes them. The end card wears the theme
+of the last board.
+
+Guardrails, printed as warnings by every run (`--check` included; `--strict` fails on them):
+
+- more than **3** switches in one video;
+- the base theme covering less than **70 %** of the runtime.
+
+Keep mixing for boards that do something different (a terminal, a recap). To compare, render the same
+moments with `--theme <base>`, which drops the boards' own themes.
+
+Some themes (whiteboard, chalkboard, mechanism, sketchnote, crt, steps) adapt code from Lemo-Opuscar by Lemomo (LemoLab), MIT, https://github.com/lemomo-ai/lemo-opuscar
 
 The adapted files are listed in `scripts/shorts/page/themes/LEMO-NOTICE.md`. Lemo-Opuscar's style docs are CC BY-NC 4.0: the copies kept in
 `themes/vendor-lemo/` and the passages adapted from them are listed in

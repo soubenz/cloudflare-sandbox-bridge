@@ -19,6 +19,9 @@ The MIT code we adapted is not affected (see [LEMO-NOTICE.md](LEMO-NOTICE.md)); 
 | `vendor-lemo/whiteboard.STYLE.md` | `styles/whiteboard/STYLE.md` | no (licence header added) | reference for the whiteboard theme; not loaded by any code |
 | `vendor-lemo/chalkboard.STYLE.md` | `styles/chalkboard/STYLE.md` | no (licence header added) | reference for the chalkboard theme; not loaded by any code |
 | `vendor-lemo/precise-mechanism.STYLE.md` | `styles/precise-mechanism/STYLE.md` | no (licence header added) | reference for the mechanism theme; not loaded by any code |
+| `vendor-lemo/sketchnote.STYLE.md` | `styles/sketchnote/STYLE.md` | no (licence header added) | reference for the sketchnote theme; not loaded by any code |
+| `vendor-lemo/ascii-crt.STYLE.md` | `styles/ascii-crt/STYLE.md` | no (licence header added) | reference for the crt theme; not loaded by any code |
+| `vendor-lemo/midcentury-toon.STYLE.md` | `styles/midcentury-toon/STYLE.md` | no (licence header added) | reference for the steps theme (technique only); not loaded by any code |
 
 ## Passages and design rules adapted from those docs
 
@@ -31,4 +34,7 @@ The MIT code we adapted is not affected (see [LEMO-NOTICE.md](LEMO-NOTICE.md)); 
 | `board.js`, comments and choices | ghost marks at a few per cent, a soft diagonal window sheen, a slate with a fine grain and very slow mottling, light falling off away from the window | whiteboard STYLE §2, chalkboard STYLE §1-2 (the same ideas are also in the MIT code comments of wb.js and stage.js) |
 | `sketch.js`, chalk theme without a visible chalk stick | "no hand, no chalk stick" | chalkboard STYLE §1 |
 | `index.js` / `themes.css`, mechanism palette roles | paper `#F3F0EA`, neutral `#DDD8CF`, ink `#25282D`, one darker shade per system hue, a single red-orange accent | precise-mechanism STYLE §3 (the same values are in the MIT `demo/main.js` `PAL`) |
-| `docs/shorts.md`, "Themes" | the short description of each theme | the three STYLE.md files above |
+| `index.js`, header comment (sketchnote, crt, steps lines) | "visual notes on warm dot-grid paper", "fineliner", "translucent marker ... grey shadow", "highlighter swash"; "phosphor", "scanlines", "curved glass"; "flat colour printed a few pixels off its ink line", "paper drop shadow", "numbered medallions" | sketchnote STYLE §1-3, ascii-crt STYLE §1-2, midcentury-toon STYLE §1-2, §4 |
+| `themes.css`, sketchnote / crt / steps comments and rules | marker under fineliner with a down-right grey shadow; glow and scanlines, a page break as a clear-screen; off-register fills, paper drop shadows, an ink disc with a paper numeral, a colour-block wipe | sketchnote STYLE §2-3, ascii-crt STYLE §2, §6, midcentury-toon STYLE §2, §4, §6 |
+| `sketch.js`, sketchnote marker comment; `board.js` sketchnote, steps and crt comments | "paper fill, marker, shadow" order, one shadow direction; dot grid 26 px / 1.3 px; warm vignette; unlit glass, faint reflection | sketchnote STYLE §2, §5, midcentury-toon STYLE §2, ascii-crt STYLE §2 (the same values are in the MIT demo code) |
+| `docs/shorts.md`, "Themes" | the short description of each theme | the STYLE.md files above |

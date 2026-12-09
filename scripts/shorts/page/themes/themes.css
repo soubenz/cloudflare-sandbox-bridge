@@ -170,3 +170,146 @@
 .theme-mechanism .endcard { background: radial-gradient(ellipse 70% 45% at 50% 33%, rgb(243 240 234 / 0.95) 0%, transparent 100%); }
 .theme-mechanism.fmt-landscape .endcard { background: radial-gradient(ellipse 55% 60% at 50% 47%, rgb(243 240 234 / 0.95) 0%, transparent 100%); }
 .theme-mechanism .endcard-title { font-family: 'Funnel Display', sans-serif; font-weight: 650; letter-spacing: -0.025em; font-variant: normal; border-top: 1.5px solid #25282d; border-bottom: 1.5px solid #25282d; padding: 18px 10px; }
+
+/* ===================================================================================================
+ * The mixable themes (sketchnote, crt, steps): built on the brand layer (brand.js, brand.css). Same
+ * type roles (Kalam for titles and labels, JetBrains Mono for code, Funnel Sans for captions), the
+ * brand hues (their palettes come from brand.js), the same chrome; only the board and the technique
+ * differ. Titles are written in normal case in all three, so a switch never changes a heading's shape.
+ * ================================================================================================= */
+:is(.theme-sketchnote, .theme-crt, .theme-steps) :is(.cv-title, .cv-cardover-title, .endcard-title) { font-variant: normal; }
+
+/* ---------------------------------------------------------------- sketchnote -- */
+/* Visual notes on warm dot-grid paper: fineliner outlines and arrows drawn stroke by stroke, translucent
+   marker in each actor's colour with a grey shadow (sketch.js), a highlighter swash under titles. */
+.theme-sketchnote {
+  --ink: #1f2026; --muted: #5b5852; --page: #fbfaf6; --fill: #fbfaf6; --accent-ui: #944f04;
+  --term-bg: #fffefb; --term-line: #b9b4aa; --term-line-2: #dedad2; --term-dim: #5b5852;
+}
+.theme-sketchnote .bg { background: #fbfaf6; }
+.theme-sketchnote .cv-kicker, .theme-sketchnote .cv-cardover-kicker { color: #944f04; }
+.theme-sketchnote .cv-card { color: #2b2c31; }
+.theme-sketchnote .cv-chip .cv-sub, .theme-sketchnote .cv-node .cv-sub { color: #4d4a45; opacity: 1; }
+.theme-sketchnote .cv-list-title { color: #5b5852; }
+.theme-sketchnote .tk-key { color: #2c5dbd; }
+.theme-sketchnote .tk-str { color: #007d49; }
+.theme-sketchnote .tk-num { color: #926e02; }
+.theme-sketchnote .tk-lit { color: #a43066; }
+.theme-sketchnote .tk-arrow { color: #086f81; }
+.theme-sketchnote .tk-url { color: #1f2026; }
+.theme-sketchnote .cv-hl.on { background: color-mix(in srgb, var(--c) 20%, transparent); box-shadow: 0 0 0 2px var(--c); }
+.theme-sketchnote .cv-packet { color: #fffefb; box-shadow: 0 0 0 4px var(--page), 4px 5px 0 4px rgb(80 80 92 / 0.18); }
+.theme-sketchnote .cv-stamp, .theme-sketchnote .cv-bubble-stamp { background: rgb(255 254 251 / 0.8); }
+.theme-sketchnote .cv-bubble-stamp { border-color: #ac312e; color: #ac312e; }
+/* A page break: a clean paper band slides across (the page is turned, not scrubbed). */
+.theme-sketchnote .cv-eraser { width: 200px; filter: none; border-radius: 0; background: linear-gradient(90deg, transparent, #fbfaf6 40%, #fbfaf6 75%, transparent); }
+/* The terminal: a sheet of paper pinned on the page, with a grey marker shadow. */
+.theme-sketchnote .cv-term { border-radius: 8px; border-color: #3a3a40; box-shadow: 9px 10px 0 rgb(80 80 92 / 0.22); }
+.theme-sketchnote .cv-term-line, .theme-sketchnote .cv-term-scroll { color: #1f2026; }
+.theme-sketchnote .cv-term .ps1 { color: #007d49; }
+.theme-sketchnote .cv-term .cmd { color: #111317; }
+.theme-sketchnote .cv-term .cursor { background: #1f2026; }
+.theme-sketchnote .cv-term-gap { color: #8a8780; }
+.theme-sketchnote .cv-term-bar i:nth-child(1) { background: #ac312e; }
+.theme-sketchnote .cv-term-bar i:nth-child(2) { background: #d9a637; }
+.theme-sketchnote .cv-term-bar i:nth-child(3) { background: #007d49; }
+.theme-sketchnote .endcard { background: radial-gradient(ellipse 70% 45% at 50% 33%, rgb(251 250 246 / 0.95) 0%, transparent 100%); }
+
+/* ----------------------------------------------------------------------- crt -- */
+/* A black phosphor screen: everything glows in its own colour, fine scanlines over the board (board.js
+   paints the glass), the terminal set larger and brighter so its output reads on a phone. */
+.theme-crt {
+  --ink: #e4f3e8; --muted: #9fb3a6; --page: #050806; --fill: #06100b; --accent-ui: #ffb984;
+  --term-bg: #020403; --term-line: #2b4a37; --term-line-2: #1b3024; --term-dim: #9fb3a6;
+}
+.theme-crt .bg { background: #030504; }
+.theme-crt .cv-el { text-shadow: 0 0 5px color-mix(in srgb, currentColor 55%, transparent), 0 0 16px color-mix(in srgb, currentColor 22%, transparent); }
+.theme-crt :is(.cv-chip, .cv-node, .cv-circle, .cv-bubble, .cv-chat, .cv-chat-msg, .cv-card) {
+  border-width: 2.5px; background: color-mix(in srgb, var(--c, var(--ink)) 8%, #040806);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c, var(--ink)) 40%, transparent), inset 0 0 12px color-mix(in srgb, var(--c, var(--ink)) 16%, transparent);
+}
+.theme-crt .cv-box { border-width: 2.5px; box-shadow: 0 0 10px color-mix(in srgb, var(--c, var(--muted)) 30%, transparent); }
+.theme-crt .cv-box.solid { background: color-mix(in srgb, var(--c, var(--muted)) 6%, transparent); }
+.theme-crt .cv-svg { filter: drop-shadow(0 0 4px rgb(200 255 220 / 0.35)); }
+.theme-crt .cv-kicker, .theme-crt .cv-cardover-kicker { color: #ffb984; }
+.theme-crt .cv-card { color: #d9f2e1; }
+.theme-crt .cv-chip .cv-sub, .theme-crt .cv-node .cv-sub { color: #b7c9bd; opacity: 1; }
+.theme-crt .cv-title.underline { background: linear-gradient(90deg, rgb(228 243 232 / 0.7) 50%, transparent 0) bottom / 14px 3px repeat-x; }
+.theme-crt .tk-key { color: #9bbeff; }
+.theme-crt .tk-str { color: #75e6a4; }
+.theme-crt .tk-num { color: #f3c351; }
+.theme-crt .tk-lit { color: #ffb0cd; }
+.theme-crt .tk-arrow { color: #44e0ff; }
+.theme-crt .tk-url { color: #e4f3e8; }
+.theme-crt .cv-hl.on { background: color-mix(in srgb, var(--c) 26%, transparent); box-shadow: 0 0 0 2px var(--c), 0 0 14px color-mix(in srgb, var(--c) 60%, transparent); }
+.theme-crt .cv-packet { color: #040806; box-shadow: 0 0 0 4px var(--page), 0 0 16px color-mix(in srgb, var(--c) 70%, transparent); text-shadow: none; }
+.theme-crt .cv-stamp, .theme-crt .cv-bubble-stamp { background: rgb(4 8 6 / 0.8); }
+.theme-crt .cv-bubble-stamp { border-color: #fe8b82; color: #fe8b82; }
+.theme-crt .cv-struck::after { background: #fe8b82; box-shadow: 0 0 10px #fe8b82; }
+/* Scanlines over the whole board, faint enough to keep small text sharp. */
+.theme-crt .cv-root::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 4px); }
+/* A page break is a clear-screen: a bright scan front sweeps across. */
+.theme-crt .cv-eraser { width: 240px; filter: blur(2px); border-radius: 0; background: linear-gradient(90deg, transparent 0%, rgb(117 230 164 / 0.06) 50%, rgb(200 255 220 / 0.32) 92%, transparent 100%); }
+.theme-crt .cv-term { border-radius: 14px; border-width: 2px; box-shadow: 0 0 26px rgb(117 230 164 / 0.12), inset 0 0 40px rgb(117 230 164 / 0.05); }
+.theme-crt .cv-term-bar span { color: #9fb3a6; }
+.theme-crt .cv-term-bar i { background: #2b4a37; }
+.theme-crt .cv-term .cv-term-line, .theme-crt .cv-term .cv-term-scroll { font-size: calc(var(--term-size, 26px) * 1.12); font-weight: 600; color: #dcf7e5; text-shadow: 0 0 6px rgb(117 230 164 / 0.45); }
+.theme-crt .cv-term .ps1 { color: #75e6a4; }
+.theme-crt .cv-term .cmd { color: #ffffff; }
+.theme-crt .cv-term .cursor { background: #75e6a4; box-shadow: 0 0 8px #75e6a4; }
+.theme-crt .cv-term-gap { color: #6f8a78; }
+.theme-crt .endcard { background: radial-gradient(ellipse 70% 45% at 50% 33%, rgb(3 5 4 / 0.92) 0%, transparent 100%); }
+.theme-crt .endcard-title { text-shadow: 0 0 10px rgb(228 243 232 / 0.4); }
+
+/* --------------------------------------------------------------------- steps -- */
+/* Printed step cards on cream paper: each part a flat colour printed a few pixels off its line (the
+   ::before), a paper drop shadow, numbered medallions (an ink-coloured disc with a cream numeral). */
+.theme-steps {
+  --ink: #2a2521; --muted: #6b6256; --page: #f3e9d4; --fill: #fbf4e4; --accent-ui: #884801;
+  --term-bg: #fbf4e4; --term-line: #2a2521; --term-line-2: #d8ccb4; --term-dim: #6b6256;
+}
+.theme-steps .bg { background: #f3e9d4; }
+.theme-steps :is(.cv-chip, .cv-chat-msg):not(.cv-el) { position: relative; }
+.theme-steps :is(.cv-chip, .cv-node, .cv-bubble, .cv-chat, .cv-card) {
+  border-width: 3px; border-style: solid; background: transparent;
+  box-shadow: 10px 11px 0 -2px rgb(120 92 52 / 0.2);
+}
+.theme-steps :is(.cv-chip, .cv-node, .cv-bubble, .cv-chat, .cv-card)::before {
+  content: ''; position: absolute; inset: -3px; border-radius: inherit; z-index: -1;
+  background: oklch(from var(--c, var(--ink)) 0.88 calc(c * 0.95) h); transform: translate(5px, 4px);
+}
+.theme-steps .cv-node { border-radius: 14px; }
+.theme-steps .cv-chip:not(.font-mono) { border-radius: 14px; }
+.theme-steps .cv-node .cv-label { color: var(--c, var(--ink)); }
+.theme-steps .cv-chip .cv-sub, .theme-steps .cv-node .cv-sub { color: #554d43; opacity: 1; }
+/* A numbered medallion: a disc printed in the actor's colour, its numeral in ink. Fills are the
+   brand hue at a light lightness (CSS relative colour), so yellow reads as yellow, not as ochre. */
+.theme-steps .cv-circle { background: oklch(from var(--c, var(--ink)) 0.76 calc(c * 1.35) h); border: 3px solid #2a2521; color: #2a2521; text-shadow: none; font-family: var(--hand); font-weight: 700; font-size: 38px; box-shadow: 6px 7px 0 rgb(120 92 52 / 0.25); }
+.theme-steps .cv-box { border-width: 3px; border-radius: 16px; }
+.theme-steps .cv-box.solid { background: oklch(from var(--c, var(--muted)) 0.93 calc(c * 0.4) h); box-shadow: 12px 13px 0 -2px rgb(120 92 52 / 0.16); }
+.theme-steps .cv-title { color: #2a2521; }
+.theme-steps .cv-title.underline { background: linear-gradient(#2a2521, #2a2521) bottom / 100% 3px no-repeat; padding-bottom: 12px; }
+.theme-steps .cv-kicker, .theme-steps .cv-cardover-kicker { color: #884801; }
+.theme-steps .cv-card { color: #2a2521; border-style: solid; }
+.theme-steps .cv-arrow-line { stroke-width: 4.5; }
+.theme-steps .cv-arrow-label { background: var(--page); }
+.theme-steps .tk-key { color: #2c56a8; }
+.theme-steps .tk-str { color: #006d3e; }
+.theme-steps .tk-num { color: #846301; }
+.theme-steps .tk-lit { color: #94305d; }
+.theme-steps .tk-arrow { color: #026677; }
+.theme-steps .tk-url { color: #2a2521; }
+.theme-steps .cv-hl.on { background: color-mix(in oklab, var(--c) 22%, transparent); box-shadow: 0 0 0 2px var(--c); }
+.theme-steps .cv-packet { color: #fff8ea; box-shadow: 0 0 0 4px var(--page), 5px 6px 0 3px rgb(120 92 52 / 0.2); }
+.theme-steps .cv-stamp, .theme-steps .cv-bubble-stamp { background: rgb(251 244 228 / 0.85); }
+.theme-steps .cv-bubble-stamp { border-color: #9a322e; color: #9a322e; }
+.theme-steps .cv-struck::after { background: #9a322e; }
+/* A page break: a colour block wipes across, like turning the manual's page. */
+.theme-steps .cv-eraser { width: 260px; filter: none; border-radius: 0; background: linear-gradient(90deg, transparent, #efe2c6 30%, #efe2c6 92%, #2a2521 92%, #2a2521 94%, transparent 94%); }
+.theme-steps .cv-term { border: 3px solid #2a2521; border-radius: 12px; box-shadow: 10px 11px 0 -2px rgb(120 92 52 / 0.22); }
+.theme-steps .cv-term-bar { border-bottom: 2px solid #2a2521; }
+.theme-steps .cv-term-line, .theme-steps .cv-term-scroll { color: #2a2521; }
+.theme-steps .cv-term .ps1 { color: #006d3e; }
+.theme-steps .cv-term .cmd { color: #111; }
+.theme-steps .cv-term .cursor { background: #2a2521; }
+.theme-steps .endcard { background: radial-gradient(ellipse 70% 45% at 50% 33%, rgb(243 233 212 / 0.95) 0%, transparent 100%); }

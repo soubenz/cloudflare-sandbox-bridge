@@ -15,11 +15,10 @@
 
 import { THEMES } from './themes/index.js';
 import { createSketch } from './themes/sketch.js';
+import { DARK_PALETTE, PHONE } from './themes/brand.js';
 
-export const PALETTE = {
-  pink: '#ff7eb6', yellow: '#ffd166', cyan: '#5ad8f5', green: '#6ee7a8', blue: '#8ab4ff',
-  violet: '#c4a3ff', orange: '#ffa94d', red: '#ff6b6b', white: '#f2f2f2', grey: '#8a8f98',
-};
+/** The colour names a script can use, in the dark boards' shades (themes/brand.js holds every theme's). */
+export const PALETTE = DARK_PALETTE;
 /**
  * On the navy board (the site's #0a0f2c family) white and grey lean blue. Every
  * colour keeps at least 5:1 contrast on the lightest part of the navy gradient
@@ -46,6 +45,28 @@ export const REGIONS = {
     split: { canvas: { x: 30, y: 170, w: 1020, h: 714 }, term: { x: 1080, y: 130, w: 810, h: 820 } },
   },
 };
+
+/**
+ * The phone layout (themes/brand.js PHONE): in the vertical format the scene (its board, and the
+ * terminal beside it when it has one) is scaled and centred to fill the area between the logo and
+ * the captions, instead of sitting at the top with the lower half empty. `regions` in frame pixels
+ * are mapped through the same fit, so a scene's own `regions` keep their meaning.
+ */
+function phoneFit(regions, W, H, hasTerm) {
+  const fitted = (r) => { const s = Math.min(r.w / W, r.h / H); return { x: r.x + (r.w - W * s) / 2, y: r.y + (r.h - H * s) / 2, w: W * s, h: H * s }; };
+  const boxes = [fitted(regions.canvas.canvas)];
+  if (hasTerm) boxes.push(fitted(regions.split.canvas), regions.split.term);
+  const x0 = Math.min(...boxes.map((b) => b.x));
+  const y0 = Math.min(...boxes.map((b) => b.y));
+  const x1 = Math.max(...boxes.map((b) => b.x + b.w));
+  const y1 = Math.max(...boxes.map((b) => b.y + b.h));
+  const A = PHONE.area;
+  const s = Math.min(A.w / (x1 - x0), A.h / (y1 - y0), PHONE.maxScale);
+  const ox = A.x + (A.w - (x1 - x0) * s) / 2;
+  const oy = A.y + (A.h - (y1 - y0) * s) / 2;
+  const map = (r) => r && { x: ox + (r.x - x0) * s, y: oy + (r.y - y0) * s, w: r.w * s, h: r.h * s };
+  return { canvas: { canvas: map(regions.canvas.canvas) }, split: { ...regions.split, canvas: map(regions.split.canvas), term: map(regions.split.term) } };
+}
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -202,7 +223,7 @@ function specFor(spec, format) {
   return { ...rest, ...((format === 'landscape' ? landscape : vertical) || {}) };
 }
 
-export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} } = {}) {
+export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {}, fit = false } = {}) {
   const scene = v.scene || {};
   const [W, H] = forFormat(scene.grid, format) || GRID;
   const colorMap = v.colors || {};
@@ -224,7 +245,11 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
   // A scene may move the canvas and the split terminal for one format (`regions: { landscape: { split: { term: {...} } } }`).
   const own = (scene.regions || {})[format] || {};
   const base = REGIONS[format] || REGIONS.vertical;
-  const regions = { canvas: { ...base.canvas, ...(own.canvas || {}) }, split: { ...base.split, ...(own.split || {}) } };
+  let regions = { canvas: { ...base.canvas, ...(own.canvas || {}) }, split: { ...base.split, ...(own.split || {}) } };
+  if (fit && format === 'vertical') {
+    const hasTerm = Object.values(scene.elements || {}).some((e) => e && e.type === 'terminal');
+    regions = phoneFit(regions, W, H, hasTerm);
+  }
 
   const root = h('div', `cv-root${TH.sketch ? ' sk' : ''}`);
   const cv = h('div', 'cv');
@@ -658,7 +683,55 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
     }
     for (const it of terminals) it.term.measure(regions.split.term);
     if (sk) sk.measure();
+    if (fit && format === 'vertical') measurePageShift();
     measured = true;
+  }
+
+  /**
+   * The phone layout, per page: a page whose things sit high on the board (a short board, or one laid
+   * out for a terminal that this page does not use) is moved down so its content is centred in the
+   * area above the captions. A page that brings the terminal in keeps its place (the terminal's
+   * region is fixed). The move happens during the page break.
+   */
+  const pageShift = new Map();
+  function measurePageShift() {
+    const ids = pageList.length ? pageList.map((p) => p.id) : [null];
+    const opens = ids.map((id, i) => (i === 0 ? -1e9 : pageEv.find((e) => e.id === id)?.t ?? 1e9));
+    const rc = regionRect('canvas');
+    const A = PHONE.area;
+    ids.forEach((id, i) => {
+      const from = opens[i];
+      const to = Math.min(...opens.filter((o) => o > from), 1e9);
+      let layout = scene.layout || 'canvas';
+      let split = false;
+      for (const e of sceneEv) {
+        if (e.k !== 'layout') continue;
+        if (e.t <= from) layout = e.v;
+        else if (e.t < to && e.v === 'split') split = true;
+      }
+      if (split || layout === 'split') { pageShift.set(id, 0); return; }
+      let y0 = Infinity;
+      let y1 = -Infinity;
+      for (const it of items.values()) {
+        if (['arrow', 'mesh', 'packet', 'terminal', 'item'].includes(it.kind)) continue;
+        if (it.page != null && it.page !== id) continue;
+        y0 = Math.min(y0, it.pos[1] - it.hh);
+        y1 = Math.max(y1, it.pos[1] + it.hh);
+      }
+      if (!Number.isFinite(y0)) { pageShift.set(id, 0); return; }
+      const top = rc.y + y0 * rc.s;
+      const bottom = rc.y + y1 * rc.s;
+      const want = A.y + A.h / 2 - (top + bottom) / 2;
+      pageShift.set(id, clamp(want, A.y - top, A.y + A.h - bottom));
+    });
+  }
+  function shiftAt(t) {
+    if (!pageShift.size) return 0;
+    const pg = pageAt(t);
+    const cur = pageShift.get(pg.cur) ?? 0;
+    if (pg.prev == null) return cur;
+    const k = easeInOut(clamp((t - pg.at) / (PAGE_T + 0.4), 0, 1));
+    return lerp(pageShift.get(pg.prev) ?? 0, cur, k);
   }
 
   function update(t) {
@@ -676,7 +749,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
     const dx = DRIFT * Math.sin(t * 0.21) * sc;
     const dy = DRIFT * 0.7 * Math.cos(t * 0.17) * sc;
     const ds = 1 + (DRIFT ? 0.003 * Math.sin(t * 0.13) : 0);
-    const cam = { x: lerp(ra.x, rb.x, lk) + dx, y: lerp(ra.y, rb.y, lk) + dy, s: sc * ds };
+    const cam = { x: lerp(ra.x, rb.x, lk) + dx, y: lerp(ra.y, rb.y, lk) + dy + shiftAt(t), s: sc * ds };
     cv.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})`;
     const splitness = layout === 'split' ? lk : prevLayout === 'split' ? 1 - lk : 0;
 
@@ -1022,7 +1095,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {} 
     }
   }
 
-  return { el: root, measure, update, full: true };
+  return { el: root, measure, update, full: true, pageAt };
 }
 
 // --- the terminal of a split scene -----------------------------------------------------------

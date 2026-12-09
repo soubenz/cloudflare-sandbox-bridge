@@ -15,7 +15,8 @@
  *   --workers <n>        browser pages drawing frames in parallel (default 3)
  *   --fps <n>            frames per second (default 30)
  *   --cache <dir>        narration cache (default: scripts/shorts/.cache)
- *   --theme <name>       draw in this theme instead of the script's (navy, black, whiteboard, chalkboard, mechanism)
+ *   --theme <name>       draw everything in this theme instead of the script's, boards' own `theme:` included
+ *                        (navy, black, whiteboard, chalkboard, mechanism, sketchnote, crt, steps)
  *
  * Writes <id>-vertical.mp4, <id>-landscape.mp4, a poster frame
  * <id>-landscape.jpg and a WebVTT sidecar <id>.vtt (captions for embedding). Narration (and its Whisper word timings) is made once
@@ -33,7 +34,8 @@ import { alignWords, mp3Of, processClip, SAMPLE_RATE, speak, transcribe, wavFile
 import { assertLength, buildTimeline, MAX_SECONDS, PACE, toVtt } from './timeline.mjs';
 import { brandElementIds, checkBrandBeats, loadManifest, prepareSceneAssets, trademarkLine } from './assets.mjs';
 import { ICON_NAMES } from './page/canvas.js';
-import { THEME_NAMES } from './page/themes/index.js';
+import { mixWarnings, THEME_NAMES, THEMES } from './page/themes/index.js';
+
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -113,6 +115,16 @@ function loadScript(file, themeOverride = null) {
       let scene = null;
       if (s.scene) {
         scene = { ...s.scene, elements: Object.fromEntries(Object.entries(s.scene.elements || {}).map(([id, el]) => [id, prepareVisual(el, base)])) };
+        // A board's own look (`theme:` on the scene or on a page); `--theme` draws everything in one.
+        const where = `${file}: video "${v.id}" segment "${s.id || k + 1}"`;
+        for (const x of [scene, ...(scene.pages || [])]) {
+          if (x.theme == null) continue;
+          if (!THEME_NAMES.includes(x.theme)) throw new Error(`${where}: theme must be one of ${THEME_NAMES.join(', ')}, not ${x.theme}`);
+        }
+        if (themeOverride) {
+          delete scene.theme;
+          if (scene.pages) scene.pages = scene.pages.map(({ theme: _t, ...pg }) => pg);
+        }
       }
       return { id: s.id || `s${k + 1}`, vo: String(s.vo).replace(/\s+/g, ' ').trim(), visuals, scene, beats: s.beats || [] };
     });
@@ -143,6 +155,17 @@ function loadScript(file, themeOverride = null) {
     if (!THEME_NAMES.includes(theme)) throw new Error(`${file}: theme must be one of ${THEME_NAMES.join(', ')}, not ${theme}`);
     if (!['off', 'small', 'karaoke'].includes(cap)) throw new Error(`${file}: captions must be off, small or karaoke, not ${cap}`);
     const pace = { ...PACE, ...doc.pace, ...v.pace };
+    // The brand chrome (logo plate, captions on a plate) and the phone layout: on unless the video is
+    // drawn only in navy or black, which keep their original look unless `brand: true`.
+    const used = new Set([theme]);
+    for (const sg of segments) for (const x of sg.scene ? [sg.scene, ...(sg.scene.pages || [])] : []) if (x.theme) used.add(x.theme);
+    const legacy = [...used].every((x) => x === 'navy' || x === 'black');
+    const brandChrome = v.brand ?? doc.brand ?? !legacy;
+    const phoneFit = v.phoneFit ?? doc.phoneFit ?? brandChrome;
+    if (used.size > 1) {
+      const off = [...used].filter((x) => !THEMES[x].mixable && x !== theme);
+      if (off.length) log(`${v.id}: ${off.join(', ')} is not made for mixing (its fonts or chrome differ from the brand); prefer sketchnote, crt or steps for a board's own theme`);
+    }
     for (const [k, val] of Object.entries(pace)) if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) throw new Error(`${file}: pace.${k} must be a number of seconds (or words), not ${JSON.stringify(val)}`);
     return {
       id: v.id,
@@ -153,6 +176,8 @@ function loadScript(file, themeOverride = null) {
       poster: v.poster,
       colors: { ...doc.colors, ...v.colors },
       theme,
+      brandChrome,
+      phoneFit,
       endCard,
       brands: [...brands],
       captions: v.captions ?? doc.captions ?? 'small',
@@ -402,6 +427,9 @@ async function main() {
     timeline.fps = o.fps;
     timeline.title = video.title;
     timeline.theme = video.theme;
+    timeline.brandChrome = video.brandChrome;
+    timeline.phoneFit = video.phoneFit;
+    timeline.warnings.push(...mixWarnings(timeline));
     assertLength(video.id, segs.map((s) => ({ id: s.id, duration: s.duration })), timeline.duration, MAX_SECONDS);
     const wordsTotal = segs.reduce((n, s) => n + s.words.length, 0);
     const speech = segs.reduce((n, s) => n + s.duration, 0);

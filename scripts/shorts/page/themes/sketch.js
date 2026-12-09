@@ -20,7 +20,8 @@
  */
 import * as M from './marker.js';
 import * as C from './chalk.js';
-import { clamp, lerp, seedOf } from './lib.js';
+import { clamp, lerp, mulberry, seedOf } from './lib.js';
+import { fromOklch, oklch } from './brand.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const IN = 0.42; // seconds: a pen flies in from its park before its first stroke
@@ -72,7 +73,10 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
   cv.after(top);
   const ictx = ink.getContext('2d');
   const tctx = top.getContext('2d');
-  const dry = !chalk ? ictx.createPattern(M.noiseTile(7), 'repeat') : null;
+  const dry = !chalk && !theme.marker ? ictx.createPattern(M.noiseTile(7), 'repeat') : null;
+  // Sketchnote (`marker: true`): each shape also gets translucent marker in a light tint of its colour
+  // and a grey marker shadow down-right; words stay the DOM's typeset hand (`handText: false`).
+  const HAND = theme.handText !== false;
   const PARK = [W + 260, H + 300];
   const LW = theme.lineWidth ?? 5;
 
@@ -196,6 +200,77 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
     return out;
   }
 
+  /** Where each line of an element's text sits (local frame): [[x0, bottom, x1]], read from the DOM. */
+  function textLines(node, rectOf) {
+    const rows = [];
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    let tn;
+    while ((tn = walker.nextNode())) {
+      if (!tn.data.trim()) continue;
+      const r = document.createRange();
+      r.selectNodeContents(tn);
+      for (const rect of r.getClientRects()) {
+        if (!rect.width) continue;
+        const [x, y, w, hh] = rectOf(rect);
+        const row = rows.find((q) => Math.abs(q[1] - (y + hh)) < hh * 0.5);
+        if (row) { row[0] = Math.min(row[0], x); row[2] = Math.max(row[2], x + w); } else rows.push([x, y + hh * 0.86, x + w]);
+      }
+    }
+    return rows.sort((a, b) => a[1] - b[1]);
+  }
+
+  /** A closed rounded rectangle as points (local frame). */
+  function roundPts(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    const p = [];
+    const arc = (cx, cy, a0) => { for (let i = 0; i <= 8; i++) { const a = a0 + (Math.PI / 2) * (i / 8); p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+    arc(x + w - r, y + r, -Math.PI / 2); arc(x + w - r, y + h - r, 0); arc(x + r, y + h - r, Math.PI / 2); arc(x + r, y + r, Math.PI);
+    return p;
+  }
+  const circlePts = (r) => Array.from({ length: 48 }, (_, i) => [r * Math.cos((i / 48) * Math.PI * 2), r * Math.sin((i / 48) * Math.PI * 2)]);
+
+  /** The light marker tint of a line colour: the same hue, light and clear (grey for a neutral). */
+  function tint(color) {
+    const hex = toHex(color);
+    const o = oklch(hex);
+    if (o.C < 0.035) return 'rgba(100,100,110,0.22)';
+    return fromOklch(0.9, Math.min(Math.max(o.C, 0.1), 0.16), o.h);
+  }
+
+  /**
+   * Marker on a shape: a row of broad translucent strokes at one angle, clipped to a slightly jittered
+   * outline, laid in `multiply`; then a grey marker shadow (the shape shifted down-right, minus itself).
+   * Adapted from Lemo-Opuscar's sketchnote demo (`markerDraw`, `dropShadow`; MIT, LEMO-NOTICE.md).
+   */
+  function markerShape(pts, seed, color, { shadow = 8, alpha = 0.85 } = {}) {
+    const out = [];
+    const R = mulberry(seed);
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const wMark = clamp((box[3] - box[1]) * 0.42, 10, 26);
+    const streaks = [];
+    const Rr = Math.hypot(box[2] - box[0], box[3] - box[1]) / 2 + wMark;
+    for (let o = -Rr; o < Rr; o += wMark * 0.62 * (0.85 + R() * 0.3)) streaks.push([o, wMark * (0.9 + R() * 0.18), (R() - 0.5) * 8, (R() - 0.5) * 12, (R() - 0.5) * 12, (R() - 0.5) * 4]);
+    const mk = (clip, minus, col, a, ang) => ({
+      g: { len: Math.max(40, (box[2] - box[0]) * 0.8), start: [box[0], box[1]], end: [box[2], box[3]], alpha: 1, w: 1, at: () => [box[0], box[1]], ease: (u) => u },
+      fill: { clip, minus, color: col, alpha: a, ang, streaks, cx: (box[0] + box[2]) / 2, cy: (box[1] + box[3]) / 2, R: Rr },
+    });
+    out.push(mk(pts, null, tint(color), alpha, -0.55));
+    if (shadow) out.push(mk(pts.map(([x, y]) => [x + shadow, y + shadow * 1.1]), pts, 'rgba(80,80,92,0.30)', 1, -0.55));
+    return out;
+  }
+
+  /** The marker of an element of a given kind (sketchnote). */
+  function markerFor(kind, ow, oh, seed, c, n, it) {
+    if (kind === 'chip') return markerShape(roundPts(-ow / 2, -oh / 2, ow, oh, n.classList.contains('font-mono') ? 12 : oh / 2), seed + 7, c, { shadow: 6 });
+    if (kind === 'node') return markerShape(roundPts(-ow / 2, -oh / 2, ow, oh, 22), seed + 7, c, { shadow: 9 });
+    if (kind === 'circle') return markerShape(circlePts(ow / 2), seed + 7, c, { shadow: 6 });
+    if (kind === 'bubble') return markerShape(roundPts(-ow / 2, -oh / 2, ow, oh, 24), seed + 7, c, { shadow: 7 });
+    if (kind === 'box' && it.spec.dashed === false) return markerShape(roundPts(-ow / 2, -oh / 2, ow, oh, 20), seed + 7, c, { shadow: 10, alpha: 0.32 });
+    return [];
+  }
+
   // --- per-element jobs ------------------------------------------------------------------------
   /** The drawable parts of an element: [{ key, strokes, dur }] in its local frame. */
   function buildParts(it) {
@@ -244,23 +319,35 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
         outline.push(...many(M.circle(x + w / 2, y + w / 2, w / 2, { w: Math.max(3, LW * 0.7), seed: seed + (j++) * 3, lap: 0.5 }), c));
       }
     }
+    if (theme.marker) outline.push(...markerFor(kind, ow, oh, seed, c, n, it));
     if (outline.length) parts.push({ key: 'show', strokes: outline });
     // List chips: each chip its own part (a gated item draws on its own beat).
     if (kind === 'list') {
       for (const ch of it.children || []) {
         const [x, y, w, h] = rectOf(ch.node.getBoundingClientRect());
         const cc = getComputedStyle(ch.node).color;
-        const strokes = pill(x, y, w, h, ch.node.classList.contains('font-mono') ? 12 : h / 2, seedOf(ch.id), { color: cc });
+        const rr = ch.node.classList.contains('font-mono') ? 12 : h / 2;
+        const strokes = pill(x, y, w, h, rr, seedOf(ch.id), { color: cc });
+        if (theme.marker) strokes.push(...markerShape(roundPts(x, y, w, h, rr), seedOf(ch.id) + 7, cc, { shadow: 5 }));
         strokes.push(...iconStrokes(ch.node, seedOf(ch.id) + 50, rectOf, cc));
-        strokes.push(...textStrokes(ch.node, seedOf(ch.id) + 90, k, rectOf));
+        if (HAND) strokes.push(...textStrokes(ch.node, seedOf(ch.id) + 90, k, rectOf));
         parts.push({ key: ch.gated ? `child:${ch.id}` : 'show', strokes });
       }
       const title = n.querySelector('.cv-list-title');
-      if (title) parts.push({ key: 'show', strokes: textStrokes(title, seed + 300, k, rectOf) });
+      if (title && HAND) parts.push({ key: 'show', strokes: textStrokes(title, seed + 300, k, rectOf) });
     }
     const icons = kind === 'list' ? [] : iconStrokes(n, seed + 500, rectOf, c);
     if (icons.length) parts.push({ key: 'show', strokes: icons });
-    if (kind !== 'list') {
+    if (kind !== 'list' && !HAND && kind === 'title') {
+      // A highlighter swash under the title's last line, in the brand orange, laid after it is written.
+      const lines = textLines(n, rectOf);
+      if (lines.length) {
+        const [x0, yb, x1] = lines[lines.length - 1];
+        const g = M.line(x0 - 8, yb - 6, x1 + 10, yb - 9, { w: 16, seed: seed + 77, bow: 0.004, jitter: 0.4 });
+        parts.push({ key: 'swash', strokes: [{ g, color: 'rgba(240,129,47,0.42)', swash: true }] });
+      }
+    }
+    if (kind !== 'list' && HAND) {
       const words = textStrokes(n, seed + 900, k, rectOf);
       if (kind === 'title' && it.spec.underline && words.lines.length) {
         const last = words.lines[words.lines.length - 1];
@@ -328,8 +415,43 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
   }
 
   // --- painting --------------------------------------------------------------------------------
+  function paintFill(ctx, s, f, alpha) {
+    const F = s.fill;
+    const path = (pts) => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); p.closePath(); return p; };
+    ctx.save();
+    ctx.clip(path(F.clip));
+    if (F.minus) { const p = path(F.clip); p.addPath(path(F.minus)); ctx.clip(p, 'evenodd'); }
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = alpha * F.alpha;
+    ctx.strokeStyle = F.color;
+    ctx.lineCap = 'round';
+    ctx.translate(F.cx, F.cy);
+    ctx.rotate(F.ang);
+    const stop = -F.R + 2 * F.R * f;
+    for (const [o, lw, bow, a, b, c] of F.streaks) {
+      if (o >= stop) break;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(-F.R + a, o);
+      ctx.quadraticCurveTo(0, o + bow, F.R + b, o + c);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function paint(ctx, s, f, alpha) {
     if (f <= 0) return;
+    if (s.fill) { paintFill(ctx, s, f, alpha); return; }
+    if (s.swash) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      M.ribbon(ctx, s.g, f * s.g.len, 1);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
     if (chalk) {
       ctx.globalAlpha = alpha;
       C.drawChalk(ctx, s.g, f, 2);
@@ -466,6 +588,7 @@ export function createSketch({ theme, cv, layer, W, H, colorOf }) {
           let S = v.shownAt;
           let a = v.a;
           if (p.key === 'text') S = v.textAt != null && v.textAt > v.shownAt ? v.textAt : outlineEnd;
+          else if (p.key === 'swash') S = v.shownAt + 0.9;
           else if (p.key.startsWith('child:')) { const c = v.childShown?.[p.key.slice(6)]; S = c?.at ?? null; a = v.a * (c?.a ?? 0); }
           if (a <= 0.002) continue;
           drawPart(ictx, p, S, t, a, segs, toCv);

@@ -5,6 +5,14 @@
 // (MIT). Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab. Full MIT notice: LEMO-NOTICE.md.
 // Changes: one flat frame-sized canvas instead of a world-sized board and classroom wall; no
 // tray, clock or chalk sticks; the whiteboard's ghost marks are our own few shapes.
+//
+// The sketchnote paper (grain specks, 26 px dot grid) is adapted from Lemo-Opuscar
+// styles/sketchnote/demo/index.html (`makeGrain`, `paper`); the steps paper (mottling, fibres,
+// warm multiply vignette) from styles/midcentury-toon/demo/engine/toon.js (`textures`,
+// `paperFinish`); the CRT glass (vignette, scanline period, unlit-glass colour, faint reflection,
+// rounded screen in a dark bezel) from the shader in styles/ascii-crt/demo/crt.js, redone in
+// Canvas 2D. All MIT, same notice. Changes: frame-sized and drawn once, no camera, no flicker,
+// no barrel distortion (the DOM above it is not warped).
 import { boardTile, circle, line, ribbon } from './marker.js';
 import { rng, n1 } from './chalk.js';
 import { clamp, mulberry } from './lib.js';
@@ -77,9 +85,62 @@ function chalkboard(c, W, H) {
   c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 3; c.strokeRect(F - 1.5, F - 1.5, W - 2 * F + 3, H - 2 * F + 3);
 }
 
-/** Paints the board of a hand-drawn theme into the frame's backdrop; other themes keep their CSS backdrop. */
+function sketchnote(c, W, H) {
+  // warm white paper, a faint grain anchored to the page, a light warm dot grid (26 px, 1.3 px dots)
+  c.fillStyle = '#fbfaf6'; c.fillRect(0, 0, W, H);
+  const R = mulberry(9);
+  for (let i = 0; i < (W * H) / 70; i++) { c.fillStyle = `rgba(90,80,60,${(0.015 + R() * 0.035).toFixed(3)})`; c.fillRect(R() * W, R() * H, 0.8 + R() * 1.8, 0.8 + R() * 1.8); }
+  c.fillStyle = 'rgba(150,144,132,0.5)';
+  const st = 26;
+  for (let y = 13; y < H; y += st) for (let x = 13; x < W; x += st) { c.beginPath(); c.arc(x, y, 1.3, 0, Math.PI * 2); c.fill(); }
+}
+
+function steps(c, W, H) {
+  // cream printing paper: soft mottling and fibres, a warm vignette in multiply
+  c.fillStyle = '#f3e9d4'; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'multiply';
+  c.drawImage(noiseLayer(Math.ceil(W / 40) + 2, Math.ceil(H / 40) + 2, 31, [214, 194, 159], 0.14), 0, 0, W, H);
+  c.globalCompositeOperation = 'source-over';
+  const R = mulberry(48);
+  for (let i = 0; i < (W * H) / 2600; i++) {
+    const x = R() * W, y = R() * H, a = R() * Math.PI * 2, l = 6 + R() * 16;
+    c.strokeStyle = R() < 0.5 ? 'rgba(90,80,60,0.14)' : 'rgba(255,255,245,0.35)'; c.lineWidth = 0.7;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a + 0.4) * l * 0.5, y + Math.sin(a + 0.4) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke();
+  }
+  c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.14;
+  const g = c.createRadialGradient(W / 2, H * 0.48, H * 0.45, W / 2, H * 0.5, Math.max(W, H) * 1.05);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(110,80,50,1)');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+}
+
+function crt(c, W, H) {
+  // unlit glass (never pure black), darker towards the corners, a faint reflection top left,
+  // fine scanlines (period 4 px, so they survive a phone's downscale), a rounded screen in a bezel
+  c.fillStyle = '#030504'; c.fillRect(0, 0, W, H);
+  const img = c.createImageData(W, H);
+  for (let y = 0; y < H; y++) {
+    const dy = (y / H - 0.5) * 2;
+    const scan = 1 - 0.32 * (0.5 - 0.5 * Math.cos((2 * Math.PI * y) / 4));
+    for (let x = 0; x < W; x++) {
+      const dx = (x / W - 0.5) * 2;
+      const vig = 1 - 0.55 * (0.35 * (dx * dx + dy * dy) + 0.9 * dx * dx * dy * dy);
+      const i = (y * W + x) * 4;
+      img.data[i] = 10 * vig * scan; img.data[i + 1] = 22 * vig * scan; img.data[i + 2] = 15 * vig * scan; img.data[i + 3] = 255;
+    }
+  }
+  c.putImageData(img, 0, 0);
+  const r = c.createRadialGradient(W * 0.22, H * 0.2, 10, W * 0.22, H * 0.2, Math.max(W, H) * 0.5);
+  r.addColorStop(0, 'rgba(210,255,225,0.05)'); r.addColorStop(1, 'rgba(210,255,225,0)');
+  c.fillStyle = r; c.fillRect(0, 0, W, H);
+  const B = 14, rad = 46;
+  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.roundRect(B, B, W - 2 * B, H - 2 * B, rad); c.fillStyle = '#0b0b0a'; c.fill('evenodd'); c.restore();
+  c.strokeStyle = 'rgba(117,230,164,0.10)'; c.lineWidth = 3; c.beginPath(); c.roundRect(B + 1.5, B + 1.5, W - 2 * B - 3, H - 2 * B - 3, rad); c.stroke();
+}
+
+/** Paints the board of a theme that draws its own (whiteboard, chalkboard, sketchnote, crt, steps) into a backdrop; other themes keep their CSS backdrop. */
 export function decorateBoard(theme, bg) {
-  const paint = { whiteboard, chalkboard }[theme];
+  const paint = { whiteboard, chalkboard, sketchnote, crt, steps }[theme];
   if (!paint || !bg) return;
   const W = window.innerWidth, H = window.innerHeight;
   const c = document.createElement('canvas');
