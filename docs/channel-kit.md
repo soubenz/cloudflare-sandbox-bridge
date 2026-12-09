@@ -37,8 +37,9 @@ Every video goes through the same steps. The owner approves where marked; nothin
 
 ## Previews and quality (owner rule)
 
-- **Always show the narrative.** Every time a preview or render is sent, the full narration text goes
-  with it, so the owner reads the words and watches the picture together.
+- **Narrative before video.** Follow the pipeline order: the owner reads and validates the
+  narrative (step 4) before any picture is drawn or rendered. No stills, clips or renders of a video
+  whose current text the owner hasn't approved; a changed line goes back to the owner first.
 - **Draft first.** Every preview is low quality: `render.mjs --draft` (half resolution, fast encode,
   a DRAFT tag), phone cut with the TikTok overlay.
 - **Full quality only on request.** Render at full quality (both formats, finish step) only when the
