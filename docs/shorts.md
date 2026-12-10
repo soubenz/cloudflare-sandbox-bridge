@@ -68,6 +68,7 @@ node scripts/shorts/render.mjs labs/see-how-tools-reach-an-agent/learn/short.yam
 | `--strict` | fail on hold warnings instead of printing them |
 | `--workers <n>` | browser pages drawing frames in parallel (default 3) |
 | `--theme <name>` | draw everything in this theme instead of the script's `theme:`, boards' own `theme:` included (to compare looks with `--at`, or a mixed video with its base look only) |
+| `--sfx <dir>` | mix the channel's [sound effects](#sound-effects) under the narration, from the sounds downloaded for this delivery into `<dir>`; without it, no effects and the same files as before |
 
 Output per video: `<id>-vertical.mp4`, `<id>-landscape.mp4`, `<id>-landscape.jpg`,
 `<id>.vtt`. A 2-minute video takes several minutes per format on 4 cores. Never commit a
@@ -293,6 +294,7 @@ A beat is `{ at, ... }` with one or more of:
 | `card: { kicker, title, hold }` | a brief title card between topics |
 | `run: terminalId` | the terminal types its command and prints its output |
 | `mark: [highlightIds]` | light highlights in a terminal or card |
+| `sfx: false` / `sfx: <role>` | no [sound effect](#sound-effects) for this beat / this role instead of the automatic one (a list for several) |
 
 Only one terminal shows at a time: the one run last. Its command line stays pinned at
 the top, and the output scrolls only to keep the latest highlight in view.
@@ -632,6 +634,90 @@ from the segment's `vo` (case, punctuation and spacing are ignored). That way a 
 edit can't silently go out with stale audio. Use one folder per video. Leading and
 trailing silence is trimmed, and pauses inside a clip are capped at `pace.maxPause`.
 
+## Sound effects
+
+Every channel video gets the same small set of sounds on the same kinds of beats: chalk as words and
+shapes appear, a duster wiping the board, the monitor coming up and going down, keys while a command
+types, a soft tone on red and green moments, a short sting on the hook title and the end card. The
+kit is `scripts/shorts/sfx-kit.json` (the same for every video; changed only with the owner's OK, see
+[channel-kit.md](channel-kit.md)), the code `scripts/shorts/sfx.mjs`. No music.
+
+**Where the sounds come from, and the licence.** The sounds are Epidemic Sound tracks, reached through
+the Higgsfield MCP tools: `search_sound_effects` (free), `preview_sound_effect` (to listen; uses up a
+preview allowance) and `download_sound_effect` (a signed MP3 link). One download covers **one track in
+one video**. Every new video, and every new version delivered to the owner (each draft sent, the
+final), needs a **fresh download**; never reuse another video's or an earlier delivery's link or
+file. Mixing corrections before a version is delivered may reuse its files. So the repository holds
+only the kit (each sound's Epidemic Sound id and how it is trimmed and levelled), never audio or
+links: the downloads live under `scripts/shorts/.cache/sfx/<video>/<delivery>/` (gitignored), with a
+`delivery.json` saying which video and which delivery they were downloaded for, when, and a SHA-256 of
+each file (never the link). It also records every render and finish that used them.
+
+**Per delivery (an agent step: downloads go through MCP).**
+
+1. `node scripts/shorts/sfx.mjs plan <short.yaml> --video <id> --delivery <name> [--from s --to s]`
+   makes the folder and prints the sounds this video (or this excerpt) uses, with their ids and the
+   command to save each. Name the delivery after what goes to the owner (`draft-20261210-gap`,
+   `final-20261212`).
+2. For each sound: call `mcp__Higgsfield__download_sound_effect` with its id (once; never retry an
+   uncertain failure automatically), then
+   `node scripts/shorts/sfx.mjs save <dir> <sound> '<url>'` with the link it returned. The link expires
+   (24 h for normal quality); use it at once.
+3. Render with `--sfx <dir>` (draft or final), and finish with the same `--sfx <dir>`. A render
+   refuses a folder made for another video, a sound that is missing or was not downloaded, a file that
+   is not the one recorded, or a sound the kit has since changed.
+
+The next delivery (a new draft, the final) starts again at step 1 with a new `--delivery` name.
+`node scripts/shorts/sfx.mjs events <short.yaml>` prints every effect the beats call for, with its
+time and why (no audio, no download). For the owner to audition the kit,
+`node scripts/shorts/sfx.mjs plan --audition --delivery <name>`, the downloads, then
+`node scripts/shorts/sfx.mjs audition <dir> <out.mp3>` writes a sound sheet: every role once in a
+row, a silent gap between, at the kit's relative levels lifted together to about -20 LUFS.
+
+**Which beat gets which sound** (`sfxEvents` in sfx.mjs, from the timeline `--check` writes):
+
+| role | when |
+|---|---|
+| `intro` | the hook title (a `visible` title on the first page), from the first frame; it has no chalk of its own |
+| `chalk.write` | a word written on: a `show` of a title, text, chip, bubble, list, card or panel, for its write-on time; a page whose `visible` things include words, as it opens |
+| `chalk.draw` | a shape drawn: box, stack, node, icon, arrow, bar, figure, bracket; staggered shapes are one longer stroke |
+| `chalk.tap` | a stamp, a dot, or a one- or two-letter text (`?`, `×2`) |
+| `chalk.scribble` | `scribble` and `strike` |
+| `erase` | a page break with `transition: erase` (the default); fades, slides and zooms are silent |
+| `monitor.on` / `monitor.off` | the board gives way to the terminal (`surface: terminal`, as the monitor pops up) / comes back |
+| `typing` | `run`: from the first typed character to the last |
+| `fail` | red is failure: a red terminal highlight as its first line prints, a red element shown, something turned red, a packet dropped. At most one every 3 s |
+| `success` | a green highlight as its last line prints (the run that passed), something turned green. At most one every 3 s |
+| `outro` | the end card |
+
+While the terminal covers the board, board things are silent; back on the board, they are heard once
+the monitor has closed. A beat's `sfx: false` silences it and `sfx: <role>` (or a list) replaces
+what it would get, for the rare beat the rules get wrong; no per-video hand placement is needed.
+
+**Levels.** Each role has a level in the kit (`lufs`): the loudness of one event, measured over the
+event itself, against the voice at -14 LUFS. Chalk sits at -30 to -29, the transitions (erase,
+monitor) at -27 to -28, fail and success at -29, the intro and outro stings at -24. Every event is set
+to its level on its own (a quiet stretch of a take is lifted, at most 6-8 dB), its clicks (a chalk
+tap, a key, the duster landing) are held under a peak ceiling (-12 to -10 dBFS against a -14 LUFS
+voice, the bed as a whole under -9), and the bed drops a further 4 dB while the voice speaks (a 10 ms
+envelope of the narration, 50 ms attack, 350 ms release). Each role takes its start points in the
+sound from `offsets` in turn, so the same sound repeated a few seconds apart does not sound the same;
+`length` (or the event's own time, between `min` and `max`), `fadeIn`/`fadeOut` and an ffmpeg
+`filter` per sound (a high- and low-pass) finish it. The narration is never changed: where the sum would
+pass -0.2 dBFS only the bed gives way. Then the existing loudness pass runs on the mix: the render's
+`loudnorm` (drafts and excerpts measure the same with and without effects: the reindex excerpt
+29.3-59.4 s reads -16.2 LUFS either way), and in the finish step the polished narration and the bed
+go through one more SoundCraft master stage (gain to the target, maximizer at -1.5 dBFS), so the MP4s
+end at -14 LUFS and -1 dBTP or lower. The finish step writes `<id>-sfx.wav` (the bed as mixed) and
+`<id>-mix.wav` (what is in the MP4s, on the FilmCraft A1 track) next to `<id>-narration.wav`.
+
+**Without `--sfx`** render and finish do exactly what they did before: no kit is read and the files
+are byte for byte the same (a navy draft excerpt was compared, MD5 equal).
+
+**The kit (2026-12-10).** Chosen for one room: real chalk on a slate board from two Epidemic Sound
+chalk sessions, a felt duster, a quiet laptop keyboard, and three soft synth tones in the same warm
+colour; nothing cartoonish. Each sound's reason is in `sfx-kit.json` (`why`).
+
 ## Checking the result
 
 - Run `--at` at a few beat times and look at the PNGs in both formats: nothing clipped
@@ -670,6 +756,7 @@ node scripts/shorts/finish.mjs labs/see-how-tools-reach-an-agent/learn/short.yam
 | `--fc-export <id>\|none` | export this video's vertical sequence from FilmCraft too, and compare it with the ffmpeg-muxed MP4 (default: the first video; about 5 minutes) |
 | `--no-filmcraft` | audio pass only |
 | `--fetch-tools` | ignore installed CLIs and use the pinned download under `scripts/shorts/.tools/` |
+| `--sfx <dir>` | mix the [sound effects](#sound-effects) of this delivery under the polished narration, then one master pass to the target (see below) |
 
 **Tools.** It needs `soundcraft-cli` and `filmcraft-cli` **0.15.0**. It looks on `PATH`, then in
 `/opt/craft/<app>/bin` (where `scripts/setup-cloud-env.sh` installs them). If neither has the

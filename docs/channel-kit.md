@@ -13,6 +13,7 @@ with the owner's OK.
 | Frame | Phone first (1080x1920). Everything inside the TikTok safe area (x 54-930, y 150-1400); `--check` warns otherwise. Widescreen is a second cut of the same script. |
 | Voice | One narrator for every video: `voice: workers-ai:arcas` until the owner picks a better one (an ElevenLabs voice needs the connector signed in). When the voice changes, re-voice the whole channel, never mix. |
 | Music | None for now. If the owner picks a track, one licensed bed for every video, low under the voice (about -28 LUFS), same intro sting and end. |
+| Sound effects | The kit in `scripts/shorts/sfx-kit.json`, the same for every video, placed automatically on the beats (chalk, eraser, monitor, typing, soft fail/success tones, intro and end stings; docs/shorts.md "Sound effects"). Epidemic Sound through MCP: a fresh download per delivery (each draft sent, the final), never committed, never reused across videos or deliveries. |
 | Pace | The house defaults in docs/shorts.md "Pace" (no per-video overrides that make it faster). About 150-180 words a minute; short breaths between sentences, never long stops; each new thing on screen holds at least 2 s. |
 | Length | At most 3 minutes, one idea per video. |
 | Words | docs/video-prompt.md: hooks name the topic plainly; real technical terms, each glossed once; no mirrored contrasts, dramatic fragments, punchline endings, colon reveals or synonym swapping. |

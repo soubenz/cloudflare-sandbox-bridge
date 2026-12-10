@@ -16,6 +16,9 @@
  *   --no-filmcraft       skip the FilmCraft hand-off
  *   --fetch-tools        ignore installed CLIs and use the pinned release under scripts/shorts/.tools/
  *   --cache <dir>        narration cache (default: scripts/shorts/.cache)
+ *   --sfx <dir>          the channel's sound effects (sfx.mjs): mixed under the polished narration from the
+ *                        sounds freshly downloaded for this delivery into <dir>, then one master pass to the
+ *                        target; without it, no effects (the narration alone, as before)
  *
  * Needs ffmpeg/ffprobe, and soundcraft-cli and filmcraft-cli 0.15.0: found on PATH, under
  * /opt/craft/<app>/bin (scripts/setup-cloud-env.sh puts them there), or downloaded from the
@@ -27,6 +30,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { arch } from 'node:os';
+import { maxMomentary, loudness as lufsOf, mixUnder, noteUse, prepareSfx, renderBed, summarize } from './sfx.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TOOLS = join(HERE, '.tools');
@@ -61,7 +65,7 @@ const CHAIN = {
 };
 
 function args(argv) {
-  const o = { file: null, in: join(HERE, '.out'), out: null, video: null, lufs: -14, truePeak: -1, fcExport: null, filmcraft: true, fetchTools: false, cache: join(HERE, '.cache') };
+  const o = { sfx: null, file: null, in: join(HERE, '.out'), out: null, video: null, lufs: -14, truePeak: -1, fcExport: null, filmcraft: true, fetchTools: false, cache: join(HERE, '.cache') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--in') o.in = resolve(argv[++i]);
@@ -73,10 +77,11 @@ function args(argv) {
     else if (a === '--no-filmcraft') o.filmcraft = false;
     else if (a === '--fetch-tools') o.fetchTools = true;
     else if (a === '--cache') o.cache = resolve(argv[++i]);
+    else if (a === '--sfx') o.sfx = resolve(argv[++i]);
     else if (!a.startsWith('--') && !o.file) o.file = resolve(a);
     else throw new Error(`unknown option ${a}`);
   }
-  if (!o.file) throw new Error('usage: node scripts/shorts/finish.mjs <short.yaml> [--in dir] [--out dir] [--video id] [--lufs -14] [--true-peak -1] [--fc-export id|none] [--no-filmcraft] [--fetch-tools]');
+  if (!o.file) throw new Error('usage: node scripts/shorts/finish.mjs <short.yaml> [--in dir] [--out dir] [--video id] [--lufs -14] [--true-peak -1] [--fc-export id|none] [--no-filmcraft] [--fetch-tools] [--sfx dir]');
   o.out ??= join(o.in, 'finished');
   return o;
 }
@@ -181,8 +186,8 @@ function scBounce(sc, lines, outWav, work, save) {
 }
 
 /** Decoded audio as mono float samples (channel 0, or the mono file), optionally filtered. */
-function pcm(file, filter) {
-  const af = ['pan=mono|c0=c0', filter].filter(Boolean).join(',');
+function pcm(file, filter, channel = 0) {
+  const af = [`pan=mono|c0=c${channel}`, filter].filter(Boolean).join(',');
   const buf = sh('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', file, '-map', '0:a:0', '-af', af, '-ar', String(RATE), '-f', 'f32le', '-'], { binary: true }).stdout;
   return new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
 }
@@ -319,6 +324,68 @@ function polish(o, sc, id, raw, dir, work) {
   return { before, src, out, report: r, passes, ceiling, deEss };
 }
 
+/**
+ * Sound effects (--sfx): the effects bed under the polished narration (each role at its kit level
+ * against the voice, ducked while it speaks), then the same master stage as the narration's (a gain to
+ * the target and the maximizer as the ceiling), found in 2-3 bounces. Writes <id>-sfx.wav (the bed as
+ * mixed) and <id>-mix.wav (what goes into the MP4s).
+ */
+function sfxPass(o, sc, id, p, raw, timeline, dir, work) {
+  const sfx = prepareSfx(o.sfx, timeline, id);
+  // The polished narration is a mono voice panned into stereo: both channels carry the same signal.
+  const L = pcm(p.out);
+  const Rch = pcm(p.out, null, 1);
+  const voiceLufs = lufsOf(L);
+  const bed = renderBed(sfx.placed, sfx.decoded, sfx.gains, { length: L.length / RATE, voiceLufs, kit: sfx.kit, voice: pcm(raw) });
+  const left = mixUnder(L, bed);
+  const right = mixUnder(Rch, bed);
+  const stereo = new Float32Array(left.length * 2);
+  for (let i = 0; i < left.length; i++) { stereo[2 * i] = left[i]; stereo[2 * i + 1] = right[i]; }
+  const src = join(work, `${id}-mix-raw.wav`);
+  writeFileSync(src, wav32(stereo, 2));
+  writeFileSync(join(dir, `${id}-sfx.wav`), wav32(bed, 1));
+  const out = join(dir, `${id}-mix.wav`);
+  let trim = 0;
+  let r;
+  const passes = [];
+  for (let pass = 1; pass <= 4; pass++) {
+    r = scBounce(sc, [
+      `file.import_audio ${JSON.stringify({ path: src })}`,
+      `track.new ${JSON.stringify({ kind: 'master', format: 'stereo', name: 'Master' })}`,
+      `mix.insert ${JSON.stringify({ track: 4, slot: 0, plugin: 'gain' })}`,
+      `mix.insert_params ${JSON.stringify({ track: 4, slot: 0, params: { gain: Number(trim.toFixed(2)) } })}`,
+      `mix.insert ${JSON.stringify({ track: 4, slot: 1, plugin: 'maximizer' })}`,
+      `mix.insert_params ${JSON.stringify({ track: 4, slot: 1, params: { threshold: 0, ceiling: CHAIN.ceiling, release: 50 } })}`,
+    ], out, work);
+    passes.push({ trim: Number(trim.toFixed(2)), lufs: Number(r.lufs.toFixed(2)), truePeak: Number(r.true_peak_db.toFixed(2)) });
+    if (Math.abs(r.lufs - o.lufs) <= 0.15) break;
+    trim += o.lufs - r.lufs;
+  }
+  if (Math.abs(r.lufs - o.lufs) > 0.3) throw new Error(`${id}: the mix with sound effects reached ${r.lufs.toFixed(2)} LUFS, not ${o.lufs}: ${JSON.stringify(passes)}`);
+  noteUse(o.sfx, `finish ${id} (${dir})`);
+  const g = 10 ** (passes.at(-1).trim / 20);
+  return {
+    out,
+    delivery: sfx.delivery.delivery,
+    events: summarize(sfx.placed),
+    passes,
+    // How loud the effects sit against the voice, in the final mix: the bed alone, after the master gain.
+    bed: { integratedLufs: Number((lufsOf(bed.map((x) => x * g)) + 3).toFixed(1)), loudestMomentaryLufs: Number((maxMomentary(bed.map((x) => x * g)) + 3).toFixed(1)) },
+    voiceLufs: Number((voiceLufs + 3 + passes.at(-1).trim).toFixed(1)),
+  };
+}
+
+/** A float WAV (32-bit, 48 kHz) of interleaved samples. */
+function wav32(samples, channels) {
+  const data = Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVE', 8);
+  h.write('fmt ', 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(3, 20); h.writeUInt16LE(channels, 22);
+  h.writeUInt32LE(RATE, 24); h.writeUInt32LE(RATE * 4 * channels, 28); h.writeUInt16LE(4 * channels, 32); h.writeUInt16LE(32, 34);
+  h.write('data', 36); h.writeUInt32LE(data.length, 40);
+  return Buffer.concat([h, data]);
+}
+
 function mux(video, wav, out) {
   // The narration WAV can end a few samples before the render's own audio track (which the render
   // pads to the video); pad it with silence to that length so the muxed audio keeps its duration.
@@ -346,10 +413,10 @@ function fcRun(fc, steps, work, name, project, saveAs) {
   return lines;
 }
 
-function filmcraft(fc, id, dir, timeline, marks, work) {
+function filmcraft(fc, id, dir, timeline, marks, work, mixed = false) {
   const proj = join(dir, `${id}.fcproj`);
   rmSync(proj, { force: true });
-  const media = { vertical: join(dir, `${id}-vertical.mp4`), landscape: join(dir, `${id}-landscape.mp4`), wav: join(dir, `${id}-narration.wav`) };
+  const media = { vertical: join(dir, `${id}-vertical.mp4`), landscape: join(dir, `${id}-landscape.mp4`), wav: join(dir, mixed ? `${id}-mix.wav` : `${id}-narration.wav`) };
   const first = fcRun(fc, [
     { id: 'file.newSequence', params: { name: `${id} vertical`, width: 1080, height: 1920, fps: 30, sampleRate: RATE, video: 1, audio: 2 } },
     { id: 'file.import', params: { paths: [media.vertical, media.landscape, media.wav] } },
@@ -364,7 +431,7 @@ function filmcraft(fc, id, dir, timeline, marks, work) {
     { id: 'captions.import', params: { path: join(dir, `${id}.vtt`), name: 'English' } },
     { id: 'captions.setTrack', params: { track: 'C1', language: 'en' } },
     { id: 'timeline.setTrack', params: { track: 'V1', name: 'Picture' } },
-    { id: 'timeline.setTrack', params: { track: 'A1', name: 'Narration (SoundCraft)' } },
+    { id: 'timeline.setTrack', params: { track: 'A1', name: mixed ? 'Narration + sound effects (SoundCraft)' : 'Narration (SoundCraft)' } },
     { id: 'timeline.setTrack', params: { track: 'A2', name: 'Music (empty)' } },
     ...marks.map((m) => ({ id: 'markers.add', params: { target: 'program', time: Math.round(m.t * TICKS), name: m.name, comment: m.comment, color: m.color } })),
     ...(format === 'vertical' ? [
@@ -458,13 +525,17 @@ async function main() {
     };
     if (audio.samples.raw !== audio.samples.processed) throw new Error(`${id}: processed narration has ${audio.samples.processed} samples, raw ${audio.samples.raw}`);
     if (audio.lagSamples.some((l) => l.lag !== 0)) throw new Error(`${id}: processed narration is shifted: ${JSON.stringify(audio.lagSamples)}`);
+    // 1b. Sound effects (--sfx): the bed under the polished narration, one master pass to the target.
+    const sfx = o.sfx ? sfxPass(o, sc, id, p, raw, timeline, dir, work) : null;
+    if (sfx) log(`  sound effects (delivery "${sfx.delivery}"): ${Object.entries(sfx.events).map(([r, n]) => `${r} ${n}`).join(', ')}; bed ${sfx.bed.integratedLufs} LUFS (loudest 400 ms ${sfx.bed.loudestMomentaryLufs}) under the voice at ${sfx.voiceLufs}`);
+    const finalWav = sfx ? sfx.out : p.out;
 
     // 2. Replace the audio in each MP4, video copied.
     const mp4 = {};
     for (const f of formats) {
       const src = join(o.in, `${id}-${f}.mp4`);
       const dst = join(dir, `${id}-${f}.mp4`);
-      mux(src, p.out, dst);
+      mux(src, finalWav, dst);
       const [a, b] = [probe(src), probe(dst)];
       const pb = pcm(dst);
       const lowB = pcm(dst, SYNC_BAND);
@@ -504,12 +575,12 @@ async function main() {
     // 3. FilmCraft hand-off.
     let handoff = null;
     if (fc) {
-      handoff = filmcraft(fc, id, dir, timeline, marks, work);
+      handoff = filmcraft(fc, id, dir, timeline, marks, work, Boolean(sfx));
       handoff.markersFromTimeline = { pageBreaks: marks.length - cues.length, cueWords: cues.length };
       if (id === fcExport) handoff.roundTrip = roundTrip(fc, id, dir, handoff.seqV, cues, work);
       log(`  filmcraft: ${handoff.project} (${handoff.markers} markers, ${handoff.captions.join('/')} captions)`);
     }
-    const report = { id, duration: timeline.duration, narration: audio, mp4, filmcraft: handoff };
+    const report = { id, duration: timeline.duration, narration: audio, sfx, mp4, filmcraft: handoff };
     writeFileSync(join(dir, 'report.json'), JSON.stringify(report, null, 1));
     summary.push(report);
   }

@@ -46,7 +46,10 @@ labs/*/checks/grader-*
 
 # scripts/shorts/render.mjs: cached narration (TTS clips, word timings), build
 # scratch and default output. Regenerated on demand; never commit a rendered video.
+# .cache/sfx/ holds the sound effects downloaded for one delivery (Epidemic Sound,
+# licensed per video and per delivered version): never commit them or their links.
 scripts/shorts/.cache/
+scripts/shorts/.cache/sfx/
 scripts/shorts/.out/
 # scripts/shorts/finish.mjs: the pinned SoundCraft/FilmCraft releases it downloads when
 # the CLIs are not installed. Third-party binaries, fetched and checksum-verified on demand.

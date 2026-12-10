@@ -44,14 +44,19 @@ Track where the video is and say it in one line when you report.
    clip of the most telling passage (`--draft --from <s> --to <s> --formats vertical`) and lay the
    app overlay on it:
    `node scripts/shorts/preview/app-preview.mjs <clip.mp4> <clip-app.mp4> --caption "<hook> #tags"`.
-   Send the owner only `<clip-app.mp4>`. (Design and new features: Opus. Applying an approved script,
-   cues and timing: Sonnet.)
+   Send the owner only `<clip-app.mp4>`. The clip carries the channel's sound effects: before each
+   draft you send, download the kit fresh for it (`node scripts/shorts/sfx.mjs plan <yaml> --video <id>
+   --delivery <name> --from <s> --to <s>`, then `download_sound_effect` and `sfx.mjs save` per sound;
+   docs/shorts.md "Sound effects") and render with `--sfx <dir>`. Never reuse another video's or an
+   earlier delivery's files. (Design and new features: Opus. Applying an approved script, cues and
+   timing: Sonnet.)
 6. **Tune.** Each owner note sends you back as far as it needs: research (3), words (4, then
    re-approval), or visuals/pace (5). Re-render the draft clip, send it, repeat. Put every lesson
    into the shared docs above so the next video starts better. (Open-ended notes: Opus; specific
    fixes: Sonnet.)
 7. **Build it.** Only when the owner says so: full render at full quality, phone first then
-   widescreen, `--workers 3`, then `node scripts/shorts/finish.mjs <yaml> --in <out>`. Check
+   widescreen, `--workers 3`, then `node scripts/shorts/finish.mjs <yaml> --in <out>`, both with
+   `--sfx <dir>` from a fresh download of the kit for the final (a new `--delivery`). Check
    duration (at most 180 s), audio, loudness and a few frames; deliver the phone cut with the app
    overlay plus the clean files and the FilmCraft project. (Sonnet.)
 

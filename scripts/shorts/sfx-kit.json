@@ -1,0 +1,87 @@
+{
+ "version": 1,
+ "about": "The channel's sound effects kit (docs/shorts.md, 'Sound effects'). Epidemic Sound ids only, never audio or links: every video, and every version delivered to the owner, downloads its own copy with download_sound_effect. Levels are LUFS over each sound as it plays, against the voice at voiceLufs; the effects drop duck.db more while the voice speaks.",
+ "voiceLufs": -14,
+ "auditionLufs": -20,
+ "peak": -12,
+ "bedPeak": -9,
+ "duck": { "db": 4, "threshold": -30, "attack": 0.05, "release": 0.35 },
+ "sounds": {
+  "chalk-write": {
+   "id": "epidemic_sound:0678db83-4226-48af-a324-138e6834ab0c",
+   "title": "Objects, Writing, Chalk Stick, Write On Chalk Board",
+   "why": "one long take of real handwriting in chalk: a soft tap at each word, little squeak, so many start points sound different",
+   "filter": "highpass=f=120,lowpass=f=9000"
+  },
+  "chalk-draw": {
+   "id": "epidemic_sound:175d6e29-b94d-4c22-b7b9-046f063bae45",
+   "title": "Chalk, Draw Shape On Blackboard 04",
+   "why": "three separate shape strokes on the same kind of board, each about the length of a box being drawn",
+   "filter": "highpass=f=120,lowpass=f=8000"
+  },
+  "chalk-tap": {
+   "id": "epidemic_sound:c2768f0e-be55-49cb-8d18-9fbb02fcef0c",
+   "title": "Chalk Stick, Single Stroke On Chalk Board 02",
+   "why": "one short chalk mark from the same chalk-stick session as the writing: a stamp or a dot, nothing more",
+   "filter": "highpass=f=120,lowpass=f=9000"
+  },
+  "chalk-scribble": {
+   "id": "epidemic_sound:a7cd972a-072a-4b90-b101-5a3bbb4cbe59",
+   "title": "Objects, Writing, Chalk, Scribble",
+   "why": "a real chalk scribble, quick back-and-forth strokes like the red zigzag; bright, so it is low-passed",
+   "filter": "highpass=f=150,lowpass=f=7000"
+  },
+  "eraser": {
+   "id": "epidemic_sound:4610803d-4530-4a23-9451-73bc96dbc46e",
+   "title": "Objects, Writing, Blackboard Rubber Duster, Rub, Remove Chalk From Blackboard",
+   "why": "a real felt duster rubbed over a blackboard, in single strokes about as long as a page wipe; no whoosh",
+   "filter": "highpass=f=100,lowpass=f=9000"
+  },
+  "monitor": {
+   "id": "epidemic_sound:b23d695b-9e71-4db1-bebb-d0afbb38d7ee",
+   "title": "User Interface, Motion, Menu Window, Open & Close, Futuristic Tech",
+   "why": "a matched pair from one take: a soft rising swish as the window opens and its falling twin as it closes; low-passed to take the shine off",
+   "filter": "highpass=f=150,lowpass=f=6500"
+  },
+  "typing": {
+   "id": "epidemic_sound:a00a407b-f285-4d7f-8b48-5c8197899427",
+   "title": "Computers, Keyboard & Mouse, Keyboard, Macbook Pro, Typing, Soft, Normal Speed",
+   "why": "a quiet laptop keyboard at a normal pace, close to the 16 characters a second the terminal types; no clacky mechanical keys",
+   "filter": "highpass=f=150"
+  },
+  "fail": {
+   "id": "epidemic_sound:17f72d25-b4a6-4d8f-addc-f446ee8b3cb7",
+   "title": "User Interface, Beep, Error Tone, Soft",
+   "why": "a low, round two-note tone (about 600 Hz) that says 'no' without an alarm or a buzzer; two takes in the file, used in turn"
+  },
+  "success": {
+   "id": "epidemic_sound:ca606dde-a0ba-4749-beb3-40e412003ce6",
+   "title": "User Interface, Alert, Tonal, Soft Confirm Chime",
+   "why": "a soft, short confirm chime with a gentle attack; no fanfare"
+  },
+  "intro": {
+   "id": "epidemic_sound:8efe7cc0-3d48-466d-9c85-d9419900691e",
+   "title": "Musical, Synthesized, Logo, Short, Tonal, Synth, Startup, Warm Chord",
+   "why": "one warm synth chord that opens and decays: a sting for the hook title, not a jingle"
+  },
+  "outro": {
+   "id": "epidemic_sound:4b4fc6ce-dcf2-4f03-95e8-b96c6e7e959a",
+   "title": "User Interface, Alert, Alert, Mallet, Synth, Warm, Soft, Positive",
+   "why": "a warm mallet phrase that resolves: the end card's full stop, in the same soft synth colour as the intro"
+  }
+ },
+ "roles": {
+  "intro":          { "sound": "intro",          "lufs": -24, "offsets": [0],   "length": 2.8, "fadeIn": 0.01, "fadeOut": 1.0 },
+  "chalk.write":    { "sound": "chalk-write",    "lufs": -30, "peak": -10, "spread": 8, "offsets": [1.25, 5.45, 2.05, 8.65, 12.93, 11.48, 6.45, 2.85], "length": 1.0, "min": 0.5, "max": 1.8, "fadeIn": 0.01, "fadeOut": 0.12 },
+  "chalk.draw":     { "sound": "chalk-draw",     "lufs": -30, "offsets": [0, 1.0, 1.9],  "length": 0.7, "min": 0.5, "max": 1.4, "fadeIn": 0.01, "fadeOut": 0.12 },
+  "chalk.tap":      { "sound": "chalk-tap",      "lufs": -30, "peak": -10, "offsets": [0],   "length": 0.35, "fadeIn": 0.003, "fadeOut": 0.15 },
+  "chalk.scribble": { "sound": "chalk-scribble", "lufs": -29, "offsets": [0.4, 4.3, 2.1, 9.1, 6.4, 11.4], "length": 0.7, "max": 1.0, "fadeIn": 0.02, "fadeOut": 0.15 },
+  "erase":          { "sound": "eraser",         "lufs": -27, "peak": -10, "spread": 8, "offsets": [0.14, 1.1, 3.66, 1.8, 5.01, 2.53, 7.44], "length": 0.75, "max": 0.9, "fadeIn": 0.03, "fadeOut": 0.2 },
+  "monitor.on":     { "sound": "monitor",        "lufs": -27, "offsets": [0],   "length": 1.1, "fadeIn": 0.02, "fadeOut": 0.3 },
+  "monitor.off":    { "sound": "monitor",        "lufs": -28, "offsets": [1.62], "length": 1.2, "fadeIn": 0.02, "fadeOut": 0.3 },
+  "typing":         { "sound": "typing",         "lufs": -30, "peak": -11, "spread": 8, "offsets": [0.0, 2.0, 4.6, 1.0], "length": 1.2, "min": 0.4, "max": 2.4, "fadeIn": 0.01, "fadeOut": 0.1 },
+  "fail":           { "sound": "fail",           "lufs": -29, "offsets": [0, 2.22], "length": 1.2, "fadeIn": 0.005, "fadeOut": 0.4, "spacing": 3 },
+  "success":        { "sound": "success",        "lufs": -29, "offsets": [0],   "length": 1.8, "fadeIn": 0.01, "fadeOut": 0.6, "spacing": 3 },
+  "outro":          { "sound": "outro",          "lufs": -24, "offsets": [0],   "length": 2.8, "fadeIn": 0.005, "fadeOut": 0.8 }
+ }
+}

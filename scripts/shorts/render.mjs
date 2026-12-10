@@ -22,6 +22,8 @@
  *                        CRF 30, AAC 96k, a DRAFT tag burnt in; files end in -draft (draft.mjs)
  *   --theme <name>       draw everything in this theme instead of the script's, boards' own `theme:` included
  *                        (navy, black, whiteboard, chalkboard, mechanism, sketchnote, crt, steps, studio)
+ *   --sfx <dir>          mix the channel's sound effects (sfx.mjs, sfx-kit.json) under the narration, from the
+ *                        sounds freshly downloaded for this delivery into <dir>; without it, no effects
  *
  * Writes <id>-vertical.mp4, <id>-landscape.mp4, a poster frame
  * <id>-landscape.jpg and a WebVTT sidecar <id>.vtt (captions for embedding). Narration (and its Whisper word timings) is made once
@@ -30,7 +32,7 @@
  */
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
@@ -42,6 +44,7 @@ import { ICON_NAMES } from './page/canvas.js';
 import { mixWarnings, THEME_NAMES, THEMES } from './page/themes/index.js';
 import { designApplies, designWarnings, sampleTimes } from './design.mjs';
 import { addDraftTag, DRAFT, draftTagBox } from './draft.mjs';
+import { loudness, mixUnder, noteUse, prepareSfx, renderBed, summarize } from './sfx.mjs';
 
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -55,7 +58,7 @@ const PAD_OUT = 0.08;
 const log = (...a) => console.error(...a);
 
 function args(argv) {
-  const o = { draft: false, theme: null, file: null, video: null, formats: Object.keys(FORMATS), out: join(HERE, '.out'), stills: 0, at: null, check: false, strict: false, workers: 3, fps: 30, cache: join(HERE, '.cache') };
+  const o = { sfx: null, draft: false, theme: null, file: null, video: null, formats: Object.keys(FORMATS), out: join(HERE, '.out'), stills: 0, at: null, check: false, strict: false, workers: 3, fps: 30, cache: join(HERE, '.cache') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => argv[++i];
@@ -73,6 +76,7 @@ function args(argv) {
     else if (a === '--cache') o.cache = resolve(val());
     else if (a === '--theme') o.theme = val();
     else if (a === '--draft') o.draft = true;
+    else if (a === '--sfx') o.sfx = resolve(val());
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else o.file = resolve(a);
   }
@@ -395,7 +399,7 @@ async function auditDesign(o, timeline) {
   return out;
 }
 
-async function renderFormat(o, video, format, timeline, needed, audio, browser) {
+async function renderFormat(o, video, format, timeline, needed, audio, browser, sfx = null) {
   const tag = `${video.id}-${format}${o.draft ? '-draft' : ''}`;
   const stillTimes = o.at ? [...o.at] : [];
   if (!o.at && o.stills > 0) {
@@ -442,11 +446,25 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser) 
   const chunks = Array.from({ length: n }, (_, k) => ({ from: R.first + k * per, to: R.first + Math.min(frames, (k + 1) * per), file: join(work, `chunk-${k}.mp4`) })).filter((c) => c.from < c.to);
   await Promise.all(chunks.map((c) => renderChunk(browser, format, timeline, needed, o.fps, c.from, c.to, c.file, tick, o.draft)));
   writeFileSync(join(work, 'chunks.txt'), chunks.map((c) => `file '${c.file}'`).join('\n'));
+  // Sound effects (--sfx): the narration of this span with the effects bed under it, cut here, so the
+  // bed is the span's (an effect that started before --from plays on from the right point).
+  let audioIn = audio;
+  let cutAudio = excerpt;
+  if (sfx) {
+    const a = Math.round(R.start * SAMPLE_RATE);
+    const n = Math.round(R.length * SAMPLE_RATE);
+    const voice = new Float32Array(n);
+    voice.set(sfx.narration.subarray(a, Math.min(sfx.narration.length, a + n)));
+    const bed = renderBed(sfx.placed, sfx.decoded, sfx.gains, { from: R.start, length: R.length, voiceLufs: sfx.voiceLufs, kit: sfx.kit, voice });
+    audioIn = join(work, 'narration-sfx.wav');
+    writeFileSync(audioIn, wavFile(mixUnder(voice, bed)));
+    cutAudio = false;
+  }
   const mp4 = join(o.out, excerpt ? `${tag}-${R.start.toFixed(1)}-${(R.start + R.length).toFixed(1)}s.mp4` : `${tag}.mp4`);
   await ffmpeg([
     '-f', 'concat', '-safe', '0', '-i', join(work, 'chunks.txt'),
-    ...(excerpt ? ['-ss', R.start.toFixed(6), '-t', R.length.toFixed(6)] : []),
-    '-i', audio,
+    ...(cutAudio ? ['-ss', R.start.toFixed(6), '-t', R.length.toFixed(6)] : []),
+    '-i', audioIn,
     '-map', '0:v', '-map', '1:a',
     '-c:v', 'copy',
     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000',
@@ -457,6 +475,7 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser) 
   ]);
   const probe = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4]).toString().trim();
   log(`${tag}: wrote ${mp4} (${Number(probe).toFixed(2)} s)`);
+  if (sfx) noteUse(o.sfx, `render ${basename(mp4)}`);
 }
 
 async function main() {
@@ -496,11 +515,19 @@ async function main() {
     const needed = Object.fromEntries(timeline.visuals.filter((v) => v.type === 'diagram').map((v) => [v.id, library[v.id]]));
     const audio = join(o.cache, 'build', `${video.id}-narration.wav`);
     mkdirSync(dirname(audio), { recursive: true });
-    writeFileSync(audio, wavFile(mixTrack(segs, timeline)));
+    const narration = mixTrack(segs, timeline);
+    writeFileSync(audio, wavFile(narration));
+    // The sound effects of this delivery (--sfx): only the sounds the frames being made need must be there.
+    let sfx = null;
+    if (o.sfx && !o.at) {
+      const excerpt = o.from != null || o.to != null ? clipRange(timeline.duration, o.fps, o.from, o.to) : null;
+      sfx = { ...prepareSfx(o.sfx, timeline, video.id, excerpt ? { from: excerpt.start, length: excerpt.length } : {}), narration, voiceLufs: loudness(narration) };
+      log(`  sound effects from ${o.sfx} (delivery "${sfx.delivery.delivery}"): ${Object.entries(summarize(sfx.placed)).map(([r, n]) => `${r} ${n}`).join(', ')}`);
+    }
 
     const browser = await chromium.launch();
     try {
-      for (const format of o.formats) await renderFormat(o, video, format, timeline, needed, audio, browser);
+      for (const format of o.formats) await renderFormat(o, video, format, timeline, needed, audio, browser, sfx);
     } finally {
       await browser.close();
     }
