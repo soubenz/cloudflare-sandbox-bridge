@@ -75,7 +75,8 @@ videos:
   - id: reindex-without-downtime
     title: How do you rebuild a search index without taking search down?
     # Qdrant is named in text only (its mark is not cleared), so the generic trademarks line.
-    endCard: { title: "Zero-downtime reindexing", sub: "Hands-on lab · Keep the index fresh without downtime", trademarks: true }
+    # The app-style end card (outro) is appended after the render (docs/shorts.md, "Outro"), so none here.
+    endCard: false
     segments:
       # ---- Scene 1. The question -----------------------------------------------------
       # 1. Hook: the question and a user at 0 s; the term; the RAG assistant.

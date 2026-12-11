@@ -106,7 +106,9 @@ test('navy and black keep their original colours (navy videos stay pixel for pix
 
 test('brand.css carries the logo colours, the type roles and the phone caption band of brand.js', () => {
   const css = readFileSync(join(HERE, 'page/themes/brand.css'), 'utf8');
-  assert.ok(css.includes(`--brand-orange: ${LOGO.orange}`));
+  assert.ok(css.includes(`--brand-navy: ${LOGO.navy}`));
+  assert.ok(css.includes(`--brand-blue: ${LOGO.blue}`));
+  assert.ok(css.includes(`--brand-blue-light: ${LOGO.blueLight}`));
   assert.ok(css.includes(`--brand-plate: ${LOGO.plate}`));
   assert.ok(css.includes(`--brand-text: ${LOGO.text}`));
   assert.ok(css.includes(`--brand-hand: ${FONTS.hand}`));

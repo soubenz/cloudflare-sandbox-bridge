@@ -79,6 +79,7 @@
 .theme-chalkboard .progress { background: rgb(242 240 230 / 0.08); }
 .theme-chalkboard .brand { color: #f2f0e6; }
 :is(.theme-chalkboard, .theme-studio) .cv-kicker, :is(.theme-chalkboard, .theme-studio) .cv-cardover-kicker { color: #ffb071; }
+.theme-studio .cv-kicker, .theme-studio .cv-cardover-kicker { color: #9aabff; }
 :is(.theme-chalkboard, .theme-studio) .cv-card { color: #e6e8df; }
 :is(.theme-chalkboard, .theme-studio) .tk-key { color: #a9cdf5; }
 :is(.theme-chalkboard, .theme-studio) .tk-str { color: #b4e3aa; }

@@ -148,7 +148,7 @@ brand mark, naming those brands ("Trademarks (GitHub and Python) belong to their
 forces the generic line, a string replaces it, `false` leaves it off. The render prints the line so
 it can go in the video description too (see [assets.md](assets.md)).
 
-Start each video with a question hook: a `kicker` (small orange capitals) and a
+Start each video with a question hook: a `kicker` (small blue capitals) and a
 hand-written `title`, plus a picture that reads at a glance. Then set up the running
 example. End with a recap ("Focus on what just happened.") and a one-line call to
 action that opens the lab.
@@ -234,7 +234,7 @@ element to skip it).
 
 | type | fields |
 |---|---|
-| `kicker` | `text`: the small orange capitals above a hook |
+| `kicker` | `text`: the small blue capitals above a hook (studio) |
 | `title` | `text`, `size`, `width` (a number, or `auto` to fit the words), `underline`: a hand-written heading that writes itself on |
 | `text` | `text`, `size`, `width`, `font` (hand, mono or sans) |
 | `chip` | `text`, `sub`, `icon`, `font`: a rounded pill (a letter, a tool name, a status) |
@@ -419,9 +419,9 @@ One palette and one type system that every theme reads, in `scripts/shorts/page/
 - **Type roles.** Kalam for titles, labels and hand-written words; JetBrains Mono for code,
   terminals and packets; Funnel Sans for captions and small UI (`FONTS`, `--brand-hand`,
   `--brand-mono`, `--brand-sans`).
-- **Chrome.** The logo (the orange Opalix mark and the wordmark on a dark ink pill, top centre in
-  vertical, top left in landscape), the progress bar (orange on a dark track) and small captions (one
-  line of Funnel Sans on the same dark plate with an orange edge) look the same on every board, and
+- **Chrome.** The logo (the app's navy-and-blue Opalix mark and the wordmark on a dark ink pill, top centre in
+  vertical, top left in landscape), the progress bar (blue on a dark track) and small captions (one
+  line of Funnel Sans on the same dark plate with a blue edge) look the same on every board, and
   stay put when the theme changes. In vertical the caption band is at 1380-1520 px.
 - **Phone layout.** In vertical, the scene (its board, and the terminal when it has one) is scaled
   and centred into the area between the logo and the captions (`PHONE.area`, 1032 × 1220 px), and a
@@ -480,7 +480,7 @@ every video:
   no inset panel, no border). It never changes during a video, and the board is drawn on it.
 - **A slim header** laid on the slate, like a show's: the Opalix logo on its left, an optional show
   label on its right (`studio: { label: "System design" }`, file-wide or per video; small and quiet, and
-  best left off), and the orange progress line at its foot (64 px tall from y 150 in vertical, under
+  best left off), and the blue progress line at its foot (64 px tall from y 150 in vertical, under
   the apps' own top bar; 66 px from the top in landscape). It has no band colour of its own, only a
   faint darker fade at the very top for contrast.
   Captions are the brand chrome's plates ([Brand layer](#brand-layer)), on the slate.
@@ -506,7 +506,7 @@ every video:
 | surface | what it is |
 |---|---|
 | `board` (default) | the slate itself is the chalkboard; everything is drawn on it in chalk (the chalkboard theme's technique and shades, all on the brand hues, laid thicker and cleaner: `chalk` in `themes/index.js`), and pages are wiped with a damp cloth. The slate is calm: a faint grain, a soft light from above and a gentle vignette, no smudges |
-| `terminal` | a terminal window (title bar with three dots, real output in mono, a cursor) on a monitor that pops up over the slate: a dark bezel with a chin and the orange mark, and a stand in landscape |
+| `terminal` | a terminal window (title bar with three dots, real output in mono, a cursor) on a monitor that pops up over the slate: a dark bezel with a chin and the app mark, and a stand in landscape |
 | `browser`, `editor` | reserved names for later surfaces; a script that uses them fails for now |
 
 A switch is an animation, not a cut. Board → terminal: the board's chalk steps back and fades out over

@@ -4,7 +4,7 @@
  *   slate       one background: the brand slate fills the frame edge to edge (board.js `studio`),
  *               the same for the whole video; the board is drawn on it in chalk
  *   header      a slim overlay on the slate: the Opalix logo on the left, an optional show label on
- *               the right, the orange progress line at its foot, over a faint dark fade (brand.css)
+ *               the right, the blue progress line at its foot, over a faint dark fade (brand.css)
  *   stage       the band between the header and the captions, where a board's grid is fitted
  *   surfaces    what the stage shows: the chalkboard (`board`, the default) or a terminal window on a
  *               monitor (`terminal`). A switch is an animation, not a cut: the board's chalk steps

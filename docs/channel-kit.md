@@ -6,8 +6,8 @@ with the owner's OK.
 
 | Part | The rule |
 |---|---|
-| Look | `theme: studio`: one full-frame slate, the slim Opalix header (logo + orange progress line), the board in chalk, the monitor for terminal output. No other theme for a channel video. |
-| Colours | The brand meaning colours in `scripts/shorts/page/themes/brand.js`: blue = the thing in use now (old/live), green = the new or working thing, yellow = a name or pointer (alias, key), red = failure only (404, 0 results, errors). Same colour, same meaning, in every video. |
+| Look | `theme: studio`: one full-frame slate, the slim Opalix header (logo + blue progress line), the board in chalk, the monitor for terminal output. No other theme for a channel video. |
+| Colours | The brand meaning colours in `scripts/shorts/page/themes/brand.js`: blue = the thing in use now (old/live), green = the new or working thing, yellow = a name or pointer (alias, key), red = failure only (404, 0 results, errors). Same colour, same meaning, in every video. The chrome (logo mark, progress line, caption edge, kicker) uses the app's palette: navy `#0a0f2c`, blue `#3552f2` (`#9aabff` on dark), never orange. |
 | Type | Kalam for board words, JetBrains Mono for code and terminals, Funnel Sans for captions. |
 | Captions | The brand plate, karaoke, at most 4 words; inside the TikTok safe area. |
 | Frame | Phone first (1080x1920). Everything inside the TikTok safe area (x 54-930, y 150-1400); `--check` warns otherwise. Widescreen is a second cut of the same script. |

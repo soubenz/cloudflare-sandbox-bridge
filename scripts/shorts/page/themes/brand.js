@@ -11,7 +11,7 @@
  *                     every theme's shade of a name stays within HUE_TOLERANCE of its hue
  *                     (themes.test.mjs checks it)
  *   neutrals          ink and grey: their lightness follows the board, they carry no hue
- *   logo              the Opalix mark: one orange square with a round hole, on a dark ink plate,
+ *   logo              the Opalix mark as in the app: a navy rounded square with a blue dot, on a dark ink plate,
  *                     the same in every theme (brand.css)
  *   type roles        hand (titles, labels, hand-written words), mono (code, terminals), sans
  *                     (captions, small UI): FONTS below, as CSS custom properties in brand.css
@@ -37,7 +37,9 @@ export const MIN_CHROMA = 0.06;
 
 /** The fixed parts of the identity, identical in every theme (brand.css holds the same values). */
 export const LOGO = {
-  orange: '#f0812f', // the mark
+  navy: '#0a0f2c', // the mark's square (the app's navy)
+  blue: '#3552f2', // the app's accent: progress bar, caption edge
+  blueLight: '#9aabff', // the accent on dark: the mark's dot, the studio progress line
   plate: '#151826', // the dark ink plate under the logo, the captions and the progress track
   text: '#f4f5fa', // the wordmark and caption text on that plate
 };
