@@ -22,6 +22,11 @@ with the owner's OK.
 | Board | Design rules in docs/shorts.md: one idea per board, at most 5 things, big text, 8 % margins. |
 | Approval | Transcript validated by the owner, then the owner's green light, then a render. Previews go to the owner as the phone cut with the TikTok overlay only. |
 
+## Two cuts of every narration (owner rule)
+
+- **TikTok cut:** never mentions the lab, Opalix's labs, or "in this lab". The story and the tools stay; the in-the-lab page and the "Open the lab" call to action are cut, and the video ends on the recap.
+- **Site cut:** the same narration with the in-the-lab page and the "Open the lab, <title>" ending, for the lab page and the website.
+
 ## The pipeline
 
 Every video goes through the same steps. The owner approves where marked; nothing moves on without that.
