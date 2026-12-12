@@ -123,4 +123,4 @@ voice, about 2:45 with the page gaps.
 
 - **Narration:** `docs/transcripts/state/site-cut.txt` (site) and `tiktok-cut.txt` (TikTok, no lab mentions); connected-pages rewrite, awaiting final approval.
 - **Extra sound:** "Cash Register, Kaching, Money" (`epidemic_sound:6caad476-d3e4-44ad-afa1-1e9187c46bd0`), on each refund; the second one pitched down a semitone. Download fresh per delivered video (licence rule).
-- **Opening shot (3-5 s, under the hook):** a chat bubble splits in two between two identical servers. Higgsfield canvas db60dd1d-fc53-45e7-a484-538021f4d054, node `ddfc0f45-5ec6-4d5f-953a-2592d83776d2`, Seedance 2.5, 9:16, 5 s, 35 credits.
+- **Opening shot (saved, not used for now; scripts/shorts/openers/state.mp4):** a chat bubble splits in two between two identical servers. Higgsfield canvas db60dd1d-fc53-45e7-a484-538021f4d054, node `ddfc0f45-5ec6-4d5f-953a-2592d83776d2`, Seedance 2.5, 9:16, 5 s, 35 credits.

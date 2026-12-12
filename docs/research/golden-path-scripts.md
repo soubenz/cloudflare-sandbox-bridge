@@ -93,4 +93,4 @@ Idea line for [../ideas.md](../ideas.md) (proposed, not added):
 
 - **Narration:** `docs/transcripts/golden-path/site-cut.txt` (site) and `tiktok-cut.txt` (TikTok, no lab mentions); connected-pages rewrite, awaiting final approval.
 - **Extra sound:** "Alarms, Clock, Digital, Beeping 03" (`epidemic_sound:772e048f-c987-4d15-be8f-db866e33601d`), when the token reaches "escalate and page on-call", low. Download fresh per delivered video (licence rule).
-- **Opening shot (3-5 s, under the hook):** a golden road paves itself through stacks of tickets. Higgsfield canvas db60dd1d-fc53-45e7-a484-538021f4d054, node `36425da6-5ac6-49df-b858-ae865fc93989`, Seedance 2.5, 9:16, 5 s, 35 credits.
+- **Opening shot (saved, not used for now; scripts/shorts/openers/golden-path.mp4):** a golden road paves itself through stacks of tickets. Higgsfield canvas db60dd1d-fc53-45e7-a484-538021f4d054, node `36425da6-5ac6-49df-b858-ae865fc93989`, Seedance 2.5, 9:16, 5 s, 35 credits.
