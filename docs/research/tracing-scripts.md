@@ -136,3 +136,10 @@ punchline endings (pages end on a fact), no hex read aloud, no claim about why t
 2. **1.2 s, not three seconds.** The idea's title said three seconds; the real trace takes 1.2 s.
 3. **Retrieval after the model.** The lab's trace fetches citations after the model call; a
    classic RAG trace would show retrieval first. The video stays with the lab's real trace.
+
+
+## Production extras (owner approved 2026-12-12)
+
+- **Narration:** `docs/transcripts/tracing/site-cut.txt` (site) and `tiktok-cut.txt` (TikTok, no lab mentions); connected-pages rewrite, awaiting final approval.
+- **Extra sound:** "Clocks, Tick, Plastic Clock, Ticking" (`epidemic_sound:cf0604cf-549f-4ebf-a01a-67954ce0e467`), under "1,102 of the 1,234 milliseconds", low, about 3 s. Download fresh per delivered video (licence rule).
+- **Opening shot (3-5 s, under the hook):** a glowing request races through four server racks and slows to a crawl in the third. Higgsfield canvas db60dd1d-fc53-45e7-a484-538021f4d054, node `825ed95f-c49b-4ff8-85ef-67e5a33ddca0`, Seedance 2.5, 9:16, 5 s, 35 credits.

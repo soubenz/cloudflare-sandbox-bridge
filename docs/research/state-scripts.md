@@ -117,3 +117,10 @@ voice, about 2:45 with the page gaps.
 - Terms glossed once: replica, load balancer, round-robin (p2), in-process state (p3-4),
   sticky sessions (p5), stateless (p7), thread (p7), idempotency key and checkpoint (p11).
 - Longest page: p11, 214 characters (limit 240).
+
+
+## Production extras (owner approved 2026-12-12)
+
+- **Narration:** `docs/transcripts/state/site-cut.txt` (site) and `tiktok-cut.txt` (TikTok, no lab mentions); connected-pages rewrite, awaiting final approval.
+- **Extra sound:** "Cash Register, Kaching, Money" (`epidemic_sound:6caad476-d3e4-44ad-afa1-1e9187c46bd0`), on each refund; the second one pitched down a semitone. Download fresh per delivered video (licence rule).
+- **Opening shot (3-5 s, under the hook):** a chat bubble splits in two between two identical servers. Higgsfield canvas db60dd1d-fc53-45e7-a484-538021f4d054, node `ddfc0f45-5ec6-4d5f-953a-2592d83776d2`, Seedance 2.5, 9:16, 5 s, 35 credits.

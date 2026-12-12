@@ -1,0 +1,29 @@
+Where does a chat agent's conversation live when you run two replicas?
+
+Where does a chat agent's conversation live when you run two replicas? It sounds like a detail, but get it wrong and customers repeat themselves, and one of them gets refunded twice.
+
+First, a replica is one copy of the same service, and you run two so one can fail without taking the agent down. A load balancer in front sends each message to the next replica in turn, which is called round-robin.
+
+Now picture Priya, chatting with a billing agent. Replica one takes her first message and stores her account number in a dictionary in its own memory. Her second message, the amount of 42.50, goes to replica two, which keeps that in its own memory.
+
+So each copy now holds half of her conversation. This is called in-process state, and it's why, on her fourth message, replica one answers as if she never gave the amount.
+
+A common answer is sticky sessions, also called session affinity, where the load balancer sends every message of a conversation to the replica it started on.
+
+That does stop the forgetting, but each conversation still lives inside one process. When that replica crashes or gets redeployed, its conversations go with it, and surviving exactly that was the reason to run two.
+
+So instead, take the conversation out of the replicas altogether. They become stateless, meaning they keep nothing between messages, and before answering, a replica reads the whole thread from a shared conversation store.
+
+Each message now costs one extra trip to the store, but any replica can answer any message. Replica one now knows both Priya's account and the amount.
+
+That settles the forgetting, but the second refund has a different cause. On her third message the money moves at the payments provider, and then the connection drops before the reply arrives.
+
+All the agent sees is an error, and the error doesn't say whether the money moved. The load balancer retries the message on the other replica, which knows nothing about the first attempt, and it refunds 42.50 a second time.
+
+To make that retry safe, the replica has to leave a note before it calls the provider. It picks an idempotency key, a reference of its own, saves it in the store as a checkpoint, a record of how far it got, and sends the key with the refund.
+
+Now when the retry comes in, it finds that checkpoint, asks the provider whether that key was already carried out, hears yes, and answers Priya without refunding again.
+
+So keep the conversation and each message's checkpoint in the store, and keep the replicas stateless. Then any replica can answer any message, and a retry finishes the job instead of repeating it.
+
+Open the lab, Two replicas, two different conversations, and fix the billing desk until all three checks pass.

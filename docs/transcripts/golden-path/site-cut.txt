@@ -1,0 +1,29 @@
+What is a golden path in platform engineering?
+
+What is a golden path in platform engineering? Start with a team that needs one. Growth, a new team, wants to build its first AI feature, and it has already spent days waiting for access.
+
+Waiting for what? A model key, a budget of twenty-five dollars and two internal tools, each one a ticket to a different owner.
+
+A golden path replaces that queue. It's the supported, ready-made way to do a common job, like onboarding a team. Spotify popularised the name, and Netflix calls it a paved road.
+
+What matters is that it's self-service, so the team runs it alone without filing a ticket. In this lab, that's a single command, onboard dot py, followed by the team's name.
+
+So what does that command do? First it reads the team catalog, a YAML file that lists what each team is allowed. For growth, that's two models, twenty-five dollars, and two tools, search wiki and create ticket.
+
+Then it sets the team up in two gateways. LiteLLM, the gateway for models, gets a team with that budget and a key for its two models. ContextForge, the gateway for internal tools, gets a virtual server, a named bundle of tools, and a token that opens only that bundle.
+
+About a second later, growth has its credentials and an example script. The example makes one real model call and one real tool call, so a new teammate sees both working on day one.
+
+There's a catch, though. Every team gets whatever this script does, mistakes included. So onboard a second team, data-science, which the catalog gives one tool, search wiki, and check what its token can reach.
+
+Its bundle has three tools, not one. One is escalate and page on-call, which wakes the support engineer at three in the morning and was granted to no team, yet data-science's token can call it.
+
+The cause is in the script, which bundles every tool ContextForge knows about, not just the ones in the team's catalog entry. The example still passes, because it only calls the tool the team was meant to have.
+
+So the fix is to bundle only what the catalog lists for that team, which is least privilege, access to exactly what was granted. Now data-science's bundle holds one tool, and the paging call comes back tool not found.
+
+In the lab you run the script for both teams, compare what each token reaches with the catalog, and fix the bundle until neither token reaches a tool it wasn't given.
+
+So a golden path turns days of tickets into one command a team runs itself, and because every team inherits what it grants, its checks should also try a tool the team was never given.
+
+Open the lab, Onboard a new team in under an hour, and try it with both teams.

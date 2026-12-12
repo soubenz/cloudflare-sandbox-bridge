@@ -1,0 +1,21 @@
+What is distributed tracing? Find the slow step in an AI request
+
+What is distributed tracing? It's how you find the slow step in a request that passes through several services. Take one real request: someone asked a support assistant a question, and the answer took 1.2 seconds.
+
+On its way, that question went through four services, a gateway, an LLM worker, a vector store and a cache. Each one writes its own log, and every line says ok. So which one was slow? The logs can't tell you, because nothing in them says which lines belong to the same request.
+
+Tracing solves that by recording the request as spans. A span is one step, like the model call or the cache lookup, and it records a name, when it started, how long it took, and a few labels called attributes, such as the model's name.
+
+To know which spans belong together, the first service gives the request a trace id, and every span the request causes is stamped with it. Collect all the spans with that id and you have the trace. This one has six.
+
+But how does the id get from one service to the next? It travels with the call itself. OpenTelemetry, the tracing toolkit in each service, adds a traceparent header carrying the trace id and the id of the calling span. That hand-off is called context propagation.
+
+Because every call carries the caller's span id, each span knows its parent. The cache lookup's parent is the vector store query, whose parent is the gateway's request span, the root, which has none. Follow those links and the six spans fall into one tree, even though four services sent them.
+
+Now you can see where the time went. Jaeger, a tracing backend, draws the tree as a waterfall, with one row per span. Each bar starts when its span started and is as long as it ran.
+
+The root's bar is always the longest, since a span's time includes everything nested inside it, so you look at the rows below it. Sorted by duration, the model call comes first, with 1,102 of the 1,234 milliseconds.
+
+That's about nine tenths of the request. The vector store query, cache lookup included, took 101 milliseconds, so even making it instant would save a tenth of a second at most.
+
+So to recap, the trace id ties one request's spans together, the parent ids arrange them into a tree, and the longest bar under the root shows where the time went.
