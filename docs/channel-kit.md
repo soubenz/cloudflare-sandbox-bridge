@@ -16,7 +16,7 @@ with the owner's OK.
 | Sound effects | The kit in `scripts/shorts/sfx-kit.json`, the same for every video, placed automatically on the beats (chalk, eraser, monitor, typing, soft fail/success tones, intro and end stings; docs/shorts.md "Sound effects"). Epidemic Sound through MCP: a fresh download per delivery (each draft sent, the final), never committed, never reused across videos or deliveries. |
 | Pace | The house defaults in docs/shorts.md "Pace" (no per-video overrides that make it faster). About 150-180 words a minute; short breaths between sentences, never long stops; each new thing on screen holds at least 2 s. |
 | Length | At most 3 minutes, one idea per video. |
-| Words | docs/video-prompt.md: hooks name the topic plainly; real technical terms, each glossed once; no mirrored contrasts, dramatic fragments, punchline endings, colon reveals or synonym swapping. |
+| Words | docs/video-prompt.md: hooks name the topic plainly; real technical terms, each glossed once; no mirrored contrasts, dramatic fragments, punchline endings, colon reveals or synonym swapping. Every paragraph follows from the one before (owner rule): open with the link (so, but, now, because, a question the last line raised), never with a cold definition. |
 | Opening | The hook question as the board title, drawn in the first 2 s, with a person (stick figure) asking it. |
 | Ending | The recap board, then "Open the lab, <lab title>, and try it ...", then the end card. |
 | Board | Design rules in docs/shorts.md: one idea per board, at most 5 things, big text, 8 % margins. |

@@ -74,6 +74,12 @@ VOICE (the narrator)
   - No colon reveals and no "That's why" setups: say the thing in the
     sentence's normal order ("X is an alias, a stable name that ...", not
     "That name is an alias: a label ...").
+  - Connected pages: every page follows from the one before. Open it with
+    the link to what was just said (so, but, now, because, a question the
+    last line raised: "But how does the id get from one service to the
+    next?"), never with a cold definition ("A span is ...", "Golden path.").
+    Read two pages in a row aloud; if the second could start the video on
+    its own, it needs a link.
   - One word per thing: once a thing has a name, use that name every time
     (never "name", "label" and "alias" for the same alias).
   - Use the real technical term (alias, collection, retrieval, blue-green,
