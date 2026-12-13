@@ -6,21 +6,28 @@
 # Video 1 of docs/research/state-scripts.md (Module 5, idea 23), the TikTok cut: each segment's `vo` is
 # one paragraph of docs/transcripts/state/tiktok-cut.txt, word for word (owner approved 2026-12-13). It
 # never mentions the lab (docs/channel-kit.md, "Two cuts"): no in-the-lab page, no "Open the lab", and
-# it ends on the recap. Do not reword it here; a changed line goes back to the owner first
+# no end card. Do not reword it here; a changed line goes back to the owner first
 # (docs/shorts.md, "Approval"). The narration says "message" for what the lab calls a turn, and so do
 # the boards; only the lab's own output on the monitor (and its key, turn-C-4471-3) says "turn".
 #
-# FLOW: the Opalix studio (docs/shorts.md, "Studio" and "Design rules"): one slate, one idea per
-# board, at most five things on it, big type, the house pace. The two replicas keep their places
-# (replica 1 left, replica 2 right) from the hook to the checkpoint, so each board grows out of the
-# last: the load balancer and the sticky-session board share one layout, and the key term of a
-# page is written in the same spot. Pages that continue a thought build on the board before them
-# (in-process state on Priya's board, the crash on the sticky board, the round trip on the store's,
-# the retry on the lost connection's, the retry's question on the checkpoint's). The replicas are
-# blue chalk (the thing in use), the conversation store and what works after the fix green, the
-# idempotency key yellow, red only for failures (the reply that forgot, the lost connection, the
-# second refund, the crashed replica). Priya (a stick figure) shows on the hook and where her
-# messages split between the replicas.
+# FLOW: the Opalix studio (docs/shorts.md, "Studio", "Story pages" and "Design rules"). Draft 2 (owner,
+# 2026-12-13): it opens and closes on a short story at Larkfield (docs/channel-kit.md, "Story cast"),
+# drawn as story pages, and explains on the chalkboard in between: story -> chalkboard -> story, each
+# switch a wipe (two switches; the story pages stay under 30 % of the runtime). Page 1 is two story
+# panels: Leo (developer) at his desk, the customer Kim's message and the two refunds; then the next
+# panel, the agent's two replicas as two small windows beside Leo, and his question. Pages 2-4
+# (replicas and round-robin, Kim's messages split between the replicas, in-process state) stay on the
+# chalkboard with Kim as a stick figure, since a story page there would need two more switches. The
+# last page: Leo moves the conversation and checkpoints into the store, and Ana (product manager)
+# writes to Kim. On the chalkboard one idea per board, at most five things, big type, the house pace.
+# The two replicas keep their places (replica 1 left, replica 2 right) from the first board to the
+# checkpoint, so each board grows out of the last: the load balancer and the sticky-session board
+# share one layout, and the key term of a page is written in the same spot. Pages that continue a
+# thought build on the board before them (in-process state on Kim's board, the crash on the sticky
+# board, the round trip on the store's, the retry on the lost connection's, the retry's question on
+# the checkpoint's). The replicas are blue (the thing in use), the conversation store and what works
+# after the fix green, the idempotency key yellow, red only for failures (the reply that forgot, the
+# lost connection, the second refund, the crashed replica).
 #
 # Real data on screen: AC-4471 and 42.50 (workspace/transcripts.json, C-4471), the key turn-C-4471-3
 # and the checkpoint value `instructed: turn-C-4471-3` (the reference solution's instruction_reference
@@ -28,11 +35,13 @@
 # §4) and again on 2026-12-13 from the lab's own services (services/transcript_service.py and
 # services/payments_service.py under the manifest's env, reset before each run) with the shipped
 # replica (tS, tL) and with solution/agent/replica.py in its place (tF, tY): the same lines both days.
-# Output is verbatim; `dedent` only drops the two blank columns run_agent.py prints before each line.
-# Illustrations: the stick figure, the packets (message 1, message 2, every message, thread, refund
-# 42.50, refund + key), the "×" on the lost connection, the "lost" stamp, the recap panels. Which
-# replica took the first attempt of message 3 (replica 2) is inferred from the load balancer's
-# round-robin and the shipped run (replica 1 wrote the reply to message 3), not printed.
+# Output is verbatim; `dedent` only drops the two blank columns run_agent.py prints before each line,
+# and the lab customer's own name in the two message-4 lines is masked (`mask`), since the story calls
+# the customer Kim. Illustrations: the story pages (people, desks, Kim's and Ana's bubbles, the
+# payments, replica and store windows), the stick figure, the packets (message 1, message 2, every
+# message, thread, refund 42.50, refund + key), the "×" on the lost connection, the "lost" stamp, the
+# recap panels. Which replica took the first attempt of message 3 (replica 2) is inferred from the
+# load balancer's round-robin and the shipped run (replica 1 wrote the reply to message 3), not printed.
 voice: workers-ai:arcas
 theme: studio
 captions: small
@@ -53,14 +62,14 @@ colors:
   store: green     # the conversation store, and what works after the fix
   key: yellow      # the idempotency key
   bad: red         # failures only
-  ink: white       # Priya, the load balancer, the provider, the terms
+  ink: white       # Kim, the load balancer, the provider, the terms
   quiet: grey
 
 videos:
   - id: conversation-state-two-replicas
     title: Where does a chat agent's conversation live when you run two replicas?
-    # TikTok cut: the end card names the idea, never the lab.
-    endCard: { title: "Where the conversation lives", sub: "opalix" }
+    # The TikTok cut ends on the story's last page, as the other two videos do: no in-video end card.
+    endCard: false
     # This video's own extra sound, on top of the channel kit (docs/research/state-scripts.md, "Production
     # extras"; docs/shorts.md, "A video's own extra sound"): a till on each refund. The second refund (the
     # duplicate) plays the same track a semitone low, so it sounds wrong: asetrate runs after sfx.mjs
@@ -70,19 +79,21 @@ videos:
       refund: { id: "epidemic_sound:6caad476-d3e4-44ad-afa1-1e9187c46bd0", title: "Cash Register, Kaching, Money", lufs: -21, length: 1.2, fadeIn: 0.005, fadeOut: 0.3 }
       refund2: { id: "epidemic_sound:6caad476-d3e4-44ad-afa1-1e9187c46bd0", title: "Cash Register, Kaching, Money (a semitone low)", lufs: -21, length: 1.3, fadeIn: 0.005, fadeOut: 0.3, filter: "asetrate=48000*0.944,aresample=48000" }
     segments:
-      # ---- Scene 1. The question -----------------------------------------------------
-      # 1. Hook: the question, a customer, two replicas, the double refund
+      # ---- Scene 1. The story: two refunds at Larkfield (story pages) --------------------------
+      # 1. Leo at his desk, Kim's message, the two refunds; then the next panel, the two replicas; the
+      # owner's title on top.
       - id: hook
         vo: >-
-          Where does a chat agent's conversation live when you run two replicas? It sounds like a
-          detail, but get it wrong and customers repeat themselves, and one of them gets refunded
-          twice.
+          Leo built Larkfield's billing agent, and on its first busy day a customer named Kim had to
+          give her amount twice, then got refunded twice. The agent runs as two replicas, so Leo has to
+          work out where a chat agent's conversation actually lives.
         scene:
           id: state
           # One grid per format, fitted to the studio's stage (themes/studio.js TIKTOK).
           grid: { landscape: [1600, 730], vertical: [1000, 1160] }
           pages:
-            - { id: q }
+            - { id: leo, theme: story }
+            - { id: reps, theme: story }
             - { id: lb }
             - { id: split }
             - { id: sticky }
@@ -90,13 +101,40 @@ videos:
             - { id: drop }
             - { id: key }
             - { id: recipe, title: "The recipe", titleSize: 84, titlePos: { landscape: [800, 75], vertical: [500, 110] } }
+            - { id: done, theme: story }
           elements:
-            # ---- q: the question, a customer, two replicas, the double refund
-            q: { type: title, page: q, text: "Where does the conversation live when you run two replicas?", size: 80, width: 1300, visible: true, pos: [800, 110], vertical: { size: 80, width: 860, pos: [500, 170] } }
-            u1: { type: figure, page: q, pose: search, size: 260, color: ink, visible: true, pos: [230, 500], vertical: { size: 250, pos: [180, 930] } }
-            rq1: { type: node, page: q, icon: server, label: "replica 1", color: rep, scale: 1.5, pos: [700, 400], vertical: { scale: 1.45, pos: [255, 560] } }
-            rq2: { type: node, page: q, icon: server, label: "replica 2", color: rep, scale: 1.5, pos: [1200, 400], vertical: { scale: 1.45, pos: [745, 560] } }
-            ref: { type: chip, page: q, text: "refund 42.50 ×2", color: bad, scale: 1.7, pos: [950, 600], vertical: { scale: 1.8, pos: [620, 930] } }
+            # ---- leo: Leo at his desk, Kim's message, then the two refunds (story page)
+            q: { type: title, page: leo, text: "Where does a chat agent's conversation live when you run two replicas?", size: 70, width: 1300, visible: true, pos: [800, 130], vertical: { size: 62, width: 880, pos: [500, 165] } }
+            cap1: { type: caption, page: leo, text: "Monday, 10:12", visible: true, pos: [370, 250], vertical: { pos: [270, 360] } }
+            desk1: { type: desk, page: leo, width: 1100, visible: true, pos: [800, 600], vertical: { width: 940, pos: [500, 1000] } }
+            leo1: { type: person, page: leo, who: leo, size: 330, visible: true, pos: [420, 470], vertical: { size: 400, pos: [255, 852] } }
+            kim1: { type: bubble, page: leo, tag: "Kim", text: "I already gave the amount!", side: right, width: 640, pos: [1080, 300], vertical: { width: 600, pos: [620, 540] } }
+            pay:
+              type: windows
+              page: leo
+              width: 440
+              pos: [1100, 330]
+              vertical: { pos: [660, 540] }
+              items:
+                - { title: "payments", lines: ["refund 42.50", { text: "refund 42.50", color: red }] }
+
+            # ---- reps: the next panel, the agent's two replicas as two windows beside Leo, and his question
+            desk2: { type: desk, page: reps, width: 1100, visible: true, pos: [800, 600], vertical: { width: 940, pos: [500, 1000] } }
+            leo2: { type: person, page: reps, who: leo, mood: worried, pose: typing, size: 330, visible: true, pos: [360, 470], vertical: { size: 400, pos: [250, 852] } }
+            reps2:
+              type: windows
+              page: reps
+              gate: true
+              visible: true
+              cols: 2
+              width: 440
+              size: 46
+              pos: [1000, 240]
+              vertical: { pos: [500, 400] }
+              items:
+                - { title: "replica 1", lines: [{ text: "billing agent", color: blue }] }
+                - { title: "replica 2", lines: [{ text: "billing agent", color: blue }] }
+            where2: { type: bubble, page: reps, thought: true, text: "Where does the chat live?", side: left, width: 520, pos: [760, 520], vertical: { pos: [640, 690] } }
 
             # ---- lb: a load balancer sends each message to the next replica (round-robin)
             lbN: { type: node, page: lb, icon: gateway, label: "load balancer", color: ink, scale: 1.6, pos: [800, 110], vertical: { scale: 1.8, pos: [500, 230] } }
@@ -108,9 +146,9 @@ videos:
             pt2: { type: packet, on: la2, label: "message 2", color: ink, scale: 2.0 }
             term2: { type: title, page: lb, text: "round-robin", size: 72, width: auto, underline: true, color: ink, pos: [800, 640], vertical: { size: 76, pos: [500, 900] } }
 
-            # ---- split: Priya's first message on replica 1 (kept in its memory), her second on replica 2;
+            # ---- split: Kim's first message on replica 1 (kept in its memory), her second on replica 2;
             # then the same board names it: in-process state
-            u3: { type: figure, page: split, pose: search, size: 190, label: "Priya", labelSize: 54, color: ink, visible: true, pos: [800, 150], vertical: { size: 200, pos: [500, 230] } }
+            u3: { type: figure, page: split, pose: search, size: 190, label: "Kim", labelSize: 54, color: ink, visible: true, pos: [800, 150], vertical: { size: 200, pos: [500, 230] } }
             r1s: { type: node, page: split, icon: server, label: "replica 1", color: rep, scale: 1.5, visible: true, pos: [430, 400], vertical: { scale: 1.45, pos: [255, 560] } }
             r2s: { type: node, page: split, icon: server, label: "replica 2", color: rep, scale: 1.5, visible: true, pos: [1170, 400], vertical: { scale: 1.45, pos: [745, 560] } }
             c1: { type: chip, page: split, text: "account AC-4471", color: ink, scale: 1.4, pos: [430, 600], vertical: { scale: 1.45, pos: [255, 800] } }
@@ -121,7 +159,8 @@ videos:
             ps2: { type: packet, on: sa2, label: "message 2", color: ink, scale: 2.0 }
             term4: { type: title, page: split, text: "in-process state", size: 76, width: auto, underline: true, color: ink, pos: [800, 130], vertical: { size: 78, pos: [500, 230] } }
 
-            # ---- the shipped desk: Priya's message 4, answered knowing only the account (real output)
+            # ---- the shipped desk: Kim's message 4, answered knowing only the account (real output; the lab
+            # customer's name masked, since the story calls her Kim)
             tS:
               type: terminal
               command: "python3 run_agent.py | grep 'C-4471 turn 4'"
@@ -129,6 +168,7 @@ videos:
               dedent: true
               size: 38
               vertical: { size: 40 }
+              mask: ["Priya Raghunathan"]
               highlight:
                 - { id: forgot, match: "account=AC-4471.", color: bad }
               output: |2
@@ -162,6 +202,7 @@ videos:
               dedent: true
               size: 38
               vertical: { size: 40 }
+              mask: ["Priya Raghunathan"]
               highlight:
                 - { id: whole, match: "account=AC-4471, amount=42.50.", color: green }
               output: |2
@@ -218,42 +259,58 @@ videos:
             p1: { type: panel, page: recipe, n: 1, title: "thread in the store", color: store, visible: true, size: [420, 360], itemSize: 42, titleSize: 46, pos: [360, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 360] }, items: [{ text: "account", font: hand }, { text: "amount", font: hand }] }
             p2: { type: panel, page: recipe, n: 2, title: "checkpoint first", color: key, size: [420, 360], itemSize: 42, titleSize: 46, pos: [800, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 650] }, items: [{ text: "key", color: key, font: hand }, "→", { text: "refund", font: hand }] }
             p3: { type: panel, page: recipe, n: 3, title: "stateless replicas", color: rep, size: [420, 360], itemSize: 42, titleSize: 46, pos: [1240, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 940] }, items: [{ text: "replica 1", color: rep, font: hand }, { text: "replica 2", color: rep, font: hand }] }
-        beats:
-          - { at: "two replicas", show: [rq1, rq2], stagger: 0.4 }
-          - { at: "and one of them", show: ref }
 
+            # ---- done: Leo moves the conversation and its checkpoints into the store; Ana writes to Kim (story page)
+            leo3: { type: person, page: done, who: leo, pose: typing, size: 330, visible: true, pos: [420, 470], vertical: { size: 420, pos: [255, 858] } }
+            ana3: { type: person, page: done, who: ana, size: 330, visible: true, pos: [1180, 470], vertical: { size: 420, pos: [745, 858] } }
+            store3:
+              type: windows
+              page: done
+              width: 620
+              pos: [520, 230]
+              vertical: { pos: [500, 230] }
+              items:
+                - { title: "conversation store", lines: [{ text: "thread", color: green }, { text: "checkpoints", color: green }] }
+            note3: { type: bubble, page: done, tag: "Ana", text: "Kim, your second refund has been reversed.", side: right, width: 560, pos: [1150, 250], vertical: { width: 700, pos: [500, 480] } }
+        beats:
+          - { at: "a customer named Kim", show: kim1, look: { leo1: surprised } }
+          - { at: "then got refunded twice", hide: kim1, show: pay, look: { leo1: worried } }
+          - { at: "The agent runs as two replicas", page: reps, transition: slide }
+          - { at: "two replicas", show: [reps2/0, reps2/1], stagger: 0.3 }
+          - { at: "where a chat agent's conversation", show: where2, look: { leo2: { pose: none } } }
+
+      # ---- Scene 2. Replicas and in-process state (the chalkboard) ----------------------------
       # 2. Background, one page: replicas, a load balancer, round-robin
       - id: lb
         vo: >-
-          First, a replica is one copy of the same service, and you run two so one can fail without
-          taking the agent down. A load balancer in front sends each message to the next replica in
-          turn, which is called round-robin.
+          A replica is one copy of the same service, and Leo runs two so one can fail without taking
+          the agent down. A load balancer in front sends each message to the next replica in turn,
+          which is called round-robin.
         beats:
-          - { page: lb, transition: erase }
-          - { at: "you run two", ring: [r1, r2] }
+          - { page: lb, transition: slide, pause: 0.2 }
+          - { at: "Leo runs two", ring: [r1, r2] }
           - { at: "A load balancer", show: [lbN, la1, la2], stagger: 0.3 }
           - { at: "sends each message", travel: [pt1, pt2], stagger: 0.8 }
           - { at: "in turn", show: term2 }
 
-      # ---- Scene 2. Forgetting ------------------------------------------------------------
-      # 3. Priya's messages land on different replicas, each kept in that replica's own memory
+      # 3. Kim's messages landed on different replicas, each kept in that replica's own memory
       - id: split
         vo: >-
-          Now picture Priya, chatting with a billing agent. Replica one takes her first message and
-          stores her account number in a dictionary in its own memory. Her second message, the amount
-          of 42.50, goes to replica two, which keeps that in its own memory.
+          Replica one took Kim's first message and stored her account number in a dictionary in its
+          own memory. Her second message, the amount of 42.50, went to replica two, which kept that in
+          its own memory.
         beats:
-          - { page: split, transition: erase, pause: 0.2 }
-          - { at: "Replica one takes", show: sa1, travel: ps1 }
-          - { at: "stores her account number", show: c1 }
+          - { page: split, transition: erase }
+          - { at: "Replica one took", show: sa1, travel: ps1 }
+          - { at: "stored her account number", show: c1 }
           - { at: "Her second message", show: sa2, travel: ps2 }
-          - { at: "which keeps that", show: c2 }
+          - { at: "which kept that", show: c2 }
 
       # 4. In-process state, on the same board; the shipped desk's real message 4
       - id: mem
         vo: >-
-          So each copy now holds half of her conversation. This is called in-process state, and it's
-          why, on her fourth message, replica one answers as if she never gave the amount.
+          So each copy held half of her conversation. This is called in-process state, and it's why, on
+          her fourth message, replica one answered as if she never gave the amount.
         beats:
           - { at: "So each copy", hide: [u3, sa1, sa2], ring: [c1, c2] }
           - { at: "in-process state", show: term4 }
@@ -299,7 +356,7 @@ videos:
       - id: anymessage
         vo: >-
           Each message now costs one extra trip to the store, but any replica can answer any message.
-          Replica one now knows both Priya's account and the amount.
+          Replica one now knows both Kim's account and the amount.
         beats:
           - { at: "one extra trip", travel: pth2 }
           - { at: "any replica can answer", surface: terminal, run: tF, mark: whole }
@@ -343,7 +400,7 @@ videos:
           picks an idempotency key, a reference of its own, saves it in the store as a checkpoint, a
           record of how far it got, and sends the key with the refund.
         beats:
-          - { at: "leave a note", page: key, transition: erase, surface: board }
+          - { at: "a note before it calls", page: key, transition: erase, surface: board }
           - { at: "an idempotency key", show: [term11, kc], stagger: 0.4 }
           - { at: "saves it in the store", show: [ck, kk], stagger: 0.3 }
           - { at: "how far it got", travel: pkk }
@@ -352,7 +409,7 @@ videos:
       - id: ask
         vo: >-
           Now when the retry comes in, it finds that checkpoint, asks the provider whether that key was
-          already carried out, hears yes, and answers Priya without refunding again.
+          already carried out, hears yes, and answers Kim without refunding again.
         beats:
           - { at: "Now when the retry", hide: [term11, kc, kk], dim: [r2k, kp], show: r1k }
           - { at: "that checkpoint", show: fa, ring: ck }
@@ -371,3 +428,15 @@ videos:
           - { at: "keep the replicas stateless", show: p3 }
           - { at: "any replica can answer", ring: p3 }
           - { at: "a retry finishes", ring: p2 }
+
+      # ---- Scene 8. Back to the story (story page) ------------------------------------------------
+      # 14. Leo moves the conversation and its checkpoints into the store; Ana writes to Kim.
+      - id: end
+        vo: >-
+          So Leo moves the conversation and its checkpoints into the store, and Ana, the product
+          manager, writes to Kim that the second refund has been reversed.
+        beats:
+          - { page: done, transition: erase, pause: 0.2 }
+          - { at: "into the store", show: store3, look: { leo3: pleased } }
+          - { at: "writes to Kim", show: note3, look: { ana3: { pose: phone } } }
+          - { at: "has been reversed", look: { ana3: pleased }, sfx: success }
