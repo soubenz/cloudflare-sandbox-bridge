@@ -219,12 +219,13 @@ export function buildTimeline(video, segs, paceIn, { captions = 'small' } = {}) 
     if (s.scene) {
       scene = { type: 'canvas', segment: s.id, start: vStart, end: Infinity, scene: s.scene, colors: video.colors || {}, beats: [], termLast: -Infinity, lastShow: -Infinity };
       visuals.push(scene);
-      // Pages: each page's elements (not counting arrows, packets, the terminal or its title) should be few.
+      // Pages: each page's elements (not counting arrows, packets, the terminal, its title or a story page's
+      // scenery, the desk) should be few.
       const pages = (s.scene.pages || []).map((pg) => pg.id);
       const els = Object.entries(s.scene.elements || {});
       for (const pg of s.scene.pages || []) if (pg.surface != null) surfaceLayout(pg.surface);
       for (const [id, el] of els) if (el.page != null && !pages.includes(el.page)) throw new Error(`segment "${s.id}": element "${id}" is on page "${el.page}", which scene "${s.scene.id || s.id}" does not list in \`pages\``);
-      const counted = (pg) => els.filter(([, el]) => (el.page ?? null) === pg && !['arrow', 'mesh', 'packet', 'terminal'].includes(el.type)).length;
+      const counted = (pg) => els.filter(([, el]) => (el.page ?? null) === pg && !['arrow', 'mesh', 'packet', 'terminal', 'desk'].includes(el.type)).length;
       for (const pg of pages.length ? pages : [null]) {
         const n = counted(pg);
         if (n > pace.pageMax) warnings.push(`segment "${s.id}": ${pg ? `page "${pg}"` : `scene "${s.scene.id || s.id}"`} has ${n} elements, over pageMax ${pace.pageMax} (split it with another page)`);
@@ -277,7 +278,7 @@ export function buildTimeline(video, segs, paceIn, { captions = 'small' } = {}) 
         }
         if (b.page != null) scene.lastShow = -Infinity;
         if (b.show != null || b.ring != null || b.travel != null || b.focus != null || b.page != null) lastBeat = Math.max(lastBeat, t);
-        for (const id of [...asList(b.show), ...asList(b.hide), ...asList(b.ring), ...asList(b.travel), ...asList(b.focus), ...asList(b.dim), ...Object.keys(b.move || {}), ...Object.keys(b.text || {}), ...Object.keys(b.color || {}), ...asList(b.strike), ...asList(b.scribble), ...asList(b.drop), ...Object.keys(b.value || {})]) {
+        for (const id of [...asList(b.show), ...asList(b.hide), ...asList(b.ring), ...asList(b.travel), ...asList(b.focus), ...asList(b.dim), ...Object.keys(b.move || {}), ...Object.keys(b.text || {}), ...Object.keys(b.color || {}), ...asList(b.strike), ...asList(b.scribble), ...asList(b.drop), ...Object.keys(b.value || {}), ...Object.keys(b.look || {})]) {
           const base = String(id).split('/')[0];
           if (!els[base]) throw new Error(`segment "${s.id}": beat at "${b.at ?? 'start'}" names "${id}", which is not an element of scene "${scene.scene.id || scene.segment}"`);
         }

@@ -17,6 +17,7 @@ import { boardTile, circle, line, ribbon } from './marker.js';
 import { rng, n1 } from './chalk.js';
 import { clamp, mulberry } from './lib.js';
 import { STUDIO_SLATE } from './index.js';
+import { storyPanel } from './studio.js';
 
 // a smooth noise image whose alpha is the noise (fixed colour); scaled up it stays smooth
 function noiseLayer(w, h, seed, rgb, aMax, pow = 1) {
@@ -162,9 +163,30 @@ function studio(c, W, H) {
   c.fillStyle = vig; c.fillRect(0, 0, W, H);
 }
 
-/** Paints the board of a theme that draws its own (whiteboard, chalkboard, sketchnote, crt, steps, studio) into a backdrop; other themes keep their CSS backdrop. */
+// --- a story page (themes/index.js `story`, page/story.js) ---------------------------------------
+// Our own, after the lesson comics (dashboard/public/comic.css): a panel with a thick navy edge and a
+// hard shadow, an ice-blue ground with the comics' navy halftone, on the studio's slate.
+
+/** The studio's slate, and on its stage a comic panel (ice blue, a halftone, a navy edge). */
+function story(c, W, H) {
+  studio(c, W, H);
+  const { x, y, w, h, r } = storyPanel(W > H ? 'landscape' : 'vertical');
+  c.save();
+  c.fillStyle = '#050819'; c.beginPath(); c.roundRect(x + 9, y + 9, w, h, r); c.fill();
+  c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = '#e6ebff'; c.fill();
+  c.clip();
+  const g = c.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(0.6, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(53,82,242,0.08)');
+  c.fillStyle = g; c.fillRect(x, y, w, h);
+  c.fillStyle = 'rgba(10,15,44,0.11)';
+  for (let yy = y + 8; yy < y + h; yy += 18) for (let xx = x + 8 + ((yy - y) / 18 % 2) * 9; xx < x + w; xx += 18) { c.beginPath(); c.arc(xx, yy, 2.1, 0, Math.PI * 2); c.fill(); }
+  c.restore();
+  c.lineWidth = 7; c.strokeStyle = '#0a0f2c'; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke();
+}
+
+/** Paints the board of a theme that draws its own (whiteboard, chalkboard, sketchnote, crt, steps, studio, story) into a backdrop; other themes keep their CSS backdrop. */
 export function decorateBoard(theme, bg) {
-  const paint = { whiteboard, chalkboard, sketchnote, crt, steps, studio }[theme];
+  const paint = { whiteboard, chalkboard, sketchnote, crt, steps, studio, story }[theme];
   if (!paint || !bg) return;
   const W = window.innerWidth, H = window.innerHeight;
   const c = document.createElement('canvas');

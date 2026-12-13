@@ -229,6 +229,11 @@ html, body { background: var(--page); }
 /* A mesh's count. */
 .cv-mesh-label { font-family: var(--hand); font-weight: 700; font-size: 38px; color: var(--c, var(--ink)); background: color-mix(in srgb, var(--page) 70%, transparent); padding: 0 10px; border-radius: 10px; }
 
+/* Who speaks (`tag:` on a bubble): a small pill on the bubble's top edge. */
+.cv-bubble-tag {
+  position: absolute; left: 22px; top: -26px; padding: 2px 16px; border-radius: 999px; background: var(--c, var(--ink)); color: var(--page);
+  font-family: var(--font-sans); font-weight: 800; font-size: 26px; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
 /* A stamp on a bubble's corner (`stamp:` on a bubble). */
 .cv-bubble-stamp {
   position: absolute; right: -26px; bottom: -40px; transform: rotate(-9deg); padding: 2px 14px;

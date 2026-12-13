@@ -355,3 +355,71 @@
 /* Studio boards are read on a phone: the tricks' small parts are set larger. */
 .theme-studio .cv-panel-badge { width: 72px; height: 72px; }
 .theme-studio .cv-panel-n { font-size: 44px; }
+
+/* --------------------------------------------------------------------- story -- */
+/* A story page (page/story.js, docs/shorts.md "Story pages"): the course's lesson comics in the studio
+   frame (after dashboard/public/comic.css). The panel is painted by board.js on the studio's slate; on it,
+   flat navy outlines with a hard shadow, white bubbles with a tail, the yellow caption box, sound words
+   in yellow with a navy outline, small dark app windows. Words in Funnel Sans and Funnel Display, code in
+   mono, as in the comics. Sizes keep the studio's design rules (40 px or more on the phone frame). */
+.theme-story {
+  --ink: #0a0f2c; --muted: #4a5170; --page: #1c2731; --fill: #ffffff; --accent-ui: #3552f2;
+  --term-bg: #070b22; --term-line: #26305a; --term-line-2: #1c2446; --term-dim: #8d94b8;
+}
+.theme-story .bg { background: #1c2731; }
+.theme-story .cv-title { font-family: 'Funnel Display', var(--font-sans); font-weight: 800; font-variant: normal; letter-spacing: -0.015em; line-height: 1.04; }
+.theme-story .cv-title.underline { background: none; padding-bottom: 0; }
+.theme-story .cv-kicker { font-family: 'Funnel Sans', var(--font-sans); font-weight: 800; color: #3552f2; }
+.theme-story .cv-bubble {
+  background: #fff; color: #0a0f2c; border: 5px solid #0a0f2c; border-radius: 34px; box-shadow: 6px 6px 0 #0a0f2c;
+  font-family: 'Funnel Sans', var(--font-sans); font-weight: 700; font-size: 50px; line-height: 1.18; padding: 28px 36px;
+}
+.theme-story .cv-bubble::after {
+  content: ''; position: absolute; left: 64px; bottom: -22px; width: 36px; height: 36px;
+  background: #fff; border-right: 5px solid #0a0f2c; border-bottom: 5px solid #0a0f2c; transform: rotate(45deg);
+}
+.theme-story .cv-bubble.side-left { border-bottom-left-radius: 34px; }
+.theme-story .cv-bubble.side-right { border-bottom-right-radius: 34px; }
+.theme-story .cv-bubble.side-right::after { left: auto; right: 64px; }
+/* A thought: a rounder bubble trailing two small circles instead of a tail. */
+.theme-story .cv-bubble.thought { border-radius: 70px; }
+.theme-story .cv-bubble.thought::after { transform: none; border: 5px solid #0a0f2c; border-radius: 50%; width: 38px; height: 38px; bottom: -48px; left: 70px; }
+.theme-story .cv-bubble.thought::before { content: ''; position: absolute; left: 42px; bottom: -84px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 5px solid #0a0f2c; }
+.theme-story .cv-bubble.thought.side-right::after { left: auto; right: 70px; }
+.theme-story .cv-bubble.thought.side-right::before { left: auto; right: 42px; }
+.theme-story .cv-bubble-tag { left: 30px; top: -34px; padding: 4px 22px; background: #0a0f2c; color: #fff; font-size: 46px; }
+/* A person of the story cast: the bust, and a name pill over the foot of its shirt. */
+/* The comics' own colour names (comic.css), which the busts' outlines, a phone's screen and its glow are drawn in. */
+.cv-person { --cm-ink: #0a0f2c; --cm-screen-bg: #070b22; --cm-screen-text: #9aabff; display: flex; flex-direction: column-reverse; align-items: center; }
+.cv-person.label-bottom { flex-direction: column; }
+.cv-person-art { position: relative; }
+.cv-person-art svg { display: block; overflow: visible; }
+.cv-person .cm-eye { transform-box: fill-box; transform-origin: center; }
+.cv-person-name {
+  margin-bottom: 10px; padding: 4px 26px; border-radius: 999px; border: 4px solid #0a0f2c; background: #fff; color: #0a0f2c;
+  font-family: 'Funnel Sans', var(--font-sans); font-weight: 800; font-size: 48px; line-height: 1.15; position: relative;
+}
+.cv-person.label-bottom .cv-person-name { margin: -26px 0 0; }
+.cv-desk svg { display: block; overflow: visible; }
+.cv-caption {
+  padding: 12px 28px; background: #fff3b0; color: #0a0f2c; border: 5px solid #0a0f2c; border-radius: 10px; box-shadow: 6px 6px 0 #0a0f2c;
+  font-family: 'Funnel Sans', var(--font-sans); font-weight: 800; font-size: 48px; line-height: 1.1; letter-spacing: 0.05em; text-transform: uppercase;
+}
+.cv-caption.clock { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; text-transform: none; }
+.cv-soundword {
+  font-family: 'Funnel Display', var(--font-sans); font-weight: 800; font-size: 120px; line-height: 1; letter-spacing: -0.02em;
+  color: #ffd84a; -webkit-text-stroke: 9px #0a0f2c; paint-order: stroke fill;
+}
+.cv-windows { display: grid; gap: 28px; }
+.cv-win { background: #070b22; border: 5px solid #0a0f2c; border-radius: 16px; box-shadow: 6px 6px 0 #0a0f2c; overflow: hidden; font-size: 50px; min-width: 300px; }
+.cv-win-bar { display: flex; align-items: center; gap: 9px; padding: 8px 18px; background: #26305a; color: #e8ebf7; }
+.cv-win-bar i { flex: none; width: 15px; height: 15px; border-radius: 50%; background: #9aabff; opacity: 0.75; }
+.cv-win-bar .cv-label { margin-left: 8px; font-family: 'Funnel Sans', var(--font-sans); font-weight: 700; line-height: 1.15; }
+.cv-win-body { padding: 12px 24px 18px; color: #e8ebf7; font-family: var(--font-mono); font-weight: 700; }
+.cv-win-line { line-height: 1.2; }
+.cv-win-bars { display: flex; flex-direction: column; gap: 14px; padding: 8px 0 4px; }
+.cv-win-row { position: relative; height: 0.56em; border-radius: 7px; background: rgb(154 171 255 / 0.14); }
+.cv-win-row:has(.cv-win-bar-label) { height: 1.3em; }
+.cv-win-row i { position: absolute; top: 0; bottom: 0; border-radius: 7px; }
+.cv-win-bar-label { position: absolute; top: 50%; transform: translateY(-50%); padding-left: 18px; color: #0a0f2c; font-family: 'Funnel Sans', var(--font-sans); font-weight: 800; white-space: nowrap; }
+.theme-story .cv-eraser { background: linear-gradient(90deg, transparent 0%, #e6ebff 30%, #e6ebff 70%, transparent 100%); filter: none; }

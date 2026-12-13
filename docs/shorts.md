@@ -26,7 +26,7 @@ gradient and the site's faint dot grid. Outlines and text are a slightly bluish 
 (`whiteboard`, `chalkboard`, `mechanism`, `sketchnote`, `crt`, `steps`) are described under
 [Themes](#themes). `theme: studio` is the channel's own frame: a fixed Opalix studio whose stage
 shows a chalkboard or a terminal on a monitor ([Studio](#studio)); its boards can use the
-[Drawing tricks](#drawing-tricks). All of them share one palette, one type system and one chrome (the
+[Drawing tricks](#drawing-tricks), and its story pages the lesson comics' look ([Story pages](#story-pages)). All of them share one palette, one type system and one chrome (the
 [Brand layer](#brand-layer)), and a video may switch look between boards
 ([Per-board theme](#per-board-theme)).
 
@@ -113,7 +113,7 @@ with Whisper after the stretch.
 
 ```yaml
 voice: workers-ai:arcas         # or dir:<folder>, see "Pre-made narration"
-theme: navy                     # navy (default) | black | whiteboard | chalkboard | mechanism | sketchnote | crt | steps | studio
+theme: navy                     # navy (default) | black | whiteboard | chalkboard | mechanism | sketchnote | crt | steps | studio (story: a page's own, see "Story pages")
 captions: small                 # off | small | karaoke
 pace: { gap: 0.7, tail: 2.0 }   # see "Pace"
 colors:                         # one colour per actor, used everywhere
@@ -267,7 +267,7 @@ element to skip it).
 | `chip` | `text`, `sub`, `icon`, `font`: a rounded pill (a letter, a tool name, a status) |
 | `node` | `label`, `sub`, `icon`, `width`: a box for an actor (agent, server, gateway) |
 | `circle` | `text`: a small round node |
-| `bubble` | `text`, `side` (left or right), `width`, `stamp`, `stampAt`: a chat bubble (`stamp: "Guess"` lands a small stamp on its corner; in the hand-drawn themes it slams on `stampAt` seconds after the bubble starts drawing, default 1.6, once its words are written) |
+| `bubble` | `text`, `side` (left or right), `width`, `stamp`, `stampAt`, `tag`, `thought`: a chat bubble (`stamp: "Guess"` lands a small stamp on its corner; in the hand-drawn themes it slams on `stampAt` seconds after the bubble starts drawing, default 1.6, once its words are written). `tag: "Customer"` names who speaks on a pill at its top edge; `thought: true` is a thought (on a story page: a round bubble trailing two circles) |
 | `chat` | `title`, `logo`, `messages: [{ text, side, color, logo }]`, `width`, `highlight`: a chat window; `mark` lights words in it; `logo` puts an allowed brand mark in the title bar or a message |
 | `box` | `label` (`\n` breaks it), `labelSize`, `size: [w, h]`, `dashed` (default true), `labelAt: bottom`: a box drawn round other elements (declare it before them) |
 | `dots` | `n`, `size`, `gap`, `row`: a crowd of small dots (ten agents, twenty servers) |
@@ -281,6 +281,7 @@ element to skip it).
 | `packet` | `on` (an arrow), `label` (`\n` stacks it in rows), `reverse`, `dur`, `stay`, `lift`, `scale`: a pill that rides an arrow when it gets `travel` |
 | `stack` | `label`, `sub`, `size: [w, h]` (the front card), `n` (cards, 3), `offset`, `labelSize`, `subSize`, `font`: a labelled stack of cards, a whole collection as one thing (an index of twelve articles); `text: { id: { sub: "..." } }` changes its second line |
 | `figure`, `figures`, `bar`, `count`, `versus`, `timeline`, `magnifier`, `panel`, `bracket` | the drawing tricks: see [Drawing tricks](#drawing-tricks) |
+| `person`, `desk`, `windows`, `caption`, `soundword` | a story page's things: see [Story pages](#story-pages) |
 | `terminal` | `command`, `output` (verbatim), `show: "0-2,5-10"` (which output lines; gaps show as "…"), `clip`, `dedent: true` (drop the blank left margin every output line shares, such as a right-aligned counter's padding, so a line fits a narrow window), `highlight: [{ id, match, lines, color, command }]` (`command: true` also lights it in the typed command), `size` (font px), `title`, `prompt`, `mask`, `typingSeconds`, `lineGap` (seconds per printed line, default 0.07; a watcher that prints every 0.1 s uses 0.1, so its lines arrive at their real pace), `follow: true` (scroll to the newest printed line, like `tail -f`) |
 
 Built-in icons: agent, server, gateway, key, clock, cloud, warn, check, cross, user, log, model,
@@ -322,6 +323,7 @@ A beat is `{ at, ... }` with one or more of:
 | `run: terminalId` | the terminal types its command and prints its output |
 | `mark: [highlightIds]` | light highlights in a terminal or card |
 | `sfx: false` / `sfx: <role>` | no [sound effect](#sound-effects) for this beat / this role instead of the automatic one (a list for several) |
+| `look: { id: mood }` / `look: { id: { mood, pose } }` | a story page's person changes mood (tired, worried, pleased, surprised, none) or pose (phone, typing, shrug, none) ([Story pages](#story-pages)) |
 
 Only one terminal shows at a time: the one run last. Its command line stays pinned at
 the top, and the output scrolls only to keep the latest highlight in view.
@@ -393,6 +395,7 @@ before choosing: `node scripts/shorts/render.mjs <short.yaml> --video <id> --the
 | `crt` | a black phosphor screen: everything glows in its own colour, fine scanlines, a vignetted glass in a dark bezel; the terminal is set 12% larger and brighter so its output reads on a phone | as navy, without the pop | a bright scan front (a clear-screen) |
 | `steps` | printed step cards on cream paper: each part a flat tint printed a few pixels off its line, a paper drop shadow, circles as numbered medallions (a disc in the actor's colour, an ink numeral); the technique of Lemo-Opuscar's mid-century style, no characters | pop with a back-ease | a colour block wipes across |
 | `studio` | the Opalix studio ([Studio](#studio)): one background, the brand slate edge to edge, with a slim header laid on it, and a stage that shows the board in chalk or a terminal on a monitor | drawn in chalk, as `chalkboard` | a damp cloth, as `chalkboard` |
+| `story` | a story page in the studio ([Story pages](#story-pages)): the slate, header and captions of the studio, and on the stage a comic panel in the lesson comics' look; for a page of a studio video, not a video's base | pop with overshoot; a sound word slams on | a chalky band in the panel's colour (use `slide` between story pages) |
 
 `sketchnote` is meant as a base look; `crt` suits terminal and log boards, `steps` recipe and summary
 boards. All three are `mixable`: they use the brand's three fonts exactly, so they can share a video
@@ -556,6 +559,62 @@ terminal's: `minOutputHold` warns when the board comes back too soon after the l
 Compare a script in the studio with `--theme studio --at ...`. The reindex video
 (`labs/keep-the-index-fresh-without-downtime/learn/short.yaml`) is the studio's reference: one idea per
 board, the tricks below, the [Design rules](#design-rules) and the apps' safe area.
+
+## Story pages
+
+Owner rule (2026-12-13, [channel-kit.md](channel-kit.md) "Story cast"): a channel video opens and closes on a
+short story at Larkfield, drawn like the course's lesson comics, and explains on the chalkboard in between,
+so it moves story → chalkboard → story. A story page is a page of a studio video with `theme: story`:
+
+```yaml
+pages:
+  - { id: ana, theme: story }      # the story opens
+  - { id: span }                   # the chalkboard
+  - { id: done, theme: story }     # and closes
+```
+
+**The look.** The studio's slate, header, progress line and captions stay; on the stage a comic panel
+(studio.js `storyPanel`, painted by board.js): ice blue with the comics' navy halftone, a thick navy edge and a
+hard shadow. Everything on the page stays inside the panel (the page is clipped to it). Words are the comics'
+(Funnel Sans and Funnel Display, code in mono), at the studio's sizes: the [Design rules](#design-rules) run on
+story pages too. Things pop in; there is no chalk.
+
+**The switch** to and from the chalkboard is the per-board theme wipe ([Per-board theme](#per-board-theme)):
+the new look sweeps in from the left over `pace.themeTransition` (0.8 s) behind the old page's own page break.
+Leave a story page with `transition: slide` (its things slide away inside the panel) and come back to one with
+`erase` (the board is wiped first). Between two story pages use `slide`: the next panel. Each look draws only
+its own pages (player.js), so a page never shows in the other look while the wipe passes. Two switches (in and
+out) keep inside the mix guardrails; keep the story pages under 30 % of the runtime.
+
+**The things** (`scripts/shorts/page/story.js`; any scene can use them, they are built for the story look):
+
+| element | fields | what it draws |
+|---|---|---|
+| `person` | `who` (sam, mia, leo, ana, ben), `mood` (tired, worried, pleased, surprised), `pose` (phone, typing, shrug), `size` (px wide, 300), `flip`, `label` (default the name; `false` for none), `labelAt: bottom` | a member of the shorts' story cast as a lesson-comic bust, with a name pill over the head (so a desk in front never hides it). The eyes blink and the bust breathes, on the video's clock. A `look:` beat changes the mood or the pose |
+| `desk` | `width` (760), `monitor: false`, `side: left` | a desk with a monitor and a mug, as in the comics' desk scene. Declare it after the person who sits at it, so it stands in front. Scenery: it does not count for `pageMax` or the design checks' five things |
+| `windows` | `items: [{ title, lines: [text or { text, color }] } or { title, bars: [{ from, to, color, label }] }]`, `cols` (2), `width`, `size` (50), `gate`, `gap` | small dark app windows in a grid: four logs that each say ok, or a trace's waterfall to scale (`bars` from/to 0-1, a `label` inside one). With `gate: true` each window shows on its own beat (`show: win/0`). Their words and bars take the dark boards' shades |
+| `caption` | `text`, `size` | the comics' yellow caption box; a time ("Monday, 09:14") is set like a clock |
+| `soundword` | `text`, `size` (120), `rotate` (-8) | a comic sound word ("PING!") slammed on in yellow with a navy outline; hide it a beat later |
+
+Plus `title` (Funnel Display, navy) and `bubble` (white, navy edge, a tail; `tag:` names who speaks,
+`thought: true` for a thought).
+
+**The cast** (`STORY_CAST` in story.js): the five easy names of the channel kit, each drawn with the lesson
+comics' art (`dashboard/src/comic-art.js`: its busts, moods and poses) recoloured into a look of its own (hair,
+skin, clothes), so no lesson character's face appears under another name. Sam (engineer on call) and Ana
+(product manager) are the figures the lesson comics retired (Jonas, Anneke) with new colours; Mia, Leo and Ben
+are recolours of active ones. The page gets the art through a small bundle that render.mjs builds with esbuild
+and serves (`scripts/shorts/comic-bundle.mjs`), only when a video has a person in it. render.mjs fails on an
+unknown name, mood or pose, or a `look` on something that is not a person.
+
+**Sound.** A story page is not chalk, so its things make no kit sound; the hook title still gets the intro
+sting, a board page's wipe its duster, and a beat's own `sfx:` plays (`sfx: success` when the story resolves).
+
+**Words on a story page** (bubbles, captions, windows) are illustration, not narration; keep them few, short,
+and saying what the narration says.
+
+`scripts/shorts/story.test.mjs` tests the cast against the channel kit and the comic art, the script checks,
+the sounds, and a story page in the browser (looks, gated windows, the panel clip, the switch both ways).
 
 ## Design rules
 

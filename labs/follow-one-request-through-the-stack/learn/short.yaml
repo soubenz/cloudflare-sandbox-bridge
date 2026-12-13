@@ -10,11 +10,15 @@
 # owner's approval again (docs/shorts.md, "Approval").
 #
 # FLOW: the Opalix studio (docs/shorts.md, "Studio" and "Design rules"): one slate, one idea per
-# board, at most five things, big type, the house pace. It opens on the approved AI opening shot
-# (scripts/shorts/openers/tracing.mp4: a glowing request races past server racks) under the hook
-# line, then cuts to the board with the owner's title already written (docs/shorts.md, "Opening
-# shot"). Every page follows from the one before on the board too: the person and the 1.2 s stay
-# from the hook into the logs; the gateway and its yellow trace id carry from the trace-id page into
+# board, at most five things, big type, the house pace. Draft 2 (owner, 2026-12-13): it opens and
+# closes on a short story at Larkfield (docs/channel-kit.md, "Story cast"), drawn as story pages
+# (docs/shorts.md, "Story pages": the lesson comics' look in the studio frame), and explains on the
+# chalkboard in between: story -> chalkboard -> story, each switch a wipe. No AI opening shot any
+# more; the owner's title is the story panel's heading from the first frame. Page 1: Ana (product
+# manager) at her desk, a customer's message, then Sam (engineer on call) pulled in. Page 2: Sam at
+# his desk, four log windows that each say ok, "Which request?". Page 11: Sam sends Ana the trace's
+# waterfall, its model-call bar in yellow; Ana is pleased. Every page follows from the one before on
+# the board too: the gateway and its yellow trace id carry from the trace-id page into
 # the hand-off; the parent chain's names are the waterfall's rows; the waterfall's model call is the
 # yellow bar of the nine-tenths page and the third recap panel. The running example is one support
 # request (a gateway, an LLM worker, a vector store, a cache; six spans). Yellow is a name or
@@ -32,9 +36,10 @@
 # writes the header) with WORKER_URL pointed at `nc -l -p 5002`: a different request, which the
 # window's title says. Output is copied verbatim. The span names, ids, durations, the model name, the
 # card's start offset and the waterfall's proportions on the boards are the same run's.
-# Illustrations: the stick figure, the four log lines, the gateway → next service arrow and its
-# packets, the parent-chain arrows, the nine-tenths bars (drawn to scale from the real durations) and
-# the recap.
+# Illustrations: the story pages (people, desks, the customer's message, the four log windows and
+# their times, the small waterfall card, drawn to scale from the real durations), the gateway → next
+# service arrow and its packets, the parent-chain arrows, the nine-tenths bars (drawn to scale from
+# the real durations) and the recap.
 voice: workers-ai:arcas
 theme: studio
 captions: small
@@ -59,30 +64,30 @@ colors:
 videos:
   - id: distributed-tracing
     title: "What is distributed tracing? Find the slow step in an AI request"
-    # The approved AI opening shot (owner, 2026-12-12), full frame under the hook line, then a clean cut.
-    opener: { video: scripts/shorts/openers/tracing.mp4, seconds: 5 }
     # This video's own extra sound (docs/research/tracing-scripts.md, "Production extras"): a soft
     # clock under "1,102 of the 1,234 milliseconds", low, about 3 s (it ticks once a second from 0 s, so the
     # first tick lands on "1,102"). Downloaded fresh per delivery.
     sounds:
       clock: { id: "epidemic_sound:cf0604cf-549f-4ebf-a01a-67954ce0e467", title: "Clocks, Tick, Plastic Clock, Ticking", lufs: -33, length: 3, fadeIn: 0.01, fadeOut: 0.8 }
-    # The TikTok cut ends on the recap; the app-style outro is added outside the render, as in the
-    # reindex video, so no in-video end card.
+    # The TikTok cut ends on the story's last page; the app-style outro is added outside the render, as
+    # in the reindex video, so no in-video end card.
     endCard: false
     segments:
-      # ---- Scene 1. The question --------------------------------------------------------
-      # 1. Hook: the opening shot, then the owner's title on the board, a person, 1.2 s.
+      # ---- Scene 1. The story: a slow answer at Larkfield (story pages) ------------------------
+      # 1. Ana at her desk, the customer's message, then Sam pulled in; the owner's title on top.
       - id: hook
         vo: >-
-          What is distributed tracing? It's how you find the slow step in a request that passes
-          through several services. Take one real request: someone asked a support assistant a
-          question, and the answer took 1.2 seconds.
+          Ana runs the support assistant at Larkfield, and this morning a customer complained that one
+          answer took 1.2 seconds. She asks Sam, the engineer on call, to find the slow step, and Sam
+          reaches for distributed tracing.
         scene:
           id: tracing
           # One grid per format, fitted to the studio's stage, as in the reindex video.
           grid: { landscape: [1600, 730], vertical: [1000, 1160] }
           pages:
-            - { id: q }
+            - { id: ana, theme: story }
+            - { id: duo, theme: story }
+            - { id: logs, theme: story }
             - { id: span }
             - { id: tid }
             - { id: prop }
@@ -90,22 +95,39 @@ videos:
             - { id: wf }
             - { id: nine }
             - { id: recap, title: "The trace", titleSize: 84, titlePos: { landscape: [800, 75], vertical: [500, 110] } }
+            - { id: done, theme: story }
           elements:
-            # ---- q: the question, then (page 2) the four logs, on the same board
-            kick: { type: kicker, page: q, text: "Observability", scale: 1.6, visible: true, pos: [800, 70], vertical: { pos: [500, 60] } }
-            q: { type: title, page: q, text: "What is distributed tracing? Find the slow step in an AI request", size: 74, width: 1300, visible: true, pos: [800, 175], vertical: { size: 78, width: 860, pos: [500, 260] } }
-            u1: { type: figure, page: q, pose: search, size: 280, color: ink, pos: [560, 520], vertical: { size: 300, pos: [290, 780] } }
-            secs: { type: count, page: q, value: 1.2, decimals: 1, suffix: " s", size: 120, color: ink, pos: [1000, 520], vertical: { size: 130, pos: [700, 780] } }
-            logs:
-              type: card
-              page: q
-              title: "four logs"
-              color: ink
-              scale: 2.0
-              pos: [980, 300]
-              vertical: { scale: 2.1, pos: [500, 690] }
-              lines: ["gateway       ok", "llm-worker    ok", "vector-store  ok", "cache         ok"]
-            which: { type: stamp, page: q, text: "which request?", color: ink, size: 72, rotate: -6, pos: [980, 600], vertical: { size: 78, pos: [500, 975] } }
+            # ---- ana: Ana at her desk, the customer's message (story page)
+            q: { type: title, page: ana, text: "What is distributed tracing? Find the slow step in an AI request", size: 70, width: 1300, visible: true, pos: [800, 110], vertical: { size: 72, width: 860, pos: [500, 150] } }
+            cap1: { type: caption, page: ana, text: "Monday, 09:14", visible: true, pos: [370, 250], vertical: { pos: [270, 335] } }
+            desk1: { type: desk, page: ana, width: 1100, visible: true, pos: [800, 600], vertical: { width: 940, pos: [500, 1000] } }
+            ana1: { type: person, page: ana, who: ana, size: 330, visible: true, pos: [420, 470], vertical: { size: 400, pos: [255, 852] } }
+            cust: { type: bubble, page: ana, tag: "Customer", text: "Why did that take 1.2\u00a0s?", side: right, width: 700, pos: [1080, 300], vertical: { pos: [620, 520] } }
+            ping1: { type: soundword, page: ana, text: "PING!", rotate: -8, pos: [1290, 170], vertical: { pos: [790, 375] } }
+            # ---- duo: Ana asks Sam (the next panel); the tool's name as he reaches for it
+            ana2: { type: person, page: duo, who: ana, mood: worried, size: 330, visible: true, pos: [420, 470], vertical: { size: 420, pos: [265, 858] } }
+            sam1: { type: person, page: duo, who: sam, mood: surprised, size: 330, visible: true, pos: [1180, 470], vertical: { size: 420, pos: [735, 858] } }
+            ask: { type: bubble, page: duo, text: "Sam, can you find the slow step?", side: left, width: 560, pos: [700, 270], vertical: { width: 620, pos: [470, 440] } }
+            tool: { type: title, page: duo, text: "distributed tracing", size: 80, width: auto, pos: [800, 90], vertical: { size: 84, pos: [500, 170] } }
+
+            # ---- logs: Sam at his desk, four logs that each say ok, which request? (story page)
+            desk2: { type: desk, page: logs, width: 1100, visible: true, pos: [800, 600], vertical: { width: 940, pos: [500, 1000] } }
+            sam2: { type: person, page: logs, who: sam, mood: tired, pose: typing, size: 330, visible: true, pos: [360, 470], vertical: { size: 400, pos: [250, 852] } }
+            logs4:
+              type: windows
+              page: logs
+              gate: true
+              visible: true
+              cols: 2
+              width: 400
+              pos: [1000, 240]
+              vertical: { pos: [500, 385] }
+              items:
+                - { title: "gateway", lines: [{ text: "09:02:41  ok", color: green }] }
+                - { title: "LLM worker", lines: [{ text: "09:02:41  ok", color: green }] }
+                - { title: "vector store", lines: [{ text: "09:02:42  ok", color: green }] }
+                - { title: "cache", lines: [{ text: "09:02:42  ok", color: green }] }
+            which2: { type: bubble, page: logs, thought: true, text: "Which request?", side: left, pos: [760, 520], vertical: { pos: [640, 690] } }
 
             # ---- span: one step of the request (the real model call span)
             term3: { type: title, page: span, text: "span", size: 96, width: auto, underline: true, color: ink, pos: [800, 80], vertical: { pos: [500, 150] } }
@@ -259,33 +281,54 @@ videos:
             p1: { type: panel, page: recap, n: 1, title: "one trace id", color: id, size: [420, 360], itemSize: 42, titleSize: 46, pos: [360, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 360] }, items: [{ text: "9a03b44d", color: id, font: mono }] }
             p2: { type: panel, page: recap, n: 2, title: "parent ids", color: ink, size: [420, 360], itemSize: 42, titleSize: 46, pos: [800, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 650] }, items: [{ text: "child", font: hand }, "→", { text: "parent", font: hand }] }
             p3: { type: panel, page: recap, n: 3, title: "longest bar", color: id, size: [420, 360], itemSize: 42, titleSize: 46, pos: [1240, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 940] }, items: [{ text: "model call", color: id, font: hand }] }
-        beats:
-          - { at: "Take one real request", show: u1 }
-          - { at: "the answer took", show: secs }
 
-      # 2. Four logs, each ok: the same board, the title gives way, the person and the 1.2 s stay
+            # ---- done: Sam sends Ana the trace (story page); the waterfall card to scale, from the real run
+            sam3: { type: person, page: done, who: sam, mood: pleased, pose: phone, size: 330, visible: true, pos: [420, 470], vertical: { size: 420, pos: [255, 858] } }
+            ana3: { type: person, page: done, who: ana, size: 330, visible: true, pos: [1180, 470], vertical: { size: 420, pos: [745, 858] } }
+            wfcard:
+              type: windows
+              page: done
+              visible: true
+              width: 520
+              pos: [560, 250]
+              vertical: { pos: [330, 370] }
+              items:
+                - title: "trace · 6 spans"
+                  bars:
+                    - { from: 0, to: 1, color: white }
+                    - { from: 0, to: 0.012, color: grey }
+                    - { from: 0.013, to: 0.906, color: id, label: "model call" }
+                    - { from: 0.907, to: 0.990, color: grey }
+                    - { from: 0.934, to: 0.952, color: grey }
+                    - { from: 0.990, to: 0.996, color: grey }
+            ping3: { type: soundword, page: done, text: "PING!", rotate: -8, pos: [1290, 150], vertical: { pos: [230, 215] } }
+        beats:
+          - { at: "a customer complained", show: [cust, ping1], stagger: 0.3, look: { ana1: worried } }
+          - { at: "She asks Sam", page: duo, transition: slide }
+          - { at: "the engineer on call", show: ask }
+          - { at: "and Sam reaches", show: tool, look: { sam1: pleased } }
+
+      # 2. Sam at his desk: four logs, each ok; which request?
       - id: logs
         vo: >-
-          On its way, that question went through four services, a gateway, an LLM worker, a vector
-          store and a cache. Each one writes its own log, and every line says ok. So which one was
-          slow? The logs can't tell you, because nothing in them says which lines belong to the same
-          request.
+          First he checks the logs. The question went through four services, a gateway, an LLM worker, a
+          vector store and a cache, and every log line says ok. Nothing in them says which lines belong to
+          the same request, so the logs can't tell him which one was slow.
         beats:
-          - { hide: [kick, q], move: { u1: { landscape: [260, 330], vertical: [250, 300] }, secs: { landscape: [260, 600], vertical: [700, 300] } } }
-          - { at: "four services", show: logs }
-          - { at: "every line says ok", ring: logs }
-          - { at: "So which one was slow", ring: secs }
-          - { at: "nothing in them", show: which }
+          - { page: logs, transition: slide }
+          - { at: "a gateway", show: [logs4/0, logs4/1, logs4/2, logs4/3], stagger: 1.05 }
+          - { at: "every log line says ok", ring: [logs4/0, logs4/1, logs4/2, logs4/3] }
+          - { at: "Nothing in them", show: which2, look: { sam2: { mood: worried, pose: none } } }
 
       # ---- Scene 2. Spans and the trace id ----------------------------------------------------
       # 3. One span: the real model call
       - id: span
         vo: >-
-          Tracing solves that by recording the request as spans. A span is one step, like the model
+          Tracing fills that gap by recording the request as spans. A span is one step, like the model
           call or the cache lookup, and it records a name, when it started, how long it took, and a
           few labels called attributes, such as the model's name.
         beats:
-          - { page: span, transition: erase, pause: 0.2 }
+          - { page: span, transition: slide, pause: 0.2 }
           - { at: "the request as spans", show: term3 }
           - { at: "like the model call", show: sbar, value: { sbar: 1 } }
           - { at: "it records a name", show: one }
@@ -381,3 +424,15 @@ videos:
           - { at: "the trace id", show: p1 }
           - { at: "the parent ids", show: p2 }
           - { at: "the longest bar", show: p3 }
+
+      # ---- Scene 6. Back to the story (story page) ------------------------------------------------
+      # 11. Sam sends Ana the trace's waterfall (to scale, the model call in yellow); Ana is pleased.
+      - id: end
+        vo: >-
+          So Sam sends Ana the trace. The model call is where the time goes, so that's where the team
+          will work, and the vector store stays as it is.
+        beats:
+          - { page: done, transition: erase, pause: 0.2 }
+          - { at: "Ana the trace", move: { wfcard: { landscape: [1060, 250], vertical: [640, 370] } } }
+          - { at: "The model call", show: ping3, ring: wfcard }
+          - { at: "where the team will work", hide: ping3, look: { ana3: pleased }, sfx: success }
