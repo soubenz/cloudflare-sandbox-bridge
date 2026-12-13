@@ -51,6 +51,10 @@ Every video goes through the same steps. The owner approves where marked; nothin
 - **Full quality only on request.** Render at full quality (both formats, finish step) only when the
   owner explicitly says to build the final.
 
+## AI opening shots (owner rule)
+
+Optional, 3 to 5 s under the hook, only where the owner approves one (`opener:` in the yaml, docs/shorts.md "Opening shot"). Generate on Higgsfield with **Happy Wan** (10 credits for 5 s, 9:16, 720p; the owner judged it the safer look than Seedance 2.5 at 35). No people, text or logos; navy and cobalt tones; the clip's own audio is never used. Files and status: `scripts/shorts/openers/README.md`.
+
 ## Which model does which step (owner rule)
 
 Use the strongest model where judgment and writing quality decide the result, and Sonnet where the
