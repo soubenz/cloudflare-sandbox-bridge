@@ -104,10 +104,10 @@ videos:
             - { id: done, theme: story }
           elements:
             # ---- leo: Leo at his desk, Kim's message, then the two refunds (story page)
-            q: { type: title, page: leo, text: "Where does a chat agent's conversation live when you run two replicas?", size: 70, width: 1300, visible: true, pos: [800, 130], vertical: { size: 62, width: 880, pos: [500, 165] } }
-            cap1: { type: caption, page: leo, text: "Monday, 10:12", visible: true, pos: [370, 250], vertical: { pos: [270, 360] } }
+            q: { type: title, page: leo, text: "Where does a chat agent's conversation live when you run two replicas?", size: 58, width: 1300, visible: true, pos: [800, 120], vertical: { size: 62, width: 880, pos: [500, 165] } }
+            cap1: { type: caption, page: leo, text: "Monday, 10:12", visible: true, pos: [360, 240], vertical: { pos: [270, 360] } }
             desk1: { type: desk, page: leo, width: 1100, visible: true, pos: [800, 600], vertical: { width: 940, pos: [500, 1000] } }
-            leo1: { type: person, page: leo, who: leo, size: 330, visible: true, pos: [420, 470], vertical: { size: 400, pos: [255, 852] } }
+            leo1: { type: person, page: leo, who: leo, size: 300, visible: true, pos: [440, 505], vertical: { size: 400, pos: [255, 852] } }
             kim1: { type: bubble, page: leo, tag: "Kim", text: "I already gave the amount!", side: right, width: 640, pos: [1080, 300], vertical: { width: 600, pos: [620, 540] } }
             pay:
               type: windows
@@ -261,17 +261,17 @@ videos:
             p3: { type: panel, page: recipe, n: 3, title: "stateless replicas", color: rep, size: [420, 360], itemSize: 42, titleSize: 46, pos: [1240, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 940] }, items: [{ text: "replica 1", color: rep, font: hand }, { text: "replica 2", color: rep, font: hand }] }
 
             # ---- done: Leo moves the conversation and its checkpoints into the store; Ana writes to Kim (story page)
-            leo3: { type: person, page: done, who: leo, pose: typing, size: 330, visible: true, pos: [420, 470], vertical: { size: 420, pos: [255, 858] } }
-            ana3: { type: person, page: done, who: ana, size: 330, visible: true, pos: [1180, 470], vertical: { size: 420, pos: [745, 858] } }
+            leo3: { type: person, page: done, who: leo, pose: typing, size: 300, visible: true, pos: [470, 505], vertical: { size: 420, pos: [255, 858] } }
+            ana3: { type: person, page: done, who: ana, size: 300, visible: true, pos: [1150, 505], vertical: { size: 420, pos: [745, 858] } }
             store3:
               type: windows
               page: done
               width: 620
-              pos: [520, 230]
+              pos: [500, 175]
               vertical: { pos: [500, 230] }
               items:
                 - { title: "conversation store", lines: [{ text: "thread", color: green }, { text: "checkpoints", color: green }] }
-            note3: { type: bubble, page: done, tag: "Ana", text: "Kim, your second refund has been reversed.", side: right, width: 560, pos: [1150, 250], vertical: { width: 700, pos: [500, 480] } }
+            note3: { type: bubble, page: done, tag: "Ana", text: "Kim, your second refund has been reversed.", side: right, width: 600, pos: [1170, 160], vertical: { width: 700, pos: [500, 480] } }
         beats:
           - { at: "a customer named Kim", show: kim1, look: { leo1: surprised } }
           - { at: "then got refunded twice", hide: kim1, show: pay, look: { leo1: worried } }
