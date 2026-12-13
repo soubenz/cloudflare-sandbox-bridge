@@ -41,6 +41,8 @@ Shorts open and close on a short story at Larkfield, in the illustrated style of
 
 The course's lesson comics still use their older names (Tomasz, Maren, Ollie, Jess, Graham) until those are re-narrated.
 
+The story pages are drawn by the renderer's `story` look (docs/shorts.md, "Story pages"): each name has its own figure, made from the lesson comics' art recoloured, never a lesson character's face under another name. The story's title page carries the hook question as its heading in the first seconds, so the "Opening" rule below holds with the story's people in place of the stick figure.
+
 ## The pipeline
 
 Every video goes through the same steps. The owner approves where marked; nothing moves on without that.

@@ -46,6 +46,8 @@ import { designApplies, designWarnings, sampleTimes } from './design.mjs';
 import { addDraftTag, DRAFT, draftTagBox } from './draft.mjs';
 import { openerFrames, parseOpener, probeClip } from './opener.mjs';
 import { checkExtras, loudness, mixUnder, noteUse, prepareSfx, renderBed, summarize } from './sfx.mjs';
+import { storyProblems } from './page/story.js';
+import { COMIC_ART_PATH, comicArtModule } from './comic-bundle.mjs';
 
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -146,6 +148,14 @@ function loadScript(file, themeOverride = null) {
       return { id: s.id || `s${k + 1}`, vo: String(s.vo).replace(/\s+/g, ' ').trim(), visuals, scene, beats: s.beats || [] };
     });
     if (!segments.length) throw new Error(`${file}: video "${v.id}" has no segments`);
+    // Story pages (page/story.js): a known cast member, a known mood and pose, on every person and `look` beat.
+    segments.forEach((s, i) => {
+      if (!s.scene) return;
+      const beats = [];
+      for (let j = i; j < segments.length && (j === i || !segments[j].scene); j++) beats.push(...segments[j].beats);
+      const bad = storyProblems(s.scene.elements, beats);
+      if (bad.length) throw new Error(`${file}: video "${v.id}" scene of segment "${s.id}": ${bad.join('; ')}`);
+    });
     // Brand marks and library icons (docs/assets.md): resolved against the asset manifest, inlined, never altered.
     const brands = new Set();
     let brandIds = [];
@@ -317,6 +327,8 @@ async function openPage(browser, format, timeline, library, { draft = false, ope
       const f = join(opener.dir, basename(path));
       return existsSync(f) ? route.fulfill({ status: 200, contentType: 'image/jpeg', body: readFileSync(f) }) : route.fulfill({ status: 404, body: 'not found' });
     }
+    // The lesson comics' character art for story pages, bundled on the fly (comic-bundle.mjs).
+    if (path === COMIC_ART_PATH) return comicArtModule().then((body) => route.fulfill({ status: 200, contentType: 'text/javascript', body }), (e) => route.fulfill({ status: 500, body: String(e.message) }));
     const file = resolve(ROOT, path);
     if (!SERVED.some((p) => path.startsWith(p)) || !file.startsWith(ROOT + sep) || !existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
     return route.fulfill({ status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });

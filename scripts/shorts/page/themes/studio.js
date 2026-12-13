@@ -120,3 +120,16 @@ export function studioLayout(format) {
   const stand = G.stand ? { x: monitor.x + monitor.w / 2, y: monitor.y + monitor.h, h: G.stand } : null;
   return { frame, bar: G.bar, barTop: G.barTop || 0, stage: { ...S }, safe, inner, dock, dockInner: map(inner), k, monitor, screen, stand };
 }
+
+/**
+ * A story page's comic panel (docs/shorts.md, "Story pages"), in frame pixels: the stage, a little inset.
+ * board.js paints it on the slate and canvas.js keeps the page's things inside it, so whatever slides
+ * or pops stays in the panel, as in a comic.
+ */
+export function storyPanel(format) {
+  const S = (STUDIO[format] || STUDIO.vertical).stage;
+  const wide = format === 'landscape';
+  const [ix, top, bottom] = wide ? [22, 12, 12] : [8, 14, 8];
+  return { x: S.x + ix, y: S.y + top, w: S.w - 2 * ix, h: S.h - top - bottom, r: 22 };
+}
+
