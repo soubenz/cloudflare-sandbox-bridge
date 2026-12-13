@@ -546,7 +546,7 @@ function buildMixedCanvas(v) {
 // ------------------------------------------------------------------ player --
 
 let T = null;
-let stage, capBox, bar, endCard;
+let stage, capBox, bar, endCard, opener, openerImg;
 const built = [];
 const capEls = [];
 
@@ -599,6 +599,14 @@ async function init(timeline, library, format = 'vertical') {
     const studioBar = h('div', 'st-bar');
     if (timeline.studio?.label) studioBar.appendChild(h('div', 'st-bar-label', timeline.studio.label));
     document.querySelector('.progress').before(studioBar);
+  }
+  if (T.opener?.frames) {
+    // The opening shot (opener.mjs): full frame over the board, under the header and the captions.
+    opener = h('div', 'opener');
+    openerImg = document.createElement('img');
+    opener.appendChild(openerImg);
+    (document.querySelector('.st-bar') || document.querySelector('.progress')).before(opener);
+    root.classList.add('has-opener');
   }
   stage = document.getElementById('stage');
   const sceneBox = document.getElementById('scene');
@@ -665,6 +673,20 @@ async function init(timeline, library, format = 'vertical') {
 }
 
 function seek(t) {
+  // The opening shot's frame for t (a promise while it decodes, so the screenshot waits for it).
+  let ready;
+  if (opener) {
+    const on = t < T.opener.seconds;
+    opener.style.display = on ? '' : 'none';
+    if (on) {
+      const k = clamp(Math.floor(t * T.opener.fps + 1e-6), 0, T.opener.frames - 1);
+      const src = `/opener/${String(k + 1).padStart(4, '0')}.jpg`;
+      if (openerImg.getAttribute('src') !== src) {
+        openerImg.setAttribute('src', src);
+        ready = openerImg.decode().catch(() => {});
+      }
+    }
+  }
   bar.style.width = `${(clamp(t / T.duration, 0, 1) * 100).toFixed(3)}%`;
 
   let cur = built.findIndex((b) => t >= b.v.start && t < b.v.end);
@@ -710,6 +732,7 @@ function seek(t) {
       s.classList.toggle('later', i > now);
     });
   }
+  return ready;
 }
 
 /** The design checks' view of the frame at t (canvas.js `audit`), or null when no board scene is on show. */

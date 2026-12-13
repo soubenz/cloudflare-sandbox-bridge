@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { buildTimeline } from './timeline.mjs';
 import {
-  checkDelivery, duckGain, entranceRole, eventsInSpan, kitProblems, limit, loadKit, loudness, mixUnder, placeEvents,
-  RATE, renderBed, roleGains, ROLES, sfxEvents, soundsNeeded,
+  checkDelivery, checkExtras, duckGain, entranceRole, eventsInSpan, extraProblems, kitProblems, limit, loadKit, loudness, mixUnder, placeEvents,
+  RATE, renderBed, roleGains, ROLES, sfxEvents, soundsNeeded, withExtras,
 } from './sfx.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -265,4 +265,59 @@ test('without --sfx, render and finish make what they made before (navy and ever
   const before = JSON.stringify(tl);
   sfxEvents(tl);
   assert.equal(JSON.stringify(tl), before, 'mapping reads the timeline, never changes it');
+});
+
+// --- a video's own extra sounds (yaml `sounds:`, a beat's `sound:`) and the opening shot ----------------
+
+const CLOCK = { id: 'epidemic_sound:cf0604cf-549f-4ebf-a01a-67954ce0e467', title: 'Clocks, Tick, Plastic Clock, Ticking', lufs: -33, length: 3 };
+
+test('an extra sound: declared once, placed by a beat on top of what the beat gets, levelled like a kit role', () => {
+  const tl = { ...timelineOf([{ at: 'four', show: 't1', sound: 'clock' }, { at: 'six', sfx: false, sound: 'clock' }]), sounds: { clock: CLOCK } };
+  checkExtras(tl, kit);
+  const ev = sfxEvents(tl);
+  const clocks = ev.filter((e) => e.role === 'sound.clock');
+  assert.equal(clocks.length, 2, 'one per beat, even on a beat whose own sound is off');
+  assert.ok(ev.some((e) => e.why === 'show t1 (title)'), 'the beat still gets its chalk');
+  const vkit = withExtras(kit, tl.sounds);
+  assert.deepEqual(vkit.sounds.clock, { id: CLOCK.id, title: CLOCK.title });
+  assert.deepEqual(vkit.roles['sound.clock'], { sound: 'clock', lufs: -33, offsets: [0], length: 3, fadeIn: 0.3, fadeOut: 0.8 });
+  assert.equal(kit.sounds.clock, undefined, 'the shared kit is not changed');
+  const placed = placeEvents(ev, vkit).filter((p) => p.role === 'sound.clock');
+  assert.deepEqual(placed.map((p) => [p.sound, p.length]), [['clock', 3]], 'two clocks 2 s apart are one 3 s sound');
+  assert.ok(soundsNeeded(placeEvents(ev, vkit)).includes('clock'), 'so the delivery downloads it too');
+  // the bed: the clock at its level, like any role
+  const sine = new Float32Array(RATE * 4).map((_, i) => 0.3 * Math.sin((2 * Math.PI * 1000 * i) / RATE));
+  const decoded = { clock: sine, 'chalk-write': sine };
+  const gains = roleGains({ ...vkit, roles: { 'sound.clock': vkit.roles['sound.clock'] } }, decoded);
+  const one = [{ t: 1, role: 'sound.clock', sound: 'clock', offset: 0, length: 3, why: [] }];
+  const bed = renderBed(one, decoded, gains, { length: 5, voiceLufs: kit.voiceLufs, kit: vkit });
+  const L = loudness(bed.subarray(Math.round(1.3 * RATE), Math.round(3.2 * RATE)));
+  assert.ok(Math.abs(L - -33) < 1.5, `the clock plays at about its level (${L.toFixed(1)} LUFS)`);
+});
+
+test('extra sounds: what is wrong is named, and a beat may only use a declared one', () => {
+  assert.deepEqual(extraProblems(null, kit), []);
+  const p = extraProblems({ eraser: { ...CLOCK }, Bad: { id: 'x', lufs: -5, length: 0, url: 'https://example.invalid/a.mp3' } }, kit).join('\n');
+  assert.match(p, /"eraser" is a kit sound/);
+  assert.match(p, /sounds\.Bad: name it in lower case/);
+  assert.match(p, /epidemic_sound:<uuid>/);
+  assert.match(p, /no title/);
+  assert.match(p, /never a URL/);
+  assert.match(p, /lufs must be a level well under the voice/);
+  assert.match(p, /length must be seconds/);
+  assert.throws(() => withExtras(kit, { clock: { ...CLOCK, lufs: -3 } }), /well under the voice/);
+  const tl = timelineOf([{ at: 'four', sound: 'gong' }]);
+  assert.throws(() => checkExtras(tl, kit), /sound: gong is not in the video's `sounds` \(none\)/);
+  assert.throws(() => checkExtras({ ...tl, sounds: { clock: CLOCK } }, kit), /\(clock\)/);
+  assert.doesNotThrow(() => checkExtras(timelineOf([{ at: 'four', show: 't1' }]), kit), 'no extras, nothing to check');
+});
+
+test('under an opening shot the board is not heard; the intro and extra sounds still play', () => {
+  const beats = [{ at: 'two', show: 't1', sound: 'clock' }, { at: 'four', show: 'b1' }, { at: 'nine', page: 'p2' }];
+  const plain = sfxEvents({ ...timelineOf(beats), sounds: { clock: CLOCK } });
+  const tl = { ...timelineOf(beats), sounds: { clock: CLOCK }, opener: { seconds: 5, fps: 30 } };
+  const ev = sfxEvents(tl);
+  assert.ok(plain.some((e) => e.t < 5 && e.role.startsWith('chalk')), 'without the opener the board is heard from the start');
+  assert.deepEqual(ev.filter((e) => e.t < 5).map((e) => e.role), ['intro', 'sound.clock'], 'before the cut: the sting and the extra sound only');
+  assert.deepEqual(ev.filter((e) => e.t >= 5), plain.filter((e) => e.t >= 5), 'after the cut: as without it');
 });

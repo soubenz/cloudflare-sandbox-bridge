@@ -1,0 +1,383 @@
+# Explainer video for this lab, one idea (docs/shorts.md). Render with:
+#   node scripts/shorts/render.mjs labs/follow-one-request-through-the-stack/learn/short.yaml
+# It renders to <id>-vertical.mp4, <id>-landscape.mp4, <id>-landscape.jpg and <id>.vtt, and
+# may not run past 180 s.
+#
+# The TikTok cut of docs/research/tracing-scripts.md: docs/transcripts/tracing/tiktok-cut.txt, approved
+# by the owner on 2026-12-13. Each segment's `vo` is one paragraph of that file, word for word; it
+# never mentions the lab (docs/channel-kit.md, "Two cuts"), so there is no in-the-lab page and no
+# call to action, and the video ends on the recap. Do not reword it here; any change needs the
+# owner's approval again (docs/shorts.md, "Approval").
+#
+# FLOW: the Opalix studio (docs/shorts.md, "Studio" and "Design rules"): one slate, one idea per
+# board, at most five things, big type, the house pace. It opens on the approved AI opening shot
+# (scripts/shorts/openers/tracing.mp4: a glowing request races past server racks) under the hook
+# line, then cuts to the board with the owner's title already written (docs/shorts.md, "Opening
+# shot"). Every page follows from the one before on the board too: the person and the 1.2 s stay
+# from the hook into the logs; the gateway and its yellow trace id carry from the trace-id page into
+# the hand-off; the parent chain's names are the waterfall's rows; the waterfall's model call is the
+# yellow bar of the nine-tenths page and the third recap panel. The running example is one support
+# request (a gateway, an LLM worker, a vector store, a cache; six spans). Yellow is a name or
+# pointer: the trace id, the span ids, and the model call once it is found; blue the calling span's
+# id in the header (the span in use now). Nothing fails here, so no red, and no green.
+#
+# Real data on screen. Every monitor is a real run of the lab on 2026-12-11
+# (docs/research/tracing-vocabulary.md, "How we ran it" and "Real output"): Jaeger v2.21.0 (the
+# official release binary) started with this lab's workspace/jaeger/config.yaml, the lab's own
+# pressure/seed_trace.py sending the trace over OTLP (OpenTelemetry SDK 1.45.0), and the trace fetched
+# from Jaeger's v3 API into trace.json
+# (curl -s http://127.0.0.1:16686/api/v3/traces/9a03b44dbfb0d646dfba997e7947d948 > trace.json); the
+# jq listings are run on that file. The traceparent capture is the gateway of
+# labs/see-one-request-across-every-service (services/gateway.py, unchanged, the instrumentation
+# writes the header) with WORKER_URL pointed at `nc -l -p 5002`: a different request, which the
+# window's title says. Output is copied verbatim. The span names, ids, durations, the model name, the
+# card's start offset and the waterfall's proportions on the boards are the same run's.
+# Illustrations: the stick figure, the four log lines, the gateway → next service arrow and its
+# packets, the parent-chain arrows, the nine-tenths bars (drawn to scale from the real durations) and
+# the recap.
+voice: workers-ai:arcas
+theme: studio
+captions: small
+
+# Pace: the house defaults, as in the reindex video (tempo 0.89 brings arcas to about 178 wpm).
+pace:
+  tempo: 0.89
+  maxPause: 0.35
+  gap: 0.45
+  enter: 0.7
+  drift: 3
+  tail: 2.5
+  transition: 0.7
+  typing: 16
+
+colors:
+  id: yellow       # the trace id, span ids, and the model call once it is found (a pointer)
+  now: blue        # the calling span's id in the traceparent header (the span in use now)
+  ink: white       # the person, services, spans, terms
+  quiet: grey      # what is not the point
+
+videos:
+  - id: distributed-tracing
+    title: "What is distributed tracing? Find the slow step in an AI request"
+    # The approved AI opening shot (owner, 2026-12-12), full frame under the hook line, then a clean cut.
+    opener: { video: scripts/shorts/openers/tracing.mp4, seconds: 5 }
+    # This video's own extra sound (docs/research/tracing-scripts.md, "Production extras"): a soft
+    # clock under "1,102 of the 1,234 milliseconds", low, about 3 s (it ticks once a second from 0 s, so the
+    # first tick lands on "1,102"). Downloaded fresh per delivery.
+    sounds:
+      clock: { id: "epidemic_sound:cf0604cf-549f-4ebf-a01a-67954ce0e467", title: "Clocks, Tick, Plastic Clock, Ticking", lufs: -33, length: 3, fadeIn: 0.01, fadeOut: 0.8 }
+    # The TikTok cut ends on the recap; the app-style outro is added outside the render, as in the
+    # reindex video, so no in-video end card.
+    endCard: false
+    segments:
+      # ---- Scene 1. The question --------------------------------------------------------
+      # 1. Hook: the opening shot, then the owner's title on the board, a person, 1.2 s.
+      - id: hook
+        vo: >-
+          What is distributed tracing? It's how you find the slow step in a request that passes
+          through several services. Take one real request: someone asked a support assistant a
+          question, and the answer took 1.2 seconds.
+        scene:
+          id: tracing
+          # One grid per format, fitted to the studio's stage, as in the reindex video.
+          grid: { landscape: [1600, 730], vertical: [1000, 1160] }
+          pages:
+            - { id: q }
+            - { id: span }
+            - { id: tid }
+            - { id: prop }
+            - { id: parent }
+            - { id: wf }
+            - { id: nine }
+            - { id: recap, title: "The trace", titleSize: 84, titlePos: { landscape: [800, 75], vertical: [500, 110] } }
+          elements:
+            # ---- q: the question, then (page 2) the four logs, on the same board
+            kick: { type: kicker, page: q, text: "Observability", scale: 1.6, visible: true, pos: [800, 70], vertical: { pos: [500, 60] } }
+            q: { type: title, page: q, text: "What is distributed tracing? Find the slow step in an AI request", size: 74, width: 1300, visible: true, pos: [800, 175], vertical: { size: 78, width: 860, pos: [500, 260] } }
+            u1: { type: figure, page: q, pose: search, size: 280, color: ink, pos: [560, 520], vertical: { size: 300, pos: [290, 780] } }
+            secs: { type: count, page: q, value: 1.2, decimals: 1, suffix: " s", size: 120, color: ink, pos: [1000, 520], vertical: { size: 130, pos: [700, 780] } }
+            logs:
+              type: card
+              page: q
+              title: "four logs"
+              color: ink
+              scale: 2.0
+              pos: [980, 300]
+              vertical: { scale: 2.1, pos: [500, 690] }
+              lines: ["gateway       ok", "llm-worker    ok", "vector-store  ok", "cache         ok"]
+            which: { type: stamp, page: q, text: "which request?", color: ink, size: 72, rotate: -6, pos: [980, 600], vertical: { size: 78, pos: [500, 975] } }
+
+            # ---- span: one step of the request (the real model call span)
+            term3: { type: title, page: span, text: "span", size: 96, width: auto, underline: true, color: ink, pos: [800, 80], vertical: { pos: [500, 150] } }
+            sbar: { type: bar, page: span, value: 0.02, max: 1, length: 900, thickness: 54, min: 20, roll: 1.8, label: "model call", labelSize: 56, color: ink, pos: [800, 250], vertical: { length: 760, labelSize: 60, pos: [500, 390] } }
+            one:
+              type: card
+              page: span
+              title: "one span"
+              color: ink
+              scale: 1.8
+              pos: [800, 500]
+              vertical: { scale: 2.05, pos: [500, 760] }
+              highlight:
+                - { id: rs, match: '\+16 ms', color: ink }
+                - { id: rd, match: "1102 ms", color: ink }
+                - { id: rm, match: "gpt-4o-mini", color: id }
+              lines:
+                - "litellm.completion"
+                - { text: "start     +16 ms", reveal: rs }
+                - { text: "duration  1102 ms", reveal: rd }
+                - { text: "model     gpt-4o-mini", reveal: rm }
+
+            # ---- tid: the trace id, given once and stamped on every span
+            term4: { type: title, page: tid, text: "trace id", size: 92, width: auto, underline: true, color: ink, pos: [800, 80], vertical: { pos: [500, 150] } }
+            gw4: { type: node, page: tid, label: "gateway", color: ink, scale: 1.8, visible: true, pos: [800, 300], vertical: { scale: 1.9, pos: [500, 420] } }
+            tid4: { type: chip, page: tid, font: mono, text: "9a03b44d…", color: id, scale: 2.0, pos: [800, 520], vertical: { scale: 2.1, pos: [500, 640] } }
+            t1:
+              type: terminal
+              command: |-
+                jq -r '..|.spans?[]?|"\(.traceId[:8]) \(.name)"' trace.json
+              typingSeconds: 1.0
+              lineGap: 0.12
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: tidh, match: "9a03b44d", color: id }
+              output: |
+                9a03b44d auth.verify_session
+                9a03b44d litellm.completion
+                9a03b44d cache.get
+                9a03b44d vector_db.query
+                9a03b44d cache.set
+                9a03b44d handle_support_request
+            six: { type: bracket, on: t1, match: tidh, label: "{n} spans", color: id }
+
+            # ---- prop: from the gateway to the next service; the real traceparent header; context propagation
+            term5: { type: title, page: prop, text: "context propagation", size: 76, width: auto, underline: true, color: ink, pos: [800, 80], vertical: { pos: [500, 150] } }
+            gw5: { type: node, page: prop, label: "gateway", color: ink, scale: 1.8, visible: true, pos: [380, 400], vertical: { scale: 1.9, pos: [500, 470] } }
+            nx5: { type: node, page: prop, label: "next service", color: ink, scale: 1.8, visible: true, pos: [1200, 400], vertical: { scale: 1.9, pos: [500, 960] } }
+            tid5: { type: chip, page: prop, font: mono, text: "9a03b44d…", color: id, scale: 1.6, visible: true, pos: [380, 580], vertical: { scale: 1.7, pos: [500, 300] } }
+            ar5: { type: arrow, from: gw5, to: nx5, color: ink, visible: true }
+            pkid: { type: packet, on: ar5, label: "9a03b44d…", color: id, scale: 2.0, dur: 1.8 }
+            pk5: { type: packet, on: ar5, label: "traceparent", color: id, scale: 2.1, stay: true }
+            tn:
+              type: terminal
+              title: "gateway → next service (another request)"
+              command: "nc -l -p 5002"
+              typingSeconds: 0.6
+              lineGap: 0.08
+              size: 38
+              vertical: { size: 40 }
+              show: "0-1,8"
+              highlight:
+                - { id: tptid, match: "8b0475d60fdc7a3097991618b0f6f242", color: id }
+                - { id: tpsid, match: "a4ea8ad8c46569b9", color: now }
+              output: |
+                POST /process HTTP/1.1
+                Host: 127.0.0.1:5002
+                User-Agent: python-requests/2.34.2
+                Accept-Encoding: gzip, deflate
+                Accept: */*
+                Connection: keep-alive
+                Content-Length: 20
+                Content-Type: application/json
+                traceparent: 00-8b0475d60fdc7a3097991618b0f6f242-a4ea8ad8c46569b9-03
+
+                {"job_id": "test-1"}
+
+            # ---- parent: the chain cache.get → vector_db.query → handle_support_request (real names)
+            term6: { type: title, page: parent, text: "parent span", size: 84, width: auto, underline: true, color: ink, pos: [800, 70], vertical: { pos: [500, 150] } }
+            root6: { type: chip, page: parent, font: mono, text: "handle_support_request", color: ink, scale: 1.5, pos: [800, 220], vertical: { scale: 1.75, pos: [500, 380] } }
+            q6: { type: chip, page: parent, font: mono, text: "vector_db.query", color: ink, scale: 1.7, pos: [800, 420], vertical: { scale: 1.7, pos: [500, 660] } }
+            g6: { type: chip, page: parent, font: mono, text: "cache.get", color: ink, scale: 1.7, pos: [800, 610], vertical: { scale: 1.7, pos: [500, 940] } }
+            a6a: { type: arrow, from: g6, to: q6, color: id, label: "parent", labelSize: 46 }
+            a6b: { type: arrow, from: q6, to: root6, color: id, label: "parent", labelSize: 46 }
+            t2:
+              type: terminal
+              command: |-
+                jq -r '[..|.spans?[]?]|sort_by(.startTimeUnixNano)[]|"\(.spanId[:4]) \(.parentSpanId[:4]//"----") \(.name)"' trace.json
+              typingSeconds: 0.6
+              lineGap: 0.1
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: pid, match: "5c7f", color: id }
+              output: |
+                a6e4 ---- handle_support_request
+                ac19 a6e4 auth.verify_session
+                24b3 a6e4 litellm.completion
+                5c7f a6e4 vector_db.query
+                6092 5c7f cache.get
+                def0 a6e4 cache.set
+
+            # ---- wf: the waterfall, drawn to scale from the real durations (fractions of 1,234 ms)
+            jg: { type: chip, page: wf, text: "Jaeger", color: ink, scale: 1.6, pos: [560, 80], vertical: { scale: 1.7, pos: [500, 150] } }
+            term8: { type: title, page: wf, text: "waterfall", size: 84, width: auto, underline: true, color: ink, pos: [960, 80], vertical: { pos: [500, 290] } }
+            wfl:
+              type: timeline
+              page: wf
+              color: ink
+              length: 760
+              labelWidth: 280
+              ticks: 10
+              axis: false
+              grow: 1.6
+              scale: 1.1
+              pos: [800, 440]
+              vertical: { length: 320, labelWidth: 230, scale: 1.55, pos: [500, 720] }
+              lanes:
+                - { label: "request", spans: [{ from: 0, to: 1 }] }
+                - { label: "auth", spans: [{ from: 0, to: 0.012 }] }
+                - { label: "model call", spans: [{ from: 0.013, to: 0.906 }] }
+                - { label: "vector store", spans: [{ from: 0.907, to: 0.990 }] }
+                - { label: "cache lookup", spans: [{ from: 0.934, to: 0.952 }] }
+                - { label: "cache write", spans: [{ from: 0.990, to: 0.996 }] }
+            t3:
+              type: terminal
+              command: |-
+                jq -r '..|.spans?[]?|"\((.endTimeUnixNano|tonumber)-(.startTimeUnixNano|tonumber)|./1e6|floor) ms \(.name)"' trace.json | sort -rn
+              typingSeconds: 1.2
+              lineGap: 0.12
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: slow, match: "1102 ms litellm.completion", color: id }
+              output: |
+                1234 ms handle_support_request
+                1102 ms litellm.completion
+                101 ms vector_db.query
+                20 ms cache.get
+                14 ms auth.verify_session
+                6 ms cache.set
+
+            # ---- nine: two bars to scale (illustration of the real durations)
+            bm: { type: bar, page: nine, value: 1102, max: 1234, length: 1100, thickness: 60, label: "model call · 1102 ms", labelSize: 56, color: id, pos: [800, 230], vertical: { length: 760, labelSize: 58, pos: [500, 360] } }
+            pct: { type: text, page: nine, text: "89 %", size: 110, color: id, pos: [800, 360], vertical: { pos: [500, 520] } }
+            bv: { type: bar, page: nine, value: 101, max: 1234, length: 1100, thickness: 60, min: 20, label: "vector store · 101 ms", labelSize: 56, color: ink, pos: [800, 540], vertical: { length: 760, labelSize: 58, pos: [500, 800] } }
+            tenth: { type: text, page: nine, text: "≤ 0.1 s", size: 96, color: ink, pos: [800, 650], vertical: { pos: [500, 960] } }
+
+            # ---- recap: three numbered panels
+            p1: { type: panel, page: recap, n: 1, title: "one trace id", color: id, size: [420, 360], itemSize: 42, titleSize: 46, pos: [360, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 360] }, items: [{ text: "9a03b44d", color: id, font: mono }] }
+            p2: { type: panel, page: recap, n: 2, title: "parent ids", color: ink, size: [420, 360], itemSize: 42, titleSize: 46, pos: [800, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 650] }, items: [{ text: "child", font: hand }, "→", { text: "parent", font: hand }] }
+            p3: { type: panel, page: recap, n: 3, title: "longest bar", color: id, size: [420, 360], itemSize: 42, titleSize: 46, pos: [1240, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 940] }, items: [{ text: "model call", color: id, font: hand }] }
+        beats:
+          - { at: "Take one real request", show: u1 }
+          - { at: "the answer took", show: secs }
+
+      # 2. Four logs, each ok: the same board, the title gives way, the person and the 1.2 s stay
+      - id: logs
+        vo: >-
+          On its way, that question went through four services, a gateway, an LLM worker, a vector
+          store and a cache. Each one writes its own log, and every line says ok. So which one was
+          slow? The logs can't tell you, because nothing in them says which lines belong to the same
+          request.
+        beats:
+          - { hide: [kick, q], move: { u1: { landscape: [260, 330], vertical: [250, 300] }, secs: { landscape: [260, 600], vertical: [700, 300] } } }
+          - { at: "four services", show: logs }
+          - { at: "every line says ok", ring: logs }
+          - { at: "So which one was slow", ring: secs }
+          - { at: "nothing in them", show: which }
+
+      # ---- Scene 2. Spans and the trace id ----------------------------------------------------
+      # 3. One span: the real model call
+      - id: span
+        vo: >-
+          Tracing solves that by recording the request as spans. A span is one step, like the model
+          call or the cache lookup, and it records a name, when it started, how long it took, and a
+          few labels called attributes, such as the model's name.
+        beats:
+          - { page: span, transition: erase, pause: 0.2 }
+          - { at: "the request as spans", show: term3 }
+          - { at: "like the model call", show: sbar, value: { sbar: 1 } }
+          - { at: "it records a name", show: one }
+          - { at: "when it started", mark: rs }
+          - { at: "how long it took", mark: rd }
+          - { at: "called attributes", mark: rm }
+
+      # 4. The trace id; the real listing, six spans
+      - id: traceid
+        vo: >-
+          To know which spans belong together, the first service gives the request a trace id, and
+          every span the request causes is stamped with it. Collect all the spans with that id and you
+          have the trace. This one has six.
+        beats:
+          - { page: tid, transition: erase }
+          - { at: "the first service", ring: gw4 }
+          - { at: "a trace id", show: [term4, tid4], stagger: 0.5 }
+          - { at: "is stamped with it", surface: terminal, run: t1, mark: tidh }
+          - { at: "Collect all the spans", show: six }
+
+      # 5. The hand-off: the id rides the call; the real traceparent header; context propagation
+      - id: propagation
+        vo: >-
+          But how does the id get from one service to the next? It travels with the call itself.
+          OpenTelemetry, the tracing toolkit in each service, adds a traceparent header carrying the
+          trace id and the id of the calling span. That hand-off is called context propagation.
+        beats:
+          - { at: "from one service", page: prop, transition: erase, surface: board }
+          - { at: "It travels with the call", travel: pkid }
+          - { at: "OpenTelemetry", surface: terminal, run: tn }
+          - { at: "adds a traceparent header", mark: [tptid, tpsid] }
+          - { at: "That hand-off", surface: board, show: term5, travel: pk5 }
+
+      # ---- Scene 3. The tree ------------------------------------------------------------------
+      # 6. Parent span, then the real span/parent listing
+      - id: parent
+        vo: >-
+          Because every call carries the caller's span id, each span knows its parent. The cache
+          lookup's parent is the vector store query, whose parent is the gateway's request span, the
+          root, which has none. Follow those links and the six spans fall into one tree, even though
+          four services sent them.
+        beats:
+          - { page: parent, transition: erase, pause: 0.2 }
+          - { at: "the caller's span id", show: term6 }
+          - { at: "The cache lookup's parent", show: [g6, q6, a6a], stagger: 0.4 }
+          - { at: "whose parent", show: [root6, a6b], stagger: 0.3 }
+          - { at: "which has none", ring: root6 }
+          - { at: "Follow those links", surface: terminal, run: t2, mark: pid }
+
+      # ---- Scene 4. Where the time went -------------------------------------------------------
+      # 7. The waterfall
+      - id: waterfall
+        vo: >-
+          Now you can see where the time went. Jaeger, a tracing backend, draws the tree as a
+          waterfall, with one row per span. Each bar starts when its span started and is as long as it
+          ran.
+        beats:
+          - { pause: 0.2 }
+          - { at: "Jaeger", page: wf, transition: erase, surface: board, show: jg }
+          - { at: "as a waterfall", show: [term8, wfl, wfl/0, wfl/1, wfl/2, wfl/3, wfl/4, wfl/5], stagger: 0.3 }
+          - { at: "Each bar starts", ring: wfl/3 }
+
+      # 8. Below the root; the real durations, longest first; the clock under the number
+      - id: root
+        vo: >-
+          The root's bar is always the longest, since a span's time includes everything nested inside
+          it, so you look at the rows below it. Sorted by duration, the model call comes first, with
+          1,102 of the 1,234 milliseconds.
+        beats:
+          - { at: "always the longest", ring: wfl/0 }
+          - { at: "the rows below it", dim: wfl/0 }
+          - { at: "Sorted by duration", surface: terminal, run: t3 }
+          - { at: "the model call comes first", mark: slow }
+          - { at: "1,102 of the 1,234", sound: clock }
+
+      # 9. Nine tenths
+      - id: nine
+        vo: >-
+          That's about nine tenths of the request. The vector store query, cache lookup included, took
+          101 milliseconds, so even making it instant would save a tenth of a second at most.
+        beats:
+          - { page: nine, transition: erase, surface: board, show: [bm, pct], stagger: 1.0 }
+          - { at: "cache lookup included", show: bv }
+          - { at: "making it instant", show: tenth }
+
+      # ---- Scene 5. Recap ------------------------------------------------------------------------
+      - id: recap
+        vo: >-
+          So to recap, the trace id ties one request's spans together, the parent ids arrange them into
+          a tree, and the longest bar under the root shows where the time went.
+        beats:
+          - { page: recap, transition: erase, pause: 0.2 }
+          - { at: "the trace id", show: p1 }
+          - { at: "the parent ids", show: p2 }
+          - { at: "the longest bar", show: p3 }

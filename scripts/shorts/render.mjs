@@ -44,7 +44,8 @@ import { ICON_NAMES } from './page/canvas.js';
 import { mixWarnings, THEME_NAMES, THEMES } from './page/themes/index.js';
 import { designApplies, designWarnings, sampleTimes } from './design.mjs';
 import { addDraftTag, DRAFT, draftTagBox } from './draft.mjs';
-import { loudness, mixUnder, noteUse, prepareSfx, renderBed, summarize } from './sfx.mjs';
+import { openerFrames, parseOpener, probeClip } from './opener.mjs';
+import { checkExtras, loudness, mixUnder, noteUse, prepareSfx, renderBed, summarize } from './sfx.mjs';
 
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -193,6 +194,8 @@ function loadScript(file, themeOverride = null) {
       colors: { ...doc.colors, ...v.colors },
       theme,
       studio: v.studio ?? doc.studio ?? null,
+      opener: parseOpener(v.opener ?? doc.opener, base, ROOT),
+      sounds: v.sounds ?? doc.sounds ?? null,
       design: v.design ?? doc.design ?? null,
       brandChrome,
       phoneFit,
@@ -304,11 +307,16 @@ function mixTrack(segs, timeline) {
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const SERVED = ['scripts/shorts/page/', 'dashboard/src/', 'dashboard/public/', 'packages/design/'];
 
-async function openPage(browser, format, timeline, library, { draft = false } = {}) {
+async function openPage(browser, format, timeline, library, { draft = false, opener = null } = {}) {
   // A draft keeps the full-size layout and paints it at half the device scale: a 540x960 (960x540) frame.
   const page = await browser.newPage({ viewport: FORMATS[format], deviceScaleFactor: draft ? DRAFT.scale : 1 });
   await page.route(`${ORIGIN}/**`, (route) => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/+/, '');
+    if (opener && path.startsWith('opener/')) {
+      // The opening shot's frames (openerFrames), cut for this format.
+      const f = join(opener.dir, basename(path));
+      return existsSync(f) ? route.fulfill({ status: 200, contentType: 'image/jpeg', body: readFileSync(f) }) : route.fulfill({ status: 404, body: 'not found' });
+    }
     const file = resolve(ROOT, path);
     if (!SERVED.some((p) => path.startsWith(p)) || !file.startsWith(ROOT + sep) || !existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
     return route.fulfill({ status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });
@@ -320,7 +328,8 @@ async function openPage(browser, format, timeline, library, { draft = false } = 
   await page.waitForFunction(() => window.shorts && typeof window.shorts.init === 'function', null, { timeout: 15000 }).catch(() => {
     throw new Error(`the player did not load: ${errors.join('; ') || 'no error reported'}`);
   });
-  await page.evaluate(([tl, lib, f]) => window.shorts.init(tl, lib, f), [timeline, library, format]);
+  const tl = opener && timeline.opener ? { ...timeline, opener: { ...timeline.opener, frames: opener.count } } : timeline;
+  await page.evaluate(([x, lib, f]) => window.shorts.init(x, lib, f), [tl, library, format]);
   if (draft) await page.evaluate(addDraftTag, draftTagBox(format));
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
   return page;
@@ -342,8 +351,8 @@ function ffmpeg(argv, input) {
 
 const X264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level', '4.1', '-g', '60'];
 
-async function renderChunk(browser, format, timeline, library, fps, from, to, file, progress, draft = false) {
-  const page = await openPage(browser, format, timeline, library, { draft });
+async function renderChunk(browser, format, timeline, library, fps, from, to, file, progress, draft = false, opener = null) {
+  const page = await openPage(browser, format, timeline, library, { draft, opener });
   await ffmpeg(['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-', ...(draft ? DRAFT.x264 : X264), '-r', String(fps), file], async (stdin) => {
     try {
       for (let i = from; i < to; i++) {
@@ -379,7 +388,8 @@ function posterTime(video, timeline) {
  * format being made; returns warnings (too many things on a board, small text, too near the edge).
  */
 async function auditDesign(o, timeline) {
-  const times = sampleTimes(timeline);
+  // The board under an opening shot is not seen: its checks start at the cut.
+  const times = sampleTimes(timeline).filter((t) => !timeline.opener || t >= timeline.opener.seconds);
   const out = [];
   const browser = await chromium.launch();
   try {
@@ -413,8 +423,10 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser, 
   }
   const excerpt = o.from != null || o.to != null;
   const wantPoster = format === 'landscape' && !o.at && !excerpt && !o.draft;
+  const opener = timeline.opener ? openerFrames(timeline.opener, FORMATS[format], o.fps, o.cache) : null;
+  if (opener) log(`  opener ${timeline.opener.file}: ${opener.count} frames, ${opener.mode} (${format})`);
   if (stillTimes.length || wantPoster) {
-    const page = await openPage(browser, format, timeline, needed, { draft: o.draft });
+    const page = await openPage(browser, format, timeline, needed, { draft: o.draft, opener });
     for (const [k, t] of stillTimes.entries()) {
       const file = join(o.out, `${tag}-frame-${String(k + 1).padStart(2, '0')}-${t.toFixed(2)}s.png`);
       writeFileSync(file, await frameAt(page, t));
@@ -444,7 +456,7 @@ async function renderFormat(o, video, format, timeline, needed, audio, browser, 
     if (done % 150 === 0 || done === frames) log(`  ${format} frames ${done}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   };
   const chunks = Array.from({ length: n }, (_, k) => ({ from: R.first + k * per, to: R.first + Math.min(frames, (k + 1) * per), file: join(work, `chunk-${k}.mp4`) })).filter((c) => c.from < c.to);
-  await Promise.all(chunks.map((c) => renderChunk(browser, format, timeline, needed, o.fps, c.from, c.to, c.file, tick, o.draft)));
+  await Promise.all(chunks.map((c) => renderChunk(browser, format, timeline, needed, o.fps, c.from, c.to, c.file, tick, o.draft, opener)));
   writeFileSync(join(work, 'chunks.txt'), chunks.map((c) => `file '${c.file}'`).join('\n'));
   // Sound effects (--sfx): the narration of this span with the effects bed under it, cut here, so the
   // bed is the span's (an effect that started before --from plays on from the right point).
@@ -493,6 +505,14 @@ async function main() {
     timeline.title = video.title;
     timeline.theme = video.theme;
     timeline.studio = video.studio;
+    timeline.sounds = video.sounds;
+    checkExtras(timeline);
+    if (video.opener) {
+      const clip = probeClip(video.opener.file);
+      if (video.opener.seconds > clip.duration + 0.05) throw new Error(`opener: ${relative(ROOT, video.opener.file)} runs ${clip.duration.toFixed(2)} s, shorter than seconds: ${video.opener.seconds}`);
+      if (video.opener.seconds >= timeline.duration) throw new Error(`opener: seconds (${video.opener.seconds}) must end before the video does (${timeline.duration.toFixed(2)} s)`);
+      timeline.opener = { file: relative(ROOT, video.opener.file), seconds: video.opener.seconds, fit: video.opener.fit, fps: o.fps };
+    }
     timeline.brandChrome = video.brandChrome;
     timeline.phoneFit = video.phoneFit;
     timeline.warnings.push(...mixWarnings(timeline));

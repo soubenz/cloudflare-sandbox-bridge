@@ -86,6 +86,59 @@ export function loadKit(file = KIT_FILE) {
   return kit;
 }
 
+// ---------------------------------------------------------------- a video's own extra sounds
+
+/** The role name of a video's own sound `name` (yaml `sounds:`), placed by a beat's `sound: name`. */
+export const extraRole = (name) => `sound.${name}`;
+
+/**
+ * What is wrong with a video's own extra sounds (yaml `sounds: { name: { id, title, lufs, length,
+ * offset, fadeIn, fadeOut, filter } }`), placed on top of the kit by a beat's `sound: name`. Each is
+ * an Epidemic Sound id downloaded fresh per delivery like the kit's sounds.
+ */
+export function extraProblems(sounds, kit) {
+  if (sounds == null) return [];
+  if (typeof sounds !== 'object' || Array.isArray(sounds)) return ['sounds: a map of { name: { id, title, lufs, length } }'];
+  const out = [];
+  for (const [name, x] of Object.entries(sounds)) {
+    const where = `sounds.${name}`;
+    if (!/^[a-z][a-z0-9-]*$/.test(name)) out.push(`${where}: name it in lower case with dashes (it is the file name)`);
+    if (kit?.sounds?.[name]) out.push(`${where}: "${name}" is a kit sound; give the extra sound another name`);
+    if (!/^epidemic_sound:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x?.id || '')) out.push(`${where}: id must be an epidemic_sound:<uuid> from search_sound_effects`);
+    if (!x?.title) out.push(`${where}: no title`);
+    if (x?.url || x?.file) out.push(`${where}: ids only, never a URL or a file`);
+    if (typeof x?.lufs !== 'number' || x.lufs > -18 || x.lufs < -45) out.push(`${where}: lufs must be a level well under the voice (-45 to -18), not ${x?.lufs}`);
+    if (!(x?.length > 0)) out.push(`${where}: length must be seconds`);
+    if (x?.offset != null && !(x.offset >= 0)) out.push(`${where}: offset must be seconds into the sound`);
+  }
+  return out;
+}
+
+/** The kit with a video's extra sounds added as sounds and roles (`sound.<name>`). */
+export function withExtras(kit, sounds) {
+  if (!sounds || !Object.keys(sounds).length) return kit;
+  const bad = extraProblems(sounds, kit);
+  if (bad.length) throw new Error(bad.join('; '));
+  const out = { ...kit, sounds: { ...kit.sounds }, roles: { ...kit.roles } };
+  for (const [name, x] of Object.entries(sounds)) {
+    out.sounds[name] = { id: x.id, title: x.title, ...(x.filter ? { filter: x.filter } : {}) };
+    out.roles[extraRole(name)] = { sound: name, lufs: x.lufs, offsets: [x.offset ?? 0], length: x.length, fadeIn: x.fadeIn ?? 0.3, fadeOut: x.fadeOut ?? 0.8, ...(x.peak != null ? { peak: x.peak } : {}) };
+  }
+  return out;
+}
+
+/** Throws when a timeline's extra sounds are malformed or a beat's `sound:` names one it does not declare. */
+export function checkExtras(timeline, kit = loadKit()) {
+  const sounds = timeline.sounds || {};
+  const bad = extraProblems(timeline.sounds, kit);
+  for (const v of timeline.visuals || []) {
+    for (const b of v.beats || []) {
+      for (const n of asList(b.sound)) if (!Object.hasOwn(sounds, n)) bad.push(`segment "${b.segment}": sound: ${n} is not in the video's \`sounds\` (${Object.keys(sounds).join(', ') || 'none'})`);
+    }
+  }
+  if (bad.length) throw new Error(bad.join('; '));
+}
+
 // ---------------------------------------------------------------- beats -> sound effects
 
 /** The role an element's entrance calls for. */
@@ -125,7 +178,10 @@ function highlightLineTime(term, hl, times, which) {
  *   packet dropped: fail; green: a green highlight's last line (the run that passed): success
  * - the hook title (the first page's title): intro, in place of its chalk; the end card: outro
  *
- * A beat's `sfx: false` silences it; `sfx: <role>` (or a list) replaces what it would get.
+ * A beat's `sfx: false` silences it; `sfx: <role>` (or a list) replaces what it would get. A beat's
+ * `sound: <name>` adds the video's own extra sound `name` (yaml `sounds:`) on top, whatever the surface.
+ * Under an opening shot (`timeline.opener`) the board is not seen, so it is not heard: only the intro
+ * and extra sounds play before the cut.
  */
 export function sfxEvents(timeline) {
   const pace = timeline.pace || {};
@@ -158,6 +214,7 @@ export function sfxEvents(timeline) {
       if (b.layout) next = b.layout;
       const switched = next !== layout ? next : null;
       layout = next;
+      for (const n of asList(b.sound)) add(t, extraRole(n), null, `sound: ${n} on the beat at "${b.at ?? 'start'}"`, seg);
       if (b.sfx === false) continue;
       if (b.sfx != null) {
         for (const r of asList(b.sfx)) {
@@ -206,7 +263,8 @@ export function sfxEvents(timeline) {
     }
   });
   if (timeline.endCard) add(timeline.endCard.at, 'outro', null, 'end card', null);
-  return out.sort((a, b) => a.t - b.t || ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
+  const cut = timeline.opener?.seconds ?? 0;
+  return out.filter((e) => e.t >= cut || e.role === 'intro' || e.role.startsWith('sound.')).sort((a, b) => a.t - b.t || ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
 }
 
 /**
@@ -498,7 +556,8 @@ const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
  * Everything render.mjs and finish.mjs need for one video: the placed events, the decoded sounds and
  * each role's gain. `from`/`length` limit which sounds must be present to an excerpt's.
  */
-export function prepareSfx(dir, timeline, videoId, { from = 0, length = Infinity, kit = loadKit() } = {}) {
+export function prepareSfx(dir, timeline, videoId, { from = 0, length = Infinity, kit: base = loadKit() } = {}) {
+  const kit = withExtras(base, timeline.sounds);
   const placed = placeEvents(sfxEvents(timeline), kit);
   const live = eventsInSpan(placed, from, from + length);
   const needed = soundsNeeded(live);
@@ -573,9 +632,10 @@ async function main() {
     for (const id of ids) {
       const tl = timelineOf(yaml, id, o.cache);
       const events = sfxEvents(tl);
+      const vkit = withExtras(kit, tl.sounds);
       const from = o.from ?? 0;
       const to = o.to ?? tl.duration;
-      const placed = eventsInSpan(placeEvents(events, kit), from, to);
+      const placed = eventsInSpan(placeEvents(events, vkit), from, to);
       if (cmd === 'events') {
         console.log(`${id}: ${placed.length} sound effects${o.from != null || o.to != null ? ` in ${from}-${to} s` : ''}`);
         for (const p of placed) console.log(`  ${p.t.toFixed(2).padStart(7)}  ${p.role.padEnd(15)} ${p.length.toFixed(2)} s  @${p.offset}  ${p.why.join('; ')}`);
@@ -589,13 +649,13 @@ async function main() {
       const prev = existsSync(mf) ? JSON.parse(readFileSync(mf, 'utf8')) : null;
       if (prev && prev.video !== id) throw new Error(`${dir} belongs to video "${prev.video}"`);
       const record = prev || { video: id, delivery, created: new Date().toISOString(), kit: kit.version, span: o.from != null || o.to != null ? [from, to] : null, sounds: {} };
-      for (const s of needed) record.sounds[s] ||= { id: kit.sounds[s].id, title: kit.sounds[s].title, roles: Object.entries(kit.roles).filter(([, R]) => R.sound === s).map(([r]) => r), downloadedAt: null };
+      for (const s of needed) record.sounds[s] ||= { id: vkit.sounds[s].id, title: vkit.sounds[s].title, roles: Object.entries(vkit.roles).filter(([, R]) => R.sound === s).map(([r]) => r), downloadedAt: null };
       writeFileSync(mf, JSON.stringify(record, null, 1) + '\n');
       console.log(`${id}: delivery "${delivery}" needs ${needed.length} sound${needed.length === 1 ? '' : 's'} (${placed.length} effects${record.span ? ` in ${from}-${to} s` : ''}).`);
       console.log(`Folder: ${dir}`);
       console.log('For each: call mcp__Higgsfield__download_sound_effect with the id, then save the URL it returns:');
       for (const s of needed) {
-        const k = kit.sounds[s];
+        const k = vkit.sounds[s];
         console.log(`  ${s.padEnd(15)} ${k.id}  (${k.title}; roles ${record.sounds[s].roles.join(', ')})${record.sounds[s].downloadedAt ? '  already saved' : ''}`);
         console.log(`      node scripts/shorts/sfx.mjs save ${dir} ${s} '<url>'`);
       }
@@ -609,8 +669,10 @@ async function main() {
     const dir = resolve(dirArg);
     const mf = join(dir, 'delivery.json');
     if (!existsSync(mf)) throw new Error(`${dir}: no delivery.json; run \`sfx.mjs plan\` first`);
-    if (!kit.sounds[sound]) throw new Error(`no sound "${sound}" in the kit (${Object.keys(kit.sounds).join(', ')})`);
     const d = JSON.parse(readFileSync(mf, 'utf8'));
+    // A kit sound, or a video's own extra sound that `plan` recorded in this delivery.
+    const spec = kit.sounds[sound] || (d.sounds?.[sound]?.id ? d.sounds[sound] : null);
+    if (!spec) throw new Error(`no sound "${sound}" in the kit (${Object.keys(kit.sounds).join(', ')}) or in this delivery`);
     if (!/^https:\/\//.test(url)) throw new Error('the URL must be the https link download_sound_effect returned');
     const file = join(dir, `${sound}.mp3`);
     const tmp = `${file}.part`;
@@ -619,7 +681,7 @@ async function main() {
     const buf = readFileSync(tmp);
     writeFileSync(file, buf);
     rmSync(tmp, { force: true });
-    d.sounds[sound] = { ...(d.sounds[sound] || {}), id: kit.sounds[sound].id, title: kit.sounds[sound].title, downloadedAt: new Date().toISOString(), bytes: buf.length, sha256: sha256(buf) };
+    d.sounds[sound] = { ...(d.sounds[sound] || {}), id: spec.id, title: spec.title, downloadedAt: new Date().toISOString(), bytes: buf.length, sha256: sha256(buf) };
     writeFileSync(mf, JSON.stringify(d, null, 1) + '\n');
     console.log(`${sound}: ${file} (${buf.length} bytes) for ${d.video} / ${d.delivery}`);
     return;

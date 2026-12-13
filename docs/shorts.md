@@ -148,6 +148,33 @@ brand mark, naming those brands ("Trademarks (GitHub and Python) belong to their
 forces the generic line, a string replaces it, `false` leaves it off. The render prints the line so
 it can go in the video description too (see [assets.md](assets.md)).
 
+### Opening shot
+
+A video may open on a short silent clip (an approved AI opening shot, `scripts/shorts/openers/`) that
+plays full frame for its first seconds while the narration starts over it, then cuts cleanly to the board:
+
+```yaml
+videos:
+  - id: distributed-tracing
+    opener: { video: scripts/shorts/openers/tracing.mp4, seconds: 5 }   # file-wide works too
+```
+
+| key | what it does |
+|---|---|
+| `video` | the clip, relative to the short.yaml or the repository root; its sound is never used |
+| `seconds` | how long it plays from 0 s (default 4); at most the clip's length and less than the video's |
+| `fit` | `auto` (default): fill the frame (scale and crop) when the clip's shape is within 15 % of the frame's, else fit it whole, centred, over a blurred, darkened copy of itself. So a 9:16 clip fills the phone cut and is pillarboxed in the widescreen one. `cover` always crops to fill, `contain` always fits whole |
+
+The clip sits over the board and under the chrome: the header (logo, progress line), the captions and the
+DRAFT tag stay drawn on it, as on any hook. Nothing on the board shows through it, and at `seconds` it
+is gone in one frame. The board plays on underneath, so whatever the hook page shows from the start
+(the `visible` kicker and title) is already written at the cut; cue the hook's other things after it.
+While it plays, the board's sound effects are silent (the intro sting and a video's own extra sounds
+still play), and the design checks start at the cut. The renderer cuts the clip's frames per format at the
+render's fps with ffmpeg (`opener.mjs`, cached in `scripts/shorts/.cache/opener/`) and the page shows
+frame k at t = k / fps (`player.js`); `opener.test.mjs` tests it. Pick `seconds` on a word boundary from
+the `--check` timings, and look at the cut with `--at` either side of it.
+
 Start each video with a question hook: a `kicker` (small blue capitals) and a
 hand-written `title`, plus a picture that reads at a glance. Then set up the running
 example. End with a recap ("Focus on what just happened.") and a one-line call to
@@ -693,6 +720,24 @@ row, a silent gap between, at the kit's relative levels lifted together to about
 While the terminal covers the board, board things are silent; back on the board, they are heard once
 the monitor has closed. A beat's `sfx: false` silences it and `sfx: <role>` (or a list) replaces
 what it would get, for the rare beat the rules get wrong; no per-video hand placement is needed.
+
+**A video's own extra sound.** A sound the kit lacks (a clock under a duration, approved per video in
+its research doc's "Production extras") is declared on the video (or file-wide) and placed by a beat,
+on top of whatever that beat already gets:
+
+```yaml
+    sounds:
+      clock: { id: "epidemic_sound:cf0604cf-…", title: "Clocks, Tick, Plastic Clock, Ticking", lufs: -33, length: 3, fadeIn: 0.01, fadeOut: 0.8 }
+    ...
+          - { at: "1,102 of the 1,234", sound: clock }
+```
+
+`lufs` is its level against the voice (like a kit role's, -45 to -18; "low" is about -33), `length` how
+long it plays, `offset` where in the sound to start (default 0), `fadeIn`/`fadeOut` (0.3/0.8 s),
+`filter` an ffmpeg `-af`. It plays on the board and on the terminal alike, and a beat's `sfx: false`
+does not silence it. `sfx.mjs plan` lists it with the kit's sounds, so it is downloaded fresh for
+every delivery like them, and `save` takes its name. A name the kit already uses, a bad id or level,
+or a beat naming a sound the video does not declare fails the render (`checkExtras`).
 
 **Levels.** Each role has a level in the kit (`lufs`): the loudness of one event, measured over the
 event itself, against the voice at -14 LUFS. Chalk sits at -30 to -29, the transitions (erase,

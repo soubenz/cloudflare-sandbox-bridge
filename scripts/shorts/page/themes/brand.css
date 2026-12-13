@@ -91,3 +91,12 @@
 .studio:not(.fmt-landscape) .endcard { inset: 214px 150px auto 54px; height: 1016px; padding-bottom: 0; }
 .studio:not(.fmt-landscape) .endcard-title { max-width: 820px; }
 .studio:not(.fmt-landscape) .endcard-tm { max-width: 800px; }
+
+/* --------------------------------------------------------- opening shot -- */
+/* `opener:` (opener.mjs): a silent clip full frame for the first seconds, over the board and under the
+   header, the progress line, the logo and the captions; then a clean cut to the board. The board's own
+   layers become stacking contexts so nothing drawn on them (a stamp) can show through the clip. */
+.opener { position: absolute; inset: 0; z-index: 3; background: #000; }
+.opener img { display: block; width: 100%; height: 100%; }
+.has-opener #stage, .has-opener #scene { z-index: 0; }
+.has-opener #captions { z-index: 4; }

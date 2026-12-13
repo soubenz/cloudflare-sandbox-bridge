@@ -1,6 +1,6 @@
 # Opening shots
 
-AI-generated openers (Higgsfield, Seedance 2.5, 9:16, 720x1280, 5 s), stored without their generated audio. They play for 3 to 5 seconds under a video's hook line, then cut to the chalkboard. Real terminal output always stays our own footage.
+AI-generated openers (Higgsfield, Seedance 2.5, 9:16, 720x1280, 5 s), stored without their generated audio. They play for 3 to 5 seconds under a video's hook line, then cut to the chalkboard. Real terminal output always stays our own footage. A video uses one with `opener: { video: scripts/shorts/openers/<file>.mp4, seconds: <3-5> }` (docs/shorts.md, "Opening shot").
 
 | File | Video | Status | Higgsfield node (canvas db60dd1d-fc53-45e7-a484-538021f4d054) |
 |---|---|---|---|
