@@ -4,17 +4,26 @@
 # may not run past 180 s.
 #
 # Video 1 of docs/research/golden-path-scripts.md, the TikTok cut. The owner approved its narration
-# (docs/transcripts/golden-path/tiktok-cut.txt) on 2026-12-13: the connected-pages rewrite, which
-# never mentions the lab and ends on the recap. Each segment's `vo` is one paragraph of that file,
-# word for word. Do not reword it here; any change needs the owner's approval again (docs/shorts.md,
-# "Approval"). The site cut (site-cut.txt) adds the in-the-lab page and the call to action.
+# (docs/transcripts/golden-path/tiktok-cut.txt) on 2026-12-13, with the Larkfield story: each
+# segment's `vo` is one paragraph of that file, word for word. It never mentions the lab and ends on
+# the story's last page. Do not reword it here; any change needs the owner's approval again
+# (docs/shorts.md, "Approval"). The site cut (site-cut.txt) adds the in-the-lab page and the call to
+# action.
 #
 # FLOW: the Opalix studio (docs/shorts.md, "Studio" and "Design rules"): one slate, one idea per
-# board, at most five things on it, big type, the house pace. Every page follows from the one before
-# (owner rule), on the board too: a board keeps building across pages where it can (the waiting team
-# and its tickets; the golden path and self-service; the command, its catalog and its two gateways;
-# the cause and the fix), and where a board is wiped, the thing the voice picks up is drawn again
-# in the same place (the tickets, the command, onboard.py, data-science).
+# board, at most five things on it, big type, the house pace. Draft 2 (owner, 2026-12-13): it opens
+# and closes on a short story at Larkfield (docs/channel-kit.md, "Story cast"), drawn as story pages
+# (docs/shorts.md, "Story pages"), and explains on the chalkboard in between: story -> chalkboard ->
+# story, each switch a wipe, as the tracing video does. Page 1: Ana (product manager) at her desk,
+# day 4 of waiting; then her three tickets, each waiting on a different owner. Page 2: Mia (platform
+# lead) decides no team should wait like that again and builds a golden path; the wipe to the
+# chalkboard comes on "It's the supported", where the term is defined. On the board, Sam (engineer on
+# call) is woken by his phone as data-science's token reaches the paging tool. Last page: Mia ships
+# the fixed script, and Ana's team gets exactly its two tools.
+# Every page follows from the one before (owner rule), on the board too: the story's three tickets
+# are the board's "3 tickets" stack; the golden path and self-service share a board; the command, its
+# catalog and its two gateways share one; the cause and the fix share one; the command's real output
+# line ("onboarded growth") comes back on the last story page.
 # Colours: blue is the way it works today (the tickets, the days); green is the golden path and what
 # works (onboard.py, the example's OK lines, the fixed bundle); yellow is a name (growth,
 # data-science, a key, a token); red is failure only (the tool no team was granted, tool_count 3,
@@ -28,8 +37,10 @@
 # full log and the setup). onboard.py was called by its absolute path because it prints one; $VIEW is
 # the lab's view service. The fixed run is the reference solution (solution/platform/onboard.py). The
 # example's TOOL_OK line is clipped on screen (`clip`); nothing else is changed.
-# Illustrations: the stick figure, the tickets and "days", the two-gateway diagram, the "3 am"
-# clock, the "all 3" arrow, the "paged: true" stamp (the real result of data-science's tools/call,
+# Illustrations: the story pages (people, desks, the time captions, the bubbles, the three ticket
+# windows and their owners, the last page's two windows: the real "onboarded growth" line and
+# growth's two tools from the catalog), Sam and his phone on the paging board, the two-gateway
+# diagram, the "all 3" arrow, the "paged: true" stamp (the real result of data-science's tools/call,
 # drawn), the recap panels.
 #
 # Sound: the channel kit, plus one extra sound for this video (docs/research/golden-path-scripts.md,
@@ -63,8 +74,8 @@ colors:
 videos:
   - id: golden-path-onboarding
     title: What is a golden path in platform engineering?
-    # The TikTok cut ends on the recap; the app-style outro is added after the render, as the
-    # reindex video's (so no in-video end card).
+    # The TikTok cut ends on the story's last page; the app-style outro is added after the render, as
+    # the reindex video's (so no in-video end card).
     endCard: false
     sounds:
       pager:
@@ -76,35 +87,57 @@ videos:
         fadeOut: 0.6
         filter: "highpass=f=200,lowpass=f=7000"
     segments:
-      # ---- Scene 1. A team waiting --------------------------------------------------------
-      # 1. Hook: the question and a person at 0 s; growth; days of waiting.
+      # ---- Scene 1. The story: a team waiting at Larkfield (story pages) ------------------------
+      # 1. Ana at her desk, day 4 of waiting; the owner's title on top.
       - id: hook
         vo: >-
-          What is a golden path in platform engineering? Start with a team that needs one. Growth, a
-          new team, wants to build its first AI feature, and it has already spent days waiting for
-          access.
+          What is a golden path in platform engineering? At Larkfield, Ana's new team, growth, wants to
+          build its first AI feature, and it has already spent days waiting for access.
         scene:
           id: golden
           # One grid per format, fitted to the studio's stage (themes/studio.js TIKTOK).
           grid: { landscape: [1600, 730], vertical: [1000, 1160] }
           pages:
-            - { id: wait }
+            - { id: ana, theme: story }
+            - { id: mia, theme: story }
             - { id: gp }
             - { id: cmd }
             - { id: second }
             - { id: three }
             - { id: cause }
             - { id: recap, title: "Golden path", titleSize: 84, titlePos: { landscape: [800, 75], vertical: [500, 110] } }
+            - { id: done, theme: story }
           elements:
-            # ---- wait: the question, growth waiting (hook), then what it waits for (waiting)
-            q: { type: title, page: wait, text: "What is a golden path in platform engineering?", size: 76, width: 1300, visible: true, pos: [800, 130], vertical: { size: 84, width: 860, pos: [500, 190] } }
-            u1: { type: figure, page: wait, pose: stand, size: 280, color: ink, visible: true, pos: [340, 500], vertical: { size: 300, pos: [240, 760] } }
-            grow: { type: chip, page: wait, text: "growth", color: live, scale: 2.2, pos: [340, 280], vertical: { scale: 2.2, pos: [240, 470] } }
-            days: { type: icon, page: wait, icon: clock, size: 150, label: "days", labelSize: 64, color: old, pos: [800, 440], vertical: { pos: [690, 640] } }
-            tk: { type: list, page: wait, color: old, font: hand, scale: 1.7, items: [{ text: "model key", icon: key }, { text: "$25 budget", icon: "lib:money" }, { text: "2 tools", icon: server }], pos: [1190, 450], vertical: { scale: 1.6, pos: [690, 560] } }
+            # ---- ana: Ana at her desk, day 4 (hook); then her three tickets, each to another owner (waiting)
+            q: { type: title, page: ana, text: "What is a golden path in platform engineering?", size: 72, width: 1300, visible: true, pos: [800, 110], vertical: { size: 70, width: 900, pos: [500, 165] } }
+            cap1: { type: caption, page: ana, text: "Thursday, 10:20", visible: true, pos: [390, 250], vertical: { pos: [300, 330] } }
+            desk1: { type: desk, page: ana, width: 1100, visible: true, pos: [800, 600], vertical: { width: 940, pos: [500, 1000] } }
+            ana1: { type: person, page: ana, who: ana, size: 330, visible: true, pos: [420, 470], vertical: { size: 380, pos: [255, 870] } }
+            wait1: { type: bubble, page: ana, thought: true, text: "Day 4. Still no access.", side: left, width: 560, pos: [1080, 330], vertical: { width: 560, pos: [620, 560] } }
+            tix:
+              type: windows
+              page: ana
+              gate: true
+              visible: true
+              cols: 3
+              width: 400
+              gap: 18
+              size: 46
+              pos: [800, 200]
+              vertical: { cols: 1, width: 680, pos: [500, 355] }
+              items:
+                - { title: "ticket · model key", lines: [{ text: "waiting on ML team", color: old }] }
+                - { title: "ticket · $25 budget", lines: [{ text: "waiting on finance", color: old }] }
+                - { title: "ticket · 2 tools", lines: [{ text: "waiting on IT", color: old }] }
 
-            # ---- gp: the queue, replaced (golden); then self-service and one command (self)
-            term3: { type: title, page: gp, text: "golden path", size: 100, width: auto, underline: true, color: ink, pos: [800, 90], vertical: { pos: [500, 150] } }
+            # ---- mia: Mia decides no team should wait like that again, and builds a golden path (story page)
+            desk2: { type: desk, page: mia, width: 1100, visible: true, pos: [800, 600], vertical: { width: 940, pos: [500, 1000] } }
+            mia1: { type: person, page: mia, who: mia, size: 330, visible: true, pos: [420, 470], vertical: { size: 400, pos: [255, 852] } }
+            never: { type: bubble, page: mia, thought: true, text: "No team should wait like this again.", side: left, width: 600, pos: [1080, 300], vertical: { width: 600, pos: [600, 520] } }
+            gpt: { type: title, page: mia, text: "golden path", size: 84, width: auto, pos: [800, 90], vertical: { size: 96, pos: [500, 170] } }
+
+            # ---- gp: the tickets, the term and its two names (golden); then self-service and one command (self)
+            term3: { type: title, page: gp, visible: true, text: "golden path", size: 100, width: auto, underline: true, color: ink, pos: [800, 90], vertical: { pos: [500, 150] } }
             tk2: { type: stack, page: gp, label: "3 tickets", sub: "days", color: old, size: [420, 200], labelSize: 64, subSize: 52, visible: true, pos: [370, 330], vertical: { pos: [500, 400], size: [560, 220], labelSize: 68, subSize: 54 } }
             onb: { type: chip, page: gp, text: "onboarding a team", color: new, scale: 2.0, pos: [1100, 280], vertical: { scale: 2.0, pos: [500, 680] } }
             names: { type: list, page: gp, font: hand, color: ink, scale: 1.6, items: ["Spotify", "Netflix · paved road"], pos: [1100, 520], vertical: { scale: 1.7, pos: [500, 920] } }
@@ -221,8 +254,10 @@ videos:
                 - { text: "tickets-escalate-and-page-oncall", color: bad }
             ta: { type: arrow, from: tok, to: tl, color: live }
             pk: { type: packet, on: ta, label: "call", color: live, scale: 2.0, dur: 0.9 }
-            clk: { type: icon, page: three, icon: clock, size: 130, label: "3 am", labelSize: 60, color: ink, pos: [1300, 540], vertical: { pos: [195, 890] } }
-            paged: { type: stamp, page: three, text: "paged: true", color: bad, size: 80, rotate: -6, pos: [800, 570], vertical: { size: 84, pos: [625, 930] } }
+            # Sam, the engineer on call, asleep at 3 am; his phone lights up as the token's call pages him (a story beat on the board)
+            sam9: { type: person, page: three, who: sam, mood: tired, label: "Sam · 3 am", size: 260, pos: [1300, 470], vertical: { size: 280, pos: [220, 930] } }
+            bzz: { type: soundword, page: three, text: "BZZZ!", size: 96, rotate: -8, pos: [1180, 250], vertical: { size: 90, pos: [470, 845] } }
+            paged: { type: stamp, page: three, text: "paged: true", color: bad, size: 80, rotate: -6, pos: [800, 570], vertical: { size: 80, pos: [670, 1010] } }
 
             # ---- cause: the script bundles every tool (cause), then only the catalog's (fix)
             scr: { type: chip, page: cause, font: mono, text: "onboard.py", color: bad, scale: 2.1, visible: true, pos: [800, 85], vertical: { scale: 2.1, pos: [500, 140] } }
@@ -250,32 +285,53 @@ videos:
             p1: { type: panel, page: recap, n: 1, title: "one command", color: new, size: [420, 360], itemSize: 42, titleSize: 46, visible: true, pos: [360, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 360] }, items: [{ text: "tickets", color: old, font: hand, strike: true }, "→", { text: "onboard.py", color: new }] }
             p2: { type: panel, page: recap, n: 2, title: "every team inherits it", color: live, size: [420, 360], itemSize: 42, titleSize: 46, pos: [800, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 650] }, items: [{ text: "growth", color: live, font: hand }, { text: "data-science", color: live, font: hand }] }
             p3: { type: panel, page: recap, n: 3, title: "try a tool not given", color: bad, size: [420, 360], itemSize: 42, titleSize: 46, pos: [1240, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 940] }, items: [{ text: "page-oncall", color: bad }] }
-        beats:
-          - { at: "Growth, a new team", show: grow }
-          - { at: "already spent days", show: days }
 
-      # 2. What it waits for: three things, three tickets (the same board)
+            # ---- done: Mia ships the fixed script; Ana's team gets exactly its two tools (story page)
+            cap3: { type: caption, page: done, text: "Thursday, 15:30", visible: true, pos: [800, 650], vertical: { pos: [290, 158] } }
+            mia3: { type: person, page: done, who: mia, mood: pleased, size: 330, visible: true, pos: [330, 430], vertical: { size: 370, pos: [265, 880] } }
+            ana3: { type: person, page: done, who: ana, size: 330, visible: true, pos: [1270, 430], vertical: { size: 370, pos: [735, 880] } }
+            ship:
+              type: windows
+              page: done
+              gate: true
+              cols: 1
+              width: 520
+              gap: 18
+              size: 46
+              pos: [800, 330]
+              vertical: { width: 680, pos: [520, 418] }
+              items:
+                - { title: "onboard.py growth", lines: [{ text: "onboarded growth", color: new }] }
+                - { title: "growth's tools", lines: [{ text: "search_wiki", color: new }, { text: "create_ticket", color: new }] }
+            ping: { type: soundword, page: done, text: "PING!", rotate: -8, pos: [1270, 130], vertical: { size: 100, pos: [770, 190] } }
+        beats:
+          - { at: "Ana's new team", ring: ana1 }
+          - { at: "already spent days", show: wait1, look: { ana1: tired } }
+
+      # 2. What she waits for: three tickets, three owners (the same panel); then Mia (the next panel)
       - id: waiting
         vo: >-
           Waiting for what? A model key, a budget of twenty-five dollars and two internal tools, each
-          one a ticket to a different owner.
+          one a ticket to a different owner. Mia, the platform lead, decides no team should wait like
+          that again.
         beats:
-          - { at: "Waiting for what", hide: q, move: { days: { landscape: [800, 470], vertical: [690, 900] } } }
-          - { at: "A model key", show: tk }
-          - { at: "two internal tools", ring: tk }
+          - { at: "Waiting for what", hide: [q, cap1, wait1] }
+          - { at: "A model key", show: [tix/0, tix/1, tix/2], stagger: 1.0, look: { ana1: worried } }
+          - { at: "a different owner", ring: [tix/0, tix/1, tix/2] }
+          - { at: "Mia, the platform lead", page: mia, transition: slide }
+          - { at: "decides no team", show: never }
 
       # ---- Scene 2. The golden path ------------------------------------------------------------
-      # 3. The queue, replaced; the term; its two names (background, one page)
+      # 3. Mia builds it (story), then the term on the chalkboard: the tickets it replaces, its two names
       - id: golden
         vo: >-
-          A golden path replaces that queue. It's the supported, ready-made way to do a common job,
-          like onboarding a team. Spotify popularised the name, and Netflix calls it a paved road.
+          So Mia builds a golden path. It's the supported, ready-made way to do a common job, like
+          onboarding a team. Spotify popularised the name, and Netflix calls it a paved road.
         beats:
-          - { page: gp, transition: erase, pause: 0.2 }
-          - { at: "A golden path", show: term3 }
-          - { at: "replaces that queue", scribble: tk2 }
+          - { at: "builds a golden path", hide: never, show: gpt, look: { mia1: { mood: pleased, pose: typing } } }
+          - { at: "It's the supported", page: gp, transition: slide }
           - { at: "like onboarding a team", show: onb }
-          - { at: "Spotify", show: names }
+          - { at: "popularised the name", show: names }
 
       # 4. Self-service: no ticket, one command (the same board)
       - id: self
@@ -285,7 +341,7 @@ videos:
         beats:
           - { at: "What matters", hide: [onb, names] }
           - { at: "self-service", show: term4 }
-          - { at: "without filing a ticket", ring: tk2 }
+          - { at: "without filing a ticket", scribble: tk2 }
           - { at: "a single command", show: cmd }
 
       # ---- Scene 3. One command -------------------------------------------------------------------
@@ -339,17 +395,17 @@ videos:
           - { at: "one tool", show: dcat, mark: one }
           - { at: "and check what its token", surface: terminal, run: t3, mark: three }
 
-      # 9. Three tools (the view's real counts); the one no team was granted; the token calls it
+      # 9. Three tools (the view's real counts); the one no team was granted wakes Sam; the token calls it
       - id: three
         vo: >-
-          Its bundle has three tools, not one. One is escalate and page on-call, which wakes the support
-          engineer at three in the morning and was granted to no team, yet data-science's token can call
-          it.
+          Its bundle has three tools, not one. One is escalate and page on-call, which wakes Sam, the
+          engineer on call, at three in the morning and was granted to no team, yet data-science's token
+          can call it.
         beats:
           - { at: "page on-call", page: three, transition: fade, surface: board, show: [tl, ta], stagger: 0.4 }
-          - { at: "three in the morning", show: clk }
+          - { at: "which wakes Sam", show: sam9 }
           - { at: "was granted to no team", travel: pk }
-          - { at: "yet data-science's token", show: paged, sfx: chalk.tap, sound: pager }
+          - { at: "yet data-science's token", show: [paged, bzz], sfx: chalk.tap, sound: pager, look: { sam9: { mood: surprised, pose: phone } } }
 
       # ---- Scene 5. The cause and the fix ------------------------------------------------------
       # 10. The script bundles every tool; the example passes anyway
@@ -377,12 +433,24 @@ videos:
           - { at: "Now data-science's bundle", surface: terminal, run: t4, mark: fixed }
 
       # ---- Scene 6. Recap -----------------------------------------------------------------------------
-      # 12. The recap (the TikTok cut ends here)
+      # 12. The recap
       - id: recap
         vo: >-
           So a golden path turns days of tickets into one command a team runs itself, and because every
           team inherits what it grants, its checks should also try a tool the team was never given.
         beats:
-          - { page: recap, transition: erase, surface: board, pause: 0.2 }
+          - { at: "a golden path", page: recap, transition: erase, surface: board }
           - { at: "every team inherits", show: p2 }
           - { at: "should also try", show: p3 }
+
+      # ---- Scene 7. Back to the story (story page) ------------------------------------------------
+      # 13. Mia ships the fixed script (its real output line); Ana's team starts with exactly its two tools.
+      - id: end
+        vo: >-
+          So Mia ships the fixed script, and that afternoon Ana's team starts building, with exactly the
+          tools the catalog gives it.
+        beats:
+          - { page: done, transition: erase, pause: 0.2 }
+          - { at: "the fixed script", show: [ship, ship/0] }
+          - { at: "Ana's team", show: ping, look: { ana3: { mood: pleased, pose: typing } } }
+          - { at: "the tools the catalog", hide: ping, show: ship/1, sfx: success }
