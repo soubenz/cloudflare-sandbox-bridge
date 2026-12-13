@@ -27,6 +27,20 @@ with the owner's OK.
 - **TikTok cut:** never mentions the lab, Opalix's labs, or "in this lab". The story and the tools stay; the in-the-lab page and the "Open the lab" call to action are cut, and the video ends on the recap.
 - **Site cut:** the same narration with the in-the-lab page and the "Open the lab, <title>" ending, for the lab page and the website.
 
+## Story cast (owner rule, 2026-12-13)
+
+Shorts open and close on a short story at Larkfield, in the illustrated style of the course's lesson comics (navy, flat illustration, animated clips), then explain on the chalkboard. The shorts use easy names, one per role, the same in every video:
+
+| Name | Role |
+|---|---|
+| **Sam** | the engineer on call (platform team) |
+| **Mia** | platform lead |
+| **Leo** | developer |
+| **Ana** | product manager |
+| **Ben** | head of engineering |
+
+The course's lesson comics still use their older names (Tomasz, Maren, Ollie, Jess, Graham) until those are re-narrated.
+
 ## The pipeline
 
 Every video goes through the same steps. The owner approves where marked; nothing moves on without that.
