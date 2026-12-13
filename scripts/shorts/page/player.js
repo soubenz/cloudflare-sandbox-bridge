@@ -601,26 +601,20 @@ async function init(timeline, library, format = 'vertical') {
   // One theme: its class on <html>, as always. Several: each layer carries its own (see buildMixedCanvas).
   root.classList.add(MIXED ? 'mixed' : `theme-${base}`);
   if (timeline.brandChrome) root.classList.add('brand-chrome');
-  if (THEMES[base]?.studio) {
-    // The studio's top bar (themes/studio.js, brand.css): the logo on its left, the show label on its right.
-    root.classList.add('studio');
-    const studioBar = h('div', 'st-bar');
-    if (timeline.studio?.label) studioBar.appendChild(h('div', 'st-bar-label', timeline.studio.label));
-    document.querySelector('.progress').before(studioBar);
-  }
+  // The studio (themes/studio.js, brand.css): the slate edge to edge, no header and no logo over it.
+  if (THEMES[base]?.studio) root.classList.add('studio');
   if (T.opener?.frames) {
-    // The opening shot (opener.mjs): full frame over the board, under the header and the captions.
+    // The opening shot (opener.mjs): full frame over the board, under the progress line and the captions.
     opener = h('div', 'opener');
     openerImg = document.createElement('img');
     opener.appendChild(openerImg);
-    (document.querySelector('.st-bar') || document.querySelector('.progress')).before(opener);
+    document.querySelector('.progress').before(opener);
     root.classList.add('has-opener');
   }
   stage = document.getElementById('stage');
   const sceneBox = document.getElementById('scene');
   capBox = document.getElementById('captions');
   bar = document.querySelector('.progress i');
-  document.querySelector('.brand').insertAdjacentHTML('afterbegin', MARK);
   // A theme may need its handwriting font (whiteboard, chalkboard) and draws its own board texture.
   for (const name of used) await loadSketchAssets(THEMES[name] || {});
   // A story page's people are the lesson comics' figures (story.js), drawn from comic-art.js.

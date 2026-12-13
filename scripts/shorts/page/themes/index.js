@@ -18,7 +18,7 @@
  *   steps       printed step cards on cream paper: flat colour printed a few pixels off its ink
  *               line, a paper drop shadow, numbered medallions; for recipe and summary boards
  *   studio      the Opalix studio (themes/studio.js): one background, the brand slate edge to edge,
- *               with a slim header (logo, progress line) laid on it; its stage shows a surface:
+ *               with no header or logo on it (a thin progress line at the foot); its stage shows a surface:
  *               the board drawn in chalk on the slate, or a terminal window on a monitor that pops
  *               up while the board steps back and fades (`surface:` on a beat or a page)
  *   story       a story page in the studio (page/story.js): the lesson comics' look on the stage (a comic
@@ -91,8 +91,8 @@ export const THEMES = {
     board: 'studio', studio: true, light: false,
   },
   // A story page in the studio (story.js; docs/shorts.md "Story pages"): the course's lesson comics in the
-  // studio frame. The slate, header, captions and stage are the studio's; on the stage a comic panel (ice
-  // blue, a halftone, a thick navy edge), people as the comics' flat busts, bubbles, captions, sound words.
+  // studio frame. The captions, progress line and stage are the studio's; the comic panel (ice blue, a
+  // halftone) is the whole frame, full bleed; people as the comics' flat busts, bubbles, captions, sound words.
   // Things pop in (no chalk); the switch to and from the chalkboard is the per-board theme wipe.
   story: { palette: STORY, pulse: false, board: 'story', studio: true, story: true, mixable: true, light: true },
 };

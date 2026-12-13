@@ -78,12 +78,15 @@ test('render.mjs checks a story scene: the cast, moods, poses and look beats', (
   assert.deepEqual(lookOf({ pose: 'phone' }), { pose: 'phone' });
 });
 
-test('the story panel sits on the studio\'s stage, and the theme is a mixable light board in the studio frame', () => {
+test('the story panel is the whole frame (full bleed), and the theme is a mixable light board in the studio frame', () => {
   for (const f of ['vertical', 'landscape']) {
-    const S = studioLayout(f).stage;
+    const F = studioLayout(f).frame;
     const P = storyPanel(f);
-    assert.ok(P.x >= S.x && P.y >= S.y && P.x + P.w <= S.x + S.w && P.y + P.h <= S.y + S.h, `${f}: inside the stage`);
+    assert.deepEqual([P.x, P.y, P.w, P.h, P.r], [F.x, F.y, F.w, F.h, 0], `${f}: edge to edge, no margin, no rounded edge`);
   }
+  const board = readFileSync(join(HERE, 'page/themes/board.js'), 'utf8');
+  const paint = /function story\(c, W, H\) \{[\s\S]*?\n\}/.exec(board)[0];
+  assert.doesNotMatch(paint, /strokeRect|stroke\(\)|studio\(c/, 'no navy edge, and no slate showing round it');
   assert.ok(THEMES.story.studio && THEMES.story.story && THEMES.story.mixable && THEMES.story.light);
 });
 
@@ -166,8 +169,8 @@ test('in the page: a story page in the studio frame, its people, looks and windo
     const first = await at(1, `const L = ${storyLayer}; return { cast: [...L.querySelectorAll('[data-cast]')].map((g) => g.dataset.cast), name: L.querySelector('.cv-person-name').textContent, clip: L.querySelector('.cv-root').style.clipPath, studio: document.documentElement.classList.contains('studio') }`);
     assert.ok(first.cast.includes('sam'), 'Sam is drawn');
     assert.equal(first.name, 'Sam');
-    assert.match(first.clip, /^inset\(/, 'the page\'s things stay inside the comic panel');
-    assert.equal(first.studio, true, 'in the studio frame (header, captions, progress line)');
+    assert.equal(first.clip, 'inset(0px)', 'the page\'s things stay inside the comic panel, the whole frame');
+    assert.equal(first.studio, true, 'in the studio frame (captions, progress line)');
     // a look beat changes the mood, then the mood and the pose
     assert.match(await at(4.9, `return ${storyLayer}.querySelector('[data-cast="sam"]').closest('g').getAttribute('class')`), /cm-mood-worried/);
     assert.match(await at(6.9, `return ${storyLayer}.querySelector('[data-cast="sam"]').closest('g').getAttribute('class')`), /cm-mood-pleased cm-pose-phone/);

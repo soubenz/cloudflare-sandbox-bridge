@@ -323,7 +323,8 @@
 /* -------------------------------------------------------------------- studio -- */
 /* The Opalix studio (themes/studio.js): chalk on the brand slate, one background edge to edge. The
    chalk colours, code colours and stamps are the chalkboard's (shared rules above); the slate is
-   painted by board.js; the monitor is here; the header is the brand chrome's (brand.css). */
+   painted by board.js; the monitor is here; the captions and progress line are the brand chrome's
+   (brand.css). No header or logo lies on the slate. */
 .theme-studio {
   --ink: #f2f0e6; --muted: #b9c2b8; --page: #1c2731; --fill: #1c2731; --accent-ui: #f0812f;
   --term-bg: #0b0f18; --term-line: #2a3142; --term-line-2: #1f2533; --term-dim: #9aa3b8;
@@ -358,7 +359,8 @@
 
 /* --------------------------------------------------------------------- story -- */
 /* A story page (page/story.js, docs/shorts.md "Story pages"): the course's lesson comics in the studio
-   frame (after dashboard/public/comic.css). The panel is painted by board.js on the studio's slate; on it,
+   frame (after dashboard/public/comic.css). The panel is painted by board.js over the whole frame, full
+   bleed, with no edge or slate round it; on it,
    flat navy outlines with a hard shadow, white bubbles with a tail, the yellow caption box, sound words
    in yellow with a navy outline, small dark app windows. Words in Funnel Sans and Funnel Display, code in
    mono, as in the comics. Sizes keep the studio's design rules (40 px or more on the phone frame). */
@@ -366,7 +368,7 @@
   --ink: #0a0f2c; --muted: #4a5170; --page: #1c2731; --fill: #ffffff; --accent-ui: #3552f2;
   --term-bg: #070b22; --term-line: #26305a; --term-line-2: #1c2446; --term-dim: #8d94b8;
 }
-.theme-story .bg { background: #1c2731; }
+.theme-story .bg { background: #e6ebff; }
 .theme-story .cv-title { font-family: 'Funnel Display', var(--font-sans); font-weight: 800; font-variant: normal; letter-spacing: -0.015em; line-height: 1.04; }
 .theme-story .cv-title.underline { background: none; padding-bottom: 0; }
 .theme-story .cv-kicker { font-family: 'Funnel Sans', var(--font-sans); font-weight: 800; color: #3552f2; }

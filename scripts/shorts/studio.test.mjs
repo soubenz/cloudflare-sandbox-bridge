@@ -25,40 +25,38 @@ test('the studio is a chalk theme with a frame of its own', () => {
   assert.equal(th.palette, THEMES.chalkboard.palette, 'the chalk shades are the chalkboard ones (on the brand hues)');
 });
 
-test('one background: the slate is the frame, the stage sits between the header and the captions', () => {
+test('one background, full screen: the slate is the frame, the stage runs from the top to the captions', () => {
   const captions = { vertical: PHONE_CAPTIONS.top, landscape: 962 };
+  const top = { vertical: TIKTOK.safe.y, landscape: 0 }; // no header: the stage starts at the top (in vertical, under the app's top bar)
   for (const [format, size] of [['vertical', [1080, 1920]], ['landscape', [1920, 1080]]]) {
     const L = studioLayout(format);
-    const head = L.barTop + L.bar;
     assert.deepEqual(L.frame, { x: 0, y: 0, w: size[0], h: size[1] }, `${format}: the slate is the whole frame`);
-    assert.ok(L.stage.y >= head, `${format}: the stage starts under the header`);
+    assert.equal(L.bar, undefined, `${format}: no header`);
+    assert.equal(L.stage.y, top[format], `${format}: the stage starts at the top, with no header over it`);
     assert.ok(L.stage.y + L.stage.h <= captions[format], `${format}: the stage ends above the captions`);
-    assert.ok(L.stage.h / (captions[format] - head) > 0.97, `${format}: the stage uses the height`);
-    // where things may stand: 8 % of the frame from each edge, inside the stage, and clear of the header and the captions
+    assert.ok(L.stage.h / (captions[format] - top[format]) > 0.97, `${format}: the stage uses the height`);
+    // where things may stand: 8 % of the frame from each edge, inside the stage, and clear of the captions
     assert.ok(Math.abs(L.safe.x - Math.max(FRAME_MARGIN * size[0], L.stage.x)) < 1e-9, `${format}: the side margin is the frame's`);
-    assert.ok(L.safe.y >= FRAME_MARGIN * size[1] - 1e-9 && L.safe.y >= head + STUDIO[format].clear, `${format}: the top margin`);
+    assert.ok(Math.abs(L.safe.y - Math.max(FRAME_MARGIN * size[1], L.stage.y)) < 1e-9, `${format}: the top margin is the frame's (or the app's top bar)`);
     assert.ok(L.safe.y + L.safe.h <= captions[format] - STUDIO[format].clear + 1e-9, `${format}: clear of the captions`);
     assert.ok(inside(L.safe, L.stage), format);
   }
   const land = studioLayout('landscape');
   assert.equal(land.stage.x, 0, 'landscape: edge to edge, no inset panel');
   assert.equal(land.stage.w, 1920, 'landscape: edge to edge, no inset panel');
-  assert.equal(land.barTop, 0, 'landscape: the header is at the top');
   assert.equal(FRAME_MARGIN, DESIGN.margin, 'the design checks measure the same margin');
 });
 
-test('the vertical frame keeps to the apps\' safe area: header, stage, monitor and captions inside TIKTOK.safe', () => {
+test('the vertical frame keeps to the apps\' safe area: stage, monitor and captions inside TIKTOK.safe', () => {
   const A = TIKTOK.safe;
   assert.deepEqual(A, { x: 54, y: 150, w: 876, h: 1250 }, 'x 54-930, y 150-1400');
   const V = studioLayout('vertical');
-  assert.ok(V.barTop >= A.y, 'the logo and the progress line sit under the app\'s top bar');
   assert.ok(inside(V.stage, A), 'the stage');
+  assert.equal(V.stage.y, A.y, 'the stage starts right under the app\'s top bar (no header any more)');
   assert.ok(inside(V.monitor, A) && inside(V.dock, A), 'the terminal\'s monitor, and the board as it steps back');
   assert.ok(inside({ x: A.x, y: PHONE_CAPTIONS.top, w: A.w, h: PHONE_CAPTIONS.height }, A), 'our captions, above the app\'s caption block');
   assert.equal(DESIGN.appSafe, A, 'the design checks look for the same area');
   const brand = readFileSync(join(HERE, 'page/themes/brand.css'), 'utf8');
-  assert.match(brand, /\.studio \.progress \{ top: 208px; left: 54px; right: 150px;/, 'the progress line, under the top bar and left of the rail');
-  assert.match(brand, /\.brand-chrome\.studio \.brand \{ left: 54px; top: 154px;/, 'the logo, under the top bar');
   assert.match(brand, /#captions \{ top: 1250px; height: 130px; left: 54px; right: 150px; \}/, 'the captions, left of the rail');
 });
 
@@ -94,10 +92,9 @@ test('a terminal surface: the board steps back and fades while the monitor pops 
   assert.ok(phone.monitor.h < phone.stage.h, 'vertical: and fewer lines than the whole stage would hold');
 });
 
-test('the vertical frame is phone first: a slim bar, a tall stage, captions above the app\'s caption block', () => {
+test('the vertical frame is phone first: a tall stage, captions above the app\'s caption block', () => {
   const V = STUDIO.vertical;
-  assert.ok(V.bar <= 110, 'a slim header');
-  assert.ok(V.stage.h / 1920 > 0.5, 'the stage takes most of what the app leaves');
+  assert.ok(V.stage.h / 1920 > 0.55, 'the stage takes most of what the app leaves');
   assert.ok(V.stage.y + V.stage.h < PHONE_CAPTIONS.top, 'the captions sit under the stage');
   assert.ok(PHONE_CAPTIONS.top + PHONE_CAPTIONS.height <= TIKTOK.safe.y + TIKTOK.safe.h, 'and above the app\'s caption block');
   const brand = readFileSync(join(HERE, 'page/themes/brand.css'), 'utf8');
@@ -112,17 +109,20 @@ test('surfaces: board and terminal are built, browser and editor are reserved na
   assert.throws(() => surfaceLayout('tv'), /must be one of board, terminal/);
 });
 
-test('the header and the studio CSS are in place', () => {
+test('no header and no logo at the top of any video; a thin progress line along the bottom edge', () => {
   const brand = readFileSync(join(HERE, 'page/themes/brand.css'), 'utf8');
-  // a light overlay on the slate: a fade, not a band of its own colour
-  assert.match(brand, /\.studio \.st-bar \{[^}]*background: linear-gradient\(180deg, rgb\([^)]*\/ 0\.[0-9]+\) 0%/);
-  assert.doesNotMatch(/\.studio \.st-bar \{[^}]*\}/.exec(brand)[0], /brand-plate|box-shadow/);
+  const player = readFileSync(join(HERE, 'page/player.css'), 'utf8');
+  const html = readFileSync(join(HERE, 'page/index.html'), 'utf8');
+  const js = readFileSync(join(HERE, 'page/player.js'), 'utf8');
+  assert.doesNotMatch(brand, /st-bar|\.brand \{|\.brand svg/, 'no studio header and no logo rules');
+  assert.doesNotMatch(html, /class="brand"/, 'no logo in the frame');
+  assert.doesNotMatch(js, /st-bar|querySelector\('\.brand'\)/, 'the player adds no header and no logo');
+  const progress = /\.progress \{[^}]*\}/.exec(player)[0];
+  assert.match(progress, /bottom: 0;/, 'the progress line runs along the very bottom edge');
+  assert.match(progress, /height: 6px;/, 'and is thin');
+  assert.doesNotMatch(brand, /\.progress \{[^}]*top:/, 'nothing moves it back to the top');
   const themes = readFileSync(join(HERE, 'page/themes/themes.css'), 'utf8');
   assert.doesNotMatch(themes, /\.st-slate|\.st-dim/, 'no inset slate panel and no veil');
-  assert.match(brand, new RegExp(`\\.studio \\.st-bar \\{[^}]*height: ${STUDIO.vertical.barTop + STUDIO.vertical.bar}px`));
-  assert.match(brand, new RegExp(`\\.studio\\.fmt-landscape \\.st-bar \\{ height: ${STUDIO.landscape.bar}px`));
-  assert.match(brand, new RegExp(`\\.studio \\.progress \\{ top: ${STUDIO.vertical.barTop + STUDIO.vertical.bar - 6}px`), 'the progress bar is the bar\'s bottom edge');
-  assert.match(brand, new RegExp(`\\.studio\\.fmt-landscape \\.progress \\{ top: ${STUDIO.landscape.bar - 6}px`));
 });
 
 // --- the tricks' maths ----------------------------------------------------------------------
@@ -230,12 +230,13 @@ test('design checks: room round everything', () => {
   assert.equal(w.length, 2);
   assert.match(w[0], /"l" comes within 30 px of the board's left edge at 7\.0 s; keep 80 px \(8 %\) clear/);
   assert.match(w[1], /"b" comes within 20 px of the board's bottom edge .* keep 96 px/);
-  // in the studio the board is the whole frame, and the header and the captions lie on it
+  // in the studio the board is the whole frame, and the captions lie on it (no header on top)
   const frame = { x: 0, y: 0, w: 1080, h: 1920 };
-  const stage = { x: 0, y: 104, w: 1080, h: 1390 };
+  const stage = { x: 0, y: 150, w: 1080, h: 1344 };
   // (the apps' safe area is tested on its own below)
   const c = (items) => designWarnings([{ t: 3, dock: 0, page: 'p', board: frame, stage, items, texts: [] }], 'vertical', { ...DESIGN, appSafe: null });
-  assert.deepEqual(c([item('ok', 200, 160, 100, 1300)]), [], 'between the header and the captions, 8 % in');
+  assert.deepEqual(c([item('ok', 200, 160, 100, 1300)]), [], 'from the top margin to the captions, 8 % in');
+  assert.deepEqual(c([item('high', 200, 155, 100, 100)]), [], 'nothing to keep off at the top but the frame\'s margin (no header)');
   const cw = c([item('low', 300, 1400, 100, 90)]);
   assert.equal(cw.length, 1);
   assert.match(cw[0], /"low" comes within 4 px of the captions at 3\.0 s; keep 24 px clear of it/);
@@ -307,15 +308,17 @@ function studioTimeline() {
     { at: 6, surface: 'board', scribble: 'pn' },
   ];
   const tl = timeline(elements, beats);
-  return { ...tl, theme: 'studio', brandChrome: true, phoneFit: true, studio: { label: 'System design' } };
+  return { ...tl, theme: 'studio', brandChrome: true, phoneFit: true };
 }
 
 test('in the page: the studio frame, a surface switch and every new element', async (t) => {
   for (const format of ['vertical', 'landscape']) {
     const skipped = await withPage(format, studioTimeline(), async (page) => {
       const at = (s, fn, arg) => page.evaluate(([x, src, a]) => { window.shorts.seek(x); return new Function('a', src)(a); }, [s, fn, arg]);
-      // the bar and its label are there from the start
-      assert.equal(await at(0.5, "return document.querySelector('.st-bar-label').textContent"), 'System design');
+      // no header and no logo over the slate; the progress line runs along the very bottom edge
+      assert.equal(await at(0.5, "return document.querySelectorAll('.st-bar, .brand').length"), 0);
+      const pr = await at(0.5, "const r = document.querySelector('.progress').getBoundingClientRect(); return [r.y + r.height, r.width, r.height]");
+      assert.deepEqual(pr, format === 'landscape' ? [1080, 1920, 6] : [1920, 1080, 6]);
       // the count rolls to its value; the bar grows to scale
       assert.equal(await at(4, "return document.querySelector('.cv-count').textContent"), '1,000 articles');
       const w = await at(4, "return parseFloat(document.querySelector('.cv-bar-fill').style.width)");
@@ -380,20 +383,20 @@ test('an excerpt renders whole frames of the span and cuts the audio to the same
 
 // --- drafts (render.mjs --draft) -----------------------------------------------------------------
 
-test('a draft is half resolution, quick to encode, small, and tagged inside the apps\' safe area', async (t) => {
-  const { DRAFT, draftSize, draftTagBox, addDraftTag } = await import('./draft.mjs');
+test('a draft is half resolution, quick to encode, small, and has no watermark', async (t) => {
+  const draft = await import('./draft.mjs');
+  const { DRAFT, draftSize } = draft;
   assert.deepEqual(draftSize({ width: 1080, height: 1920 }), { width: 540, height: 960 });
   assert.deepEqual(draftSize({ width: 1920, height: 1080 }), { width: 960, height: 540 });
   assert.equal(DRAFT.fps, 30);
   assert.deepEqual(DRAFT.x264.slice(DRAFT.x264.indexOf('-preset'), DRAFT.x264.indexOf('-preset') + 4), ['-preset', 'veryfast', '-crf', '30']);
   assert.deepEqual(DRAFT.audio, ['-c:a', 'aac', '-b:a', '96k']);
-  const v = draftTagBox('vertical');
-  assert.ok(inside(v, TIKTOK.safe), 'the vertical tag is inside the app\'s safe area');
-  assert.ok(inside(draftTagBox('landscape'), { x: 0, y: 0, w: 1920, h: 1080 }));
+  assert.equal(draft.addDraftTag, undefined, 'no DRAFT tag (owner, 2026-12-13)');
   const src = readFileSync(join(HERE, 'render.mjs'), 'utf8');
   assert.match(src, /deviceScaleFactor: draft \? DRAFT\.scale : 1/, 'the page is painted at half scale, not a full render scaled down');
   assert.match(src, /draft \? DRAFT\.x264 : X264/, 'and encoded with the draft settings');
-  // In the browser: a frame of the page is 540x960, with the tag drawn where draftTagBox says.
+  assert.doesNotMatch(src, /DraftTag|draft-tag/, 'and nothing burnt into the picture');
+  // In the browser: a frame of the page is 540x960.
   let chromium;
   try { ({ chromium } = await import('playwright')); } catch { t.skip('no playwright'); return; }
   let browser;
@@ -401,12 +404,8 @@ test('a draft is half resolution, quick to encode, small, and tagged inside the 
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: DRAFT.scale });
     await page.setContent('<body style="margin:0;background:#000"></body>');
-    await page.evaluate(addDraftTag, v);
     const png = await page.screenshot();
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [540, 960], 'the frame is half size');
-    const r = await page.evaluate(() => document.getElementById('draft-tag').getBoundingClientRect().toJSON());
-    assert.deepEqual([r.x, r.y, r.width, r.height], [v.x, v.y, v.w, v.h]);
-    assert.equal(await page.evaluate(() => document.getElementById('draft-tag').textContent), 'DRAFT');
   } finally {
     await browser.close();
   }

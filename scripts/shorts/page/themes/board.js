@@ -146,9 +146,9 @@ function crt(c, W, H) {
 /**
  * The studio's slate, the whole frame: the brand slate (STUDIO_SLATE), calm. A very slow, faint
  * mottling and a fine grain so it reads as slate, not flat paint; no smudges or haze of old wipes
- * (they read as dirt on a phone); a soft light from above and a gentle vignette towards the edges.
- * No frame and no wall round it: it is the background, edge to edge. The header's faint fade at the
- * very top is the brand chrome's (brand.css).
+ * (they read as dirt on a phone); a soft light from above and only a faint fall-off towards the
+ * corners, so the slate reads the same out to the edges. No frame, no wall and no header round it:
+ * it is the background, edge to edge (owner, 2026-12-13: "use full screen when we can").
  */
 function studio(c, W, H) {
   c.fillStyle = STUDIO_SLATE; c.fillRect(0, 0, W, H);
@@ -158,30 +158,24 @@ function studio(c, W, H) {
   const top = c.createRadialGradient(W * 0.5, H * 0.18, 40, W * 0.5, H * 0.32, Math.max(W, H) * 0.7);
   top.addColorStop(0, 'rgba(255,250,240,0.035)'); top.addColorStop(1, 'rgba(255,250,240,0)');
   c.fillStyle = top; c.fillRect(0, 0, W, H);
-  const vig = c.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.42, W / 2, H * 0.45, Math.hypot(W, H) * 0.62);
-  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.24)');
+  const vig = c.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.5, W / 2, H * 0.45, Math.hypot(W, H) * 0.62);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.1)');
   c.fillStyle = vig; c.fillRect(0, 0, W, H);
 }
 
 // --- a story page (themes/index.js `story`, page/story.js) ---------------------------------------
-// Our own, after the lesson comics (dashboard/public/comic.css): a panel with a thick navy edge and a
-// hard shadow, an ice-blue ground with the comics' navy halftone, on the studio's slate.
+// Our own, after the lesson comics (dashboard/public/comic.css): the comics' ice-blue ground with
+// their navy halftone, full bleed: the panel is the whole frame, with no edge, shadow or slate round it.
 
-/** The studio's slate, and on its stage a comic panel (ice blue, a halftone, a navy edge). */
+/** A story page's panel, the whole frame (studio.js storyPanel): ice blue, a soft light, the navy halftone. */
 function story(c, W, H) {
-  studio(c, W, H);
-  const { x, y, w, h, r } = storyPanel(W > H ? 'landscape' : 'vertical');
-  c.save();
-  c.fillStyle = '#050819'; c.beginPath(); c.roundRect(x + 9, y + 9, w, h, r); c.fill();
-  c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = '#e6ebff'; c.fill();
-  c.clip();
+  const { x, y, w, h } = storyPanel(W > H ? 'landscape' : 'vertical');
+  c.fillStyle = '#e6ebff'; c.fillRect(0, 0, W, H);
   const g = c.createLinearGradient(0, y, 0, y + h);
   g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(0.6, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(53,82,242,0.08)');
   c.fillStyle = g; c.fillRect(x, y, w, h);
   c.fillStyle = 'rgba(10,15,44,0.11)';
   for (let yy = y + 8; yy < y + h; yy += 18) for (let xx = x + 8 + ((yy - y) / 18 % 2) * 9; xx < x + w; xx += 18) { c.beginPath(); c.arc(xx, yy, 2.1, 0, Math.PI * 2); c.fill(); }
-  c.restore();
-  c.lineWidth = 7; c.strokeStyle = '#0a0f2c'; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke();
 }
 
 /** Paints the board of a theme that draws its own (whiteboard, chalkboard, sketchnote, crt, steps, studio, story) into a backdrop; other themes keep their CSS backdrop. */

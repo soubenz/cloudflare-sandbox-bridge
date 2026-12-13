@@ -1,6 +1,6 @@
 // node --test scripts/shorts/opener.test.mjs
 // The opening shot (docs/shorts.md, "Opening shot"): the yaml option, how a clip is fitted to each
-// format, its frames, and the page showing it over the board, under the header and the captions.
+// format, its frames, and the page showing it over the board, under the progress line and the captions.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -76,7 +76,7 @@ test('render.mjs: the opener plays under the hook, its board is not checked, the
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
 
-test('in the page: the clip covers the board under the header and the captions, then cuts to the board', async (t) => {
+test('in the page: the clip covers the board under the progress line and the captions, then cuts to the board', async (t) => {
   let chromium;
   try { ({ chromium } = await import('playwright')); } catch { t.skip('no playwright'); return; }
   let browser;
@@ -105,7 +105,7 @@ test('in the page: the clip covers the board under the header and the captions, 
         const o = document.querySelector('.opener');
         const img = o.querySelector('img');
         const mid = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-        const logo = document.querySelector('.brand').getBoundingClientRect();
+        const bar = document.querySelector('.progress').getBoundingClientRect();
         const cap = [...document.querySelectorAll('#captions .cap')].find((c) => c.style.display !== 'none');
         const cr = cap?.getBoundingClientRect();
         return {
@@ -113,7 +113,7 @@ test('in the page: the clip covers the board under the header and the captions, 
           src: img.getAttribute('src'),
           loaded: img.complete && img.naturalWidth,
           mid: mid?.closest('.opener') ? 'opener' : 'board',
-          logo: document.elementFromPoint(logo.x + logo.width / 2, logo.y + logo.height / 2)?.closest('.brand') != null,
+          progress: document.elementFromPoint(bar.x + bar.width / 2, bar.y + bar.height / 2)?.closest('.progress') != null,
           caption: cr ? document.elementFromPoint(cr.x + cr.width / 2, cr.y + cr.height / 2)?.closest('#captions') != null : null,
         };
       }, s);
@@ -122,7 +122,7 @@ test('in the page: the clip covers the board under the header and the captions, 
       assert.equal(early.src, '/opener/0011.jpg', `${format}: the frame for t (k = t * fps)`);
       assert.equal(early.loaded, size.width, `${format}: decoded before the frame is taken`);
       assert.equal(early.mid, 'opener', `${format}: it covers the board`);
-      assert.equal(early.logo, true, `${format}: the logo is drawn over it`);
+      assert.equal(early.progress, true, `${format}: the progress line is drawn over it`);
       assert.equal(early.caption, true, `${format}: so are the captions`);
       assert.equal((await at(1.99)).src, '/opener/0020.jpg', `${format}: its last frame`);
       const after = await at(2.0);
