@@ -1,0 +1,388 @@
+# Explainer video for this lab, one idea (docs/shorts.md). Render with:
+#   node scripts/shorts/render.mjs labs/onboard-a-new-team-in-an-hour/learn/short.yaml
+# It renders to <id>-vertical.mp4, <id>-landscape.mp4, <id>-landscape.jpg and <id>.vtt, and
+# may not run past 180 s.
+#
+# Video 1 of docs/research/golden-path-scripts.md, the TikTok cut. The owner approved its narration
+# (docs/transcripts/golden-path/tiktok-cut.txt) on 2026-12-13: the connected-pages rewrite, which
+# never mentions the lab and ends on the recap. Each segment's `vo` is one paragraph of that file,
+# word for word. Do not reword it here; any change needs the owner's approval again (docs/shorts.md,
+# "Approval"). The site cut (site-cut.txt) adds the in-the-lab page and the call to action.
+#
+# FLOW: the Opalix studio (docs/shorts.md, "Studio" and "Design rules"): one slate, one idea per
+# board, at most five things on it, big type, the house pace. Every page follows from the one before
+# (owner rule), on the board too: a board keeps building across pages where it can (the waiting team
+# and its tickets; the golden path and self-service; the command, its catalog and its two gateways;
+# the cause and the fix), and where a board is wiped, the thing the voice picks up is drawn again
+# in the same place (the tickets, the command, onboard.py, data-science).
+# Colours: blue is the way it works today (the tickets, the days); green is the golden path and what
+# works (onboard.py, the example's OK lines, the fixed bundle); yellow is a name (growth,
+# data-science, a key, a token); red is failure only (the tool no team was granted, tool_count 3,
+# "paged: true", the script's cause). LiteLLM and ContextForge are cyan.
+#
+# Real on screen: the team_catalog.yaml lines (verbatim, contiguous excerpts of the lab's file), the
+# three federated tool names, and the four terminal runs. The terminals were captured on 2026-12-11
+# from the lab's own workspace against litellm[proxy]==1.102.1 (Postgres) and
+# mcp-contextforge-gateway==1.0.10, with the lab's fake_provider, wiki/tickets tool servers and view
+# service, each from a fresh database (docs/research/golden-path-vocabulary.md, section 3, has the
+# full log and the setup). onboard.py was called by its absolute path because it prints one; $VIEW is
+# the lab's view service. The fixed run is the reference solution (solution/platform/onboard.py). The
+# example's TOOL_OK line is clipped on screen (`clip`); nothing else is changed.
+# Illustrations: the stick figure, the tickets and "days", the two-gateway diagram, the "3 am"
+# clock, the "all 3" arrow, the "paged: true" stamp (the real result of data-science's tools/call,
+# drawn), the recap panels.
+#
+# Sound: the channel kit, plus one extra sound for this video (docs/research/golden-path-scripts.md,
+# "Production extras"): a digital pager beeping, low, as data-science's token reaches "escalate and
+# page on-call" (`sounds` below, placed by the beat's `sound`). Like the kit, it is
+# downloaded fresh for every delivery.
+voice: workers-ai:arcas
+theme: studio
+captions: small
+
+# Pace: the house defaults, as the reindex video (tempo 0.89 brings the stock voice to ~178 wpm).
+pace:
+  tempo: 0.89
+  maxPause: 0.35
+  gap: 0.45
+  enter: 0.7
+  drift: 3
+  tail: 2.5
+  transition: 0.7
+  typing: 16
+
+colors:
+  old: blue        # the way it works today: tickets, days of waiting
+  new: green       # the golden path and what works: onboard.py, OK lines, the fixed bundle
+  live: yellow     # names: growth, data-science, a key, a token
+  bad: red         # failures only: the tool no team was granted, tool_count 3, paged: true
+  gw: cyan         # the two gateways, LiteLLM and ContextForge
+  ink: white       # the user, terms
+  quiet: grey      # what is not the point
+
+videos:
+  - id: golden-path-onboarding
+    title: What is a golden path in platform engineering?
+    # The TikTok cut ends on the recap; the app-style outro is added after the render, as the
+    # reindex video's (so no in-video end card).
+    endCard: false
+    sounds:
+      pager:
+        id: "epidemic_sound:772e048f-c987-4d15-be8f-db866e33601d"
+        title: "Alarms, Clock, Digital, Beeping 03"
+        lufs: -31
+        length: 2.4
+        fadeIn: 0.01
+        fadeOut: 0.6
+        filter: "highpass=f=200,lowpass=f=7000"
+    segments:
+      # ---- Scene 1. A team waiting --------------------------------------------------------
+      # 1. Hook: the question and a person at 0 s; growth; days of waiting.
+      - id: hook
+        vo: >-
+          What is a golden path in platform engineering? Start with a team that needs one. Growth, a
+          new team, wants to build its first AI feature, and it has already spent days waiting for
+          access.
+        scene:
+          id: golden
+          # One grid per format, fitted to the studio's stage (themes/studio.js TIKTOK).
+          grid: { landscape: [1600, 730], vertical: [1000, 1160] }
+          pages:
+            - { id: wait }
+            - { id: gp }
+            - { id: cmd }
+            - { id: second }
+            - { id: three }
+            - { id: cause }
+            - { id: recap, title: "Golden path", titleSize: 84, titlePos: { landscape: [800, 75], vertical: [500, 110] } }
+          elements:
+            # ---- wait: the question, growth waiting (hook), then what it waits for (waiting)
+            q: { type: title, page: wait, text: "What is a golden path in platform engineering?", size: 76, width: 1300, visible: true, pos: [800, 130], vertical: { size: 84, width: 860, pos: [500, 190] } }
+            u1: { type: figure, page: wait, pose: stand, size: 280, color: ink, visible: true, pos: [340, 500], vertical: { size: 300, pos: [240, 760] } }
+            grow: { type: chip, page: wait, text: "growth", color: live, scale: 2.2, pos: [340, 280], vertical: { scale: 2.2, pos: [240, 470] } }
+            days: { type: icon, page: wait, icon: clock, size: 150, label: "days", labelSize: 64, color: old, pos: [800, 440], vertical: { pos: [690, 640] } }
+            tk: { type: list, page: wait, color: old, font: hand, scale: 1.7, items: [{ text: "model key", icon: key }, { text: "$25 budget", icon: "lib:money" }, { text: "2 tools", icon: server }], pos: [1190, 450], vertical: { scale: 1.6, pos: [690, 560] } }
+
+            # ---- gp: the queue, replaced (golden); then self-service and one command (self)
+            term3: { type: title, page: gp, text: "golden path", size: 100, width: auto, underline: true, color: ink, pos: [800, 90], vertical: { pos: [500, 150] } }
+            tk2: { type: stack, page: gp, label: "3 tickets", sub: "days", color: old, size: [420, 200], labelSize: 64, subSize: 52, visible: true, pos: [370, 330], vertical: { pos: [500, 400], size: [560, 220], labelSize: 68, subSize: 54 } }
+            onb: { type: chip, page: gp, text: "onboarding a team", color: new, scale: 2.0, pos: [1100, 280], vertical: { scale: 2.0, pos: [500, 680] } }
+            names: { type: list, page: gp, font: hand, color: ink, scale: 1.6, items: ["Spotify", "Netflix · paved road"], pos: [1100, 520], vertical: { scale: 1.7, pos: [500, 920] } }
+            term4: { type: title, page: gp, text: "self-service", size: 92, width: auto, underline: true, color: ink, pos: [1100, 280], vertical: { pos: [500, 700] } }
+            cmd: { type: chip, page: gp, font: mono, text: "onboard.py growth", color: new, scale: 2.1, pos: [1100, 520], vertical: { scale: 2.1, pos: [500, 950] } }
+
+            # ---- cmd: the command reads the team catalog (catalog), then sets up two gateways (gateways)
+            # The command is a carry-over (no page): it stays put while the catalog gives way to the gateways.
+            ob: { type: chip, font: mono, text: "onboard.py growth", color: new, scale: 2.1, pos: [800, 85], vertical: { scale: 2.1, pos: [500, 140] } }
+            term5: { type: title, page: cmd, text: "team catalog", size: 84, width: auto, underline: true, color: ink, pos: [400, 330], vertical: { pos: [500, 330] } }
+            cat:
+              type: card
+              page: cmd
+              title: "team_catalog.yaml"
+              color: ink
+              scale: 1.6
+              pos: [1060, 400]
+              vertical: { scale: 2.0, pos: [500, 740] }
+              highlight:
+                - { id: mod, match: "standard, priority", color: live }
+                - { id: bud, match: "25.0", color: live }
+                - { id: tools, match: "search_wiki|create_ticket", color: live }
+              lines:
+                - "growth:"
+                - "  models: [standard, priority]"
+                - "  budget_usd: 25.0"
+                - "  tools:"
+                - "    - server: wiki"
+                - "      tool: search_wiki"
+                - "    - server: tickets"
+                - "      tool: create_ticket"
+            ll: { type: node, page: cmd, icon: model, label: "LiteLLM", color: gw, scale: 1.5, pos: [420, 330], vertical: { scale: 1.3, pos: [255, 520] } }
+            cf: { type: node, page: cmd, icon: gateway, label: "ContextForge", color: gw, scale: 1.5, pos: [1180, 330], vertical: { scale: 1.3, pos: [725, 520] } }
+            a1: { type: arrow, from: ob, to: ll, color: new }
+            a2: { type: arrow, from: ob, to: cf, color: new }
+            llL: { type: list, page: cmd, font: hand, color: ink, scale: 1.5, items: [{ text: "team · $25" }, { text: "key", icon: key, color: live }], pos: [420, 580], vertical: { scale: 1.65, pos: [255, 840] } }
+            cfL: { type: list, page: cmd, gate: true, font: hand, color: ink, scale: 1.5, items: [{ text: "virtual server" }, { text: "token", icon: key, color: live }], pos: [1180, 580], vertical: { scale: 1.65, pos: [725, 840] } }
+
+            # ---- the onboarding and the example, run (real output)
+            t1:
+              type: terminal
+              command: "python3 -B /workspace/platform/onboard.py growth"
+              typingSeconds: 0.8
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: done, match: "onboarded growth", color: new }
+              output: |
+                onboarded growth -> /workspace/platform/onboarded/growth
+            t2:
+              type: terminal
+              command: "python3 -B platform/onboarded/growth/example.py"
+              typingSeconds: 0.8
+              size: 38
+              clip: 44
+              vertical: { size: 40 }
+              highlight:
+                - { id: ok, match: "MODEL_OK|TOOL_OK|ONBOARDING_EXAMPLE_OK", color: new }
+              output: |
+                MODEL_OK model=standard reply='reply from deployment a'
+                TOOL_OK tool=wiki-search-wiki result=[{'type': 'text', 'text': '{\n  "query": "onboarding",\n  "hits": [\n    {\n      "title": "onboarding",\n      "snippet": "New teammates: your platform credentials live in platform/onboarded/<team>/."\n    }\n  ]\n}'}]
+                ONBOARDING_EXAMPLE_OK
+
+            # ---- second: every team gets what the script does; a second team with one tool (verbatim lines)
+            ob2: { type: chip, page: second, font: mono, text: "onboard.py", color: new, scale: 2.1, visible: true, pos: [800, 85], vertical: { scale: 2.1, pos: [500, 140] } }
+            g2: { type: chip, page: second, text: "growth", color: live, scale: 2.0, visible: true, pos: [450, 260], vertical: { scale: 2.0, pos: [265, 400] } }
+            ds2: { type: chip, page: second, text: "data-science", color: live, scale: 2.0, pos: [1150, 260], vertical: { scale: 2.0, pos: [720, 400] } }
+            ag2: { type: arrow, from: ob2, to: g2, color: new, visible: true }
+            ad2: { type: arrow, from: ob2, to: ds2, color: new }
+            dcat:
+              type: card
+              page: second
+              title: "team_catalog.yaml"
+              color: ink
+              scale: 1.45
+              pos: [800, 455]
+              vertical: { scale: 2.0, pos: [500, 790] }
+              highlight:
+                - { id: one, match: "search_wiki", color: live }
+              lines:
+                - "data-science:"
+                - "  models: [standard]"
+                - "  budget_usd: 10.0"
+                - "  tools:"
+                - "    - server: wiki"
+                - "      tool: search_wiki"
+
+            # ---- the view's tool counts with the shipped script (real)
+            t3:
+              type: terminal
+              command: "curl -s $VIEW/api/state | jq -c '.servers[]'"
+              typingSeconds: 0.9
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: three, match: "\"data-science-tools\",\"tool_count\":3", color: bad }
+              output: |
+                {"name":"data-science-tools","tool_count":3}
+                {"name":"growth-tools","tool_count":3}
+
+            # ---- three: data-science's token, the three tools it reaches, and the call that pages
+            tok: { type: chip, page: three, icon: key, text: "data-science", color: live, scale: 2.0, visible: true, pos: [440, 120], vertical: { scale: 2.0, pos: [500, 150] } }
+            tl:
+              type: list
+              page: three
+              font: mono
+              scale: 1.4
+              color: ink
+              pos: [800, 380]
+              vertical: { scale: 1.68, pos: [518, 520] }
+              items:
+                - { text: "wiki-search-wiki", color: ink }
+                - { text: "tickets-create-ticket", color: quiet }
+                - { text: "tickets-escalate-and-page-oncall", color: bad }
+            ta: { type: arrow, from: tok, to: tl, color: live }
+            pk: { type: packet, on: ta, label: "call", color: live, scale: 2.0, dur: 0.9 }
+            clk: { type: icon, page: three, icon: clock, size: 130, label: "3 am", labelSize: 60, color: ink, pos: [1300, 540], vertical: { pos: [195, 890] } }
+            paged: { type: stamp, page: three, text: "paged: true", color: bad, size: 80, rotate: -6, pos: [800, 570], vertical: { size: 84, pos: [625, 930] } }
+
+            # ---- cause: the script bundles every tool (cause), then only the catalog's (fix)
+            scr: { type: chip, page: cause, font: mono, text: "onboard.py", color: bad, scale: 2.1, visible: true, pos: [800, 85], vertical: { scale: 2.1, pos: [500, 140] } }
+            reg: { type: stack, page: cause, label: "ContextForge", sub: "3 tools", color: gw, size: [520, 220], labelSize: 64, subSize: 54, pos: [430, 360], vertical: { pos: [500, 390], size: [600, 220], labelSize: 66, subSize: 56 } }
+            dsv: { type: node, page: cause, label: "data-science-tools", color: live, scale: 1.4, pos: [1150, 360], vertical: { scale: 1.5, pos: [500, 780] } }
+            all: { type: arrow, from: reg, to: dsv, color: bad, label: "all 3", labelSize: 56 }
+            only: { type: arrow, from: reg, to: dsv, color: new, label: "search_wiki", labelSize: 52 }
+            ex: { type: chip, page: cause, font: mono, text: "example.py ✓", color: new, scale: 2.1, pos: [1150, 600], vertical: { scale: 2.1, pos: [500, 1020] } }
+            term11: { type: title, page: cause, text: "least privilege", size: 92, width: auto, underline: true, color: ink, pos: [1130, 600], vertical: { pos: [500, 1020] } }
+
+            # ---- the view's tool counts with the reference solution (real)
+            t4:
+              type: terminal
+              command: "curl -s $VIEW/api/state | jq -c '.servers[]'"
+              typingSeconds: 0.9
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: fixed, match: "\"tool_count\":", color: new }
+              output: |
+                {"name":"data-science-tools","tool_count":1}
+                {"name":"growth-tools","tool_count":2}
+
+            # ---- recap: three numbered panels
+            p1: { type: panel, page: recap, n: 1, title: "one command", color: new, size: [420, 360], itemSize: 42, titleSize: 46, visible: true, pos: [360, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 360] }, items: [{ text: "tickets", color: old, font: hand, strike: true }, "→", { text: "onboard.py", color: new }] }
+            p2: { type: panel, page: recap, n: 2, title: "every team inherits it", color: live, size: [420, 360], itemSize: 42, titleSize: 46, pos: [800, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 650] }, items: [{ text: "growth", color: live, font: hand }, { text: "data-science", color: live, font: hand }] }
+            p3: { type: panel, page: recap, n: 3, title: "try a tool not given", color: bad, size: [420, 360], itemSize: 42, titleSize: 46, pos: [1240, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 940] }, items: [{ text: "page-oncall", color: bad }] }
+        beats:
+          - { at: "Growth, a new team", show: grow }
+          - { at: "already spent days", show: days }
+
+      # 2. What it waits for: three things, three tickets (the same board)
+      - id: waiting
+        vo: >-
+          Waiting for what? A model key, a budget of twenty-five dollars and two internal tools, each
+          one a ticket to a different owner.
+        beats:
+          - { at: "Waiting for what", hide: q, move: { days: { landscape: [800, 470], vertical: [690, 900] } } }
+          - { at: "A model key", show: tk }
+          - { at: "two internal tools", ring: tk }
+
+      # ---- Scene 2. The golden path ------------------------------------------------------------
+      # 3. The queue, replaced; the term; its two names (background, one page)
+      - id: golden
+        vo: >-
+          A golden path replaces that queue. It's the supported, ready-made way to do a common job,
+          like onboarding a team. Spotify popularised the name, and Netflix calls it a paved road.
+        beats:
+          - { page: gp, transition: erase, pause: 0.2 }
+          - { at: "A golden path", show: term3 }
+          - { at: "replaces that queue", scribble: tk2 }
+          - { at: "like onboarding a team", show: onb }
+          - { at: "Spotify", show: names }
+
+      # 4. Self-service: no ticket, one command (the same board)
+      - id: self
+        vo: >-
+          What matters is that it's self-service, so the team runs it alone without filing a ticket.
+          Here, that's a single command, onboard dot py, followed by the team's name.
+        beats:
+          - { at: "What matters", hide: [onb, names] }
+          - { at: "self-service", show: term4 }
+          - { at: "without filing a ticket", ring: tk2 }
+          - { at: "a single command", show: cmd }
+
+      # ---- Scene 3. One command -------------------------------------------------------------------
+      # 5. The command reads the team catalog (growth's entry)
+      - id: catalog
+        vo: >-
+          So what does that command do? First it reads the team catalog, a YAML file that lists what
+          each team is allowed. For growth, that's two models, twenty-five dollars, and two tools,
+          search wiki and create ticket.
+        beats:
+          - { page: cmd, transition: erase, pause: 0.2, show: ob }
+          - { at: "the team catalog", show: [term5, cat], stagger: 0.6 }
+          - { at: "two models", mark: mod }
+          - { at: "twenty-five dollars", mark: bud }
+          - { at: "two tools", mark: tools }
+
+      # 6. Two gateways (the same board: the catalog gives way to what the command creates)
+      - id: gateways
+        vo: >-
+          Then it sets the team up in two gateways. LiteLLM, the gateway for models, gets a team with
+          that budget and a key for its two models. ContextForge, the gateway for internal tools, gets
+          a virtual server, a named bundle of tools, and a token that opens only that bundle.
+        beats:
+          - { at: "Then it sets", hide: [term5, cat] }
+          - { at: "LiteLLM", show: [ll, a1], stagger: 0.3 }
+          - { at: "a team with that budget", show: llL }
+          - { at: "ContextForge", show: [cf, a2], stagger: 0.3 }
+          - { at: "a virtual server", show: [cfL, cfL/0] }
+          - { at: "and a token", show: cfL/1 }
+
+      # 7. It works: the onboarding and the example (real output)
+      - id: works
+        vo: >-
+          About a second later, growth has its credentials and an example script. The example makes
+          one real model call and one real tool call, so a new teammate sees both working on day one.
+        beats:
+          - { surface: terminal, run: t1, mark: done }
+          - { at: "The example makes", run: t2, mark: ok }
+
+      # ---- Scene 4. What every team inherits ---------------------------------------------------
+      # 8. A second team, one tool in its catalog entry; the question
+      - id: second
+        vo: >-
+          There's a catch, though. Every team gets whatever this script does, mistakes included. So
+          onboard a second team, data-science, which the catalog gives one tool, search wiki, and check
+          what its token can reach.
+        beats:
+          - { page: second, transition: erase, surface: board, pause: 0.2, hide: [ob, a1, a2] }
+          - { at: "Every team gets", ring: ob2 }
+          - { at: "a second team", show: [ds2, ad2], stagger: 0.3 }
+          - { at: "one tool", show: dcat, mark: one }
+          - { at: "and check what its token", surface: terminal, run: t3, mark: three }
+
+      # 9. Three tools (the view's real counts); the one no team was granted; the token calls it
+      - id: three
+        vo: >-
+          Its bundle has three tools, not one. One is escalate and page on-call, which wakes the support
+          engineer at three in the morning and was granted to no team, yet data-science's token can call
+          it.
+        beats:
+          - { at: "page on-call", page: three, transition: fade, surface: board, show: [tl, ta], stagger: 0.4 }
+          - { at: "three in the morning", show: clk }
+          - { at: "was granted to no team", travel: pk }
+          - { at: "yet data-science's token", show: paged, sfx: chalk.tap, sound: pager }
+
+      # ---- Scene 5. The cause and the fix ------------------------------------------------------
+      # 10. The script bundles every tool; the example passes anyway
+      - id: why
+        vo: >-
+          The cause is in the script, which bundles every tool ContextForge knows about, not just the
+          ones in the team's catalog entry. The example still passes, because it only calls the tool
+          the team was meant to have.
+        beats:
+          - { page: cause, transition: erase, pause: 0.2 }
+          - { at: "every tool ContextForge", show: reg }
+          - { at: "not just the ones", show: [dsv, all], stagger: 0.3 }
+          - { at: "The example still passes", show: ex }
+
+      # 11. Least privilege: only the catalog's tools; the fixed counts (real)
+      - id: fix
+        vo: >-
+          So the fix is to bundle only what the catalog lists for that team, which is least privilege,
+          access to exactly what was granted. Now data-science's bundle holds one tool, and the paging
+          call comes back tool not found.
+        beats:
+          - { at: "So the fix", hide: [all, ex], color: { scr: new } }
+          - { at: "bundle only what", show: only }
+          - { at: "least privilege", show: term11 }
+          - { at: "Now data-science's bundle", surface: terminal, run: t4, mark: fixed }
+
+      # ---- Scene 6. Recap -----------------------------------------------------------------------------
+      # 12. The recap (the TikTok cut ends here)
+      - id: recap
+        vo: >-
+          So a golden path turns days of tickets into one command a team runs itself, and because every
+          team inherits what it grants, its checks should also try a tool the team was never given.
+        beats:
+          - { page: recap, transition: erase, surface: board, pause: 0.2 }
+          - { at: "every team inherits", show: p2 }
+          - { at: "should also try", show: p3 }
