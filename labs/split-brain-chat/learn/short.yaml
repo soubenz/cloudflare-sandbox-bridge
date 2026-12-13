@@ -1,0 +1,373 @@
+# Explainer video for this lab, one idea (docs/shorts.md). Render with:
+#   node scripts/shorts/render.mjs labs/split-brain-chat/learn/short.yaml
+# It renders to <id>-vertical.mp4, <id>-landscape.mp4, <id>-landscape.jpg and <id>.vtt, and
+# may not run past 180 s.
+#
+# Video 1 of docs/research/state-scripts.md (Module 5, idea 23), the TikTok cut: each segment's `vo` is
+# one paragraph of docs/transcripts/state/tiktok-cut.txt, word for word (owner approved 2026-12-13). It
+# never mentions the lab (docs/channel-kit.md, "Two cuts"): no in-the-lab page, no "Open the lab", and
+# it ends on the recap. Do not reword it here; a changed line goes back to the owner first
+# (docs/shorts.md, "Approval"). The narration says "message" for what the lab calls a turn, and so do
+# the boards; only the lab's own output on the monitor (and its key, turn-C-4471-3) says "turn".
+#
+# FLOW: the Opalix studio (docs/shorts.md, "Studio" and "Design rules"): one slate, one idea per
+# board, at most five things on it, big type, the house pace. The two replicas keep their places
+# (replica 1 left, replica 2 right) from the hook to the checkpoint, so each board grows out of the
+# last: the load balancer and the sticky-session board share one layout, and the key term of a
+# page is written in the same spot. Pages that continue a thought build on the board before them
+# (in-process state on Priya's board, the crash on the sticky board, the round trip on the store's,
+# the retry on the lost connection's, the retry's question on the checkpoint's). The replicas are
+# blue chalk (the thing in use), the conversation store and what works after the fix green, the
+# idempotency key yellow, red only for failures (the reply that forgot, the lost connection, the
+# second refund, the crashed replica). Priya (a stick figure) shows on the hook and where her
+# messages split between the replicas.
+#
+# Real data on screen: AC-4471 and 42.50 (workspace/transcripts.json, C-4471), the key turn-C-4471-3
+# and the checkpoint value `instructed: turn-C-4471-3` (the reference solution's instruction_reference
+# and write_checkpoint), and four terminals, captured on 2026-12-11 (docs/research/state-vocabulary.md
+# §4) and again on 2026-12-13 from the lab's own services (services/transcript_service.py and
+# services/payments_service.py under the manifest's env, reset before each run) with the shipped
+# replica (tS, tL) and with solution/agent/replica.py in its place (tF, tY): the same lines both days.
+# Output is verbatim; `dedent` only drops the two blank columns run_agent.py prints before each line.
+# Illustrations: the stick figure, the packets (message 1, message 2, every message, thread, refund
+# 42.50, refund + key), the "×" on the lost connection, the "lost" stamp, the recap panels. Which
+# replica took the first attempt of message 3 (replica 2) is inferred from the load balancer's
+# round-robin and the shipped run (replica 1 wrote the reply to message 3), not printed.
+voice: workers-ai:arcas
+theme: studio
+captions: small
+
+# Pace: the house defaults, as the reindex video (labs/keep-the-index-fresh-without-downtime).
+pace:
+  tempo: 0.89
+  maxPause: 0.35
+  gap: 0.45
+  enter: 0.7
+  drift: 3
+  tail: 2.5
+  transition: 0.7
+  typing: 16
+
+colors:
+  rep: blue        # the replicas
+  store: green     # the conversation store, and what works after the fix
+  key: yellow      # the idempotency key
+  bad: red         # failures only
+  ink: white       # Priya, the load balancer, the provider, the terms
+  quiet: grey
+
+videos:
+  - id: conversation-state-two-replicas
+    title: Where does a chat agent's conversation live when you run two replicas?
+    # TikTok cut: the end card names the idea, never the lab.
+    endCard: { title: "Where the conversation lives", sub: "opalix" }
+    # This video's own extra sound, on top of the channel kit (docs/research/state-scripts.md, "Production
+    # extras"; docs/shorts.md, "A video's own extra sound"): a till on each refund. The second refund (the
+    # duplicate) plays the same track a semitone low, so it sounds wrong: asetrate runs after sfx.mjs
+    # resamples to 48 kHz, so 48000 * 0.944 (2^(-1/12)) is one semitone down (and about 6 % slower).
+    # Each name is downloaded fresh per delivery, like the kit.
+    sounds:
+      refund: { id: "epidemic_sound:6caad476-d3e4-44ad-afa1-1e9187c46bd0", title: "Cash Register, Kaching, Money", lufs: -21, length: 1.2, fadeIn: 0.005, fadeOut: 0.3 }
+      refund2: { id: "epidemic_sound:6caad476-d3e4-44ad-afa1-1e9187c46bd0", title: "Cash Register, Kaching, Money (a semitone low)", lufs: -21, length: 1.3, fadeIn: 0.005, fadeOut: 0.3, filter: "asetrate=48000*0.944,aresample=48000" }
+    segments:
+      # ---- Scene 1. The question -----------------------------------------------------
+      # 1. Hook: the question, a customer, two replicas, the double refund
+      - id: hook
+        vo: >-
+          Where does a chat agent's conversation live when you run two replicas? It sounds like a
+          detail, but get it wrong and customers repeat themselves, and one of them gets refunded
+          twice.
+        scene:
+          id: state
+          # One grid per format, fitted to the studio's stage (themes/studio.js TIKTOK).
+          grid: { landscape: [1600, 730], vertical: [1000, 1160] }
+          pages:
+            - { id: q }
+            - { id: lb }
+            - { id: split }
+            - { id: sticky }
+            - { id: stateless }
+            - { id: drop }
+            - { id: key }
+            - { id: recipe, title: "The recipe", titleSize: 84, titlePos: { landscape: [800, 75], vertical: [500, 110] } }
+          elements:
+            # ---- q: the question, a customer, two replicas, the double refund
+            q: { type: title, page: q, text: "Where does the conversation live when you run two replicas?", size: 80, width: 1300, visible: true, pos: [800, 110], vertical: { size: 80, width: 860, pos: [500, 170] } }
+            u1: { type: figure, page: q, pose: search, size: 260, color: ink, visible: true, pos: [230, 500], vertical: { size: 250, pos: [180, 930] } }
+            rq1: { type: node, page: q, icon: server, label: "replica 1", color: rep, scale: 1.5, pos: [700, 400], vertical: { scale: 1.45, pos: [255, 560] } }
+            rq2: { type: node, page: q, icon: server, label: "replica 2", color: rep, scale: 1.5, pos: [1200, 400], vertical: { scale: 1.45, pos: [745, 560] } }
+            ref: { type: chip, page: q, text: "refund 42.50 ×2", color: bad, scale: 1.7, pos: [950, 600], vertical: { scale: 1.8, pos: [620, 930] } }
+
+            # ---- lb: a load balancer sends each message to the next replica (round-robin)
+            lbN: { type: node, page: lb, icon: gateway, label: "load balancer", color: ink, scale: 1.6, pos: [800, 110], vertical: { scale: 1.8, pos: [500, 230] } }
+            r1: { type: node, page: lb, icon: server, label: "replica 1", color: rep, scale: 1.5, visible: true, pos: [430, 400], vertical: { scale: 1.45, pos: [255, 560] } }
+            r2: { type: node, page: lb, icon: server, label: "replica 2", color: rep, scale: 1.5, visible: true, pos: [1170, 400], vertical: { scale: 1.45, pos: [745, 560] } }
+            la1: { type: arrow, from: lbN, to: r1, color: ink }
+            la2: { type: arrow, from: lbN, to: r2, color: ink }
+            pt1: { type: packet, on: la1, label: "message 1", color: ink, scale: 2.0 }
+            pt2: { type: packet, on: la2, label: "message 2", color: ink, scale: 2.0 }
+            term2: { type: title, page: lb, text: "round-robin", size: 72, width: auto, underline: true, color: ink, pos: [800, 640], vertical: { size: 76, pos: [500, 900] } }
+
+            # ---- split: Priya's first message on replica 1 (kept in its memory), her second on replica 2;
+            # then the same board names it: in-process state
+            u3: { type: figure, page: split, pose: search, size: 190, label: "Priya", labelSize: 54, color: ink, visible: true, pos: [800, 150], vertical: { size: 200, pos: [500, 230] } }
+            r1s: { type: node, page: split, icon: server, label: "replica 1", color: rep, scale: 1.5, visible: true, pos: [430, 400], vertical: { scale: 1.45, pos: [255, 560] } }
+            r2s: { type: node, page: split, icon: server, label: "replica 2", color: rep, scale: 1.5, visible: true, pos: [1170, 400], vertical: { scale: 1.45, pos: [745, 560] } }
+            c1: { type: chip, page: split, text: "account AC-4471", color: ink, scale: 1.4, pos: [430, 600], vertical: { scale: 1.45, pos: [255, 800] } }
+            c2: { type: chip, page: split, text: "amount 42.50", color: ink, scale: 1.4, pos: [1170, 600], vertical: { scale: 1.45, pos: [745, 800] } }
+            sa1: { type: arrow, from: u3, to: r1s, color: ink }
+            sa2: { type: arrow, from: u3, to: r2s, color: ink }
+            ps1: { type: packet, on: sa1, label: "message 1", color: ink, scale: 2.0 }
+            ps2: { type: packet, on: sa2, label: "message 2", color: ink, scale: 2.0 }
+            term4: { type: title, page: split, text: "in-process state", size: 76, width: auto, underline: true, color: ink, pos: [800, 130], vertical: { size: 78, pos: [500, 230] } }
+
+            # ---- the shipped desk: Priya's message 4, answered knowing only the account (real output)
+            tS:
+              type: terminal
+              command: "python3 run_agent.py | grep 'C-4471 turn 4'"
+              typingSeconds: 0.9
+              dedent: true
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: forgot, match: "account=AC-4471.", color: bad }
+              output: |2
+                  C-4471 turn 4  Priya Raghunathan -> r1 said: Noted. On file for you: account=AC-4471.
+
+            # ---- sticky: the load balancer's board again; every message pinned to replica 1, which then goes
+            lb5: { type: node, page: sticky, icon: gateway, label: "load balancer", color: ink, scale: 1.6, visible: true, pos: [800, 110], vertical: { scale: 1.8, pos: [500, 230] } }
+            r15: { type: node, page: sticky, icon: server, label: "replica 1", color: rep, scale: 1.5, visible: true, pos: [430, 400], vertical: { scale: 1.45, pos: [255, 560] } }
+            r25: { type: node, page: sticky, icon: server, label: "replica 2", color: rep, scale: 1.5, visible: true, pos: [1170, 400], vertical: { scale: 1.45, pos: [745, 560] } }
+            a51: { type: arrow, from: lb5, to: r15, color: ink, visible: true }
+            a52: { type: arrow, from: lb5, to: r25, color: ink, visible: true }
+            pk5: { type: packet, on: a51, label: "every message", color: ink, scale: 1.8 }
+            term5: { type: title, page: sticky, text: "sticky sessions", size: 72, width: auto, underline: true, color: ink, visible: true, pos: [1050, 640], vertical: { size: 76, pos: [500, 900] } }
+            lost: { type: stamp, page: sticky, text: "lost", color: bad, size: 80, rotate: -8, pos: [430, 600], vertical: { size: 84, pos: [270, 760] } }
+
+            # ---- stateless: the replicas keep nothing; each reads the thread from the conversation store
+            term7: { type: title, page: stateless, text: "stateless", size: 80, width: auto, underline: true, color: ink, pos: [800, 110], vertical: { size: 84, pos: [500, 230] } }
+            r17: { type: node, page: stateless, icon: server, label: "replica 1", color: rep, scale: 1.5, visible: true, pos: [430, 330], vertical: { scale: 1.45, pos: [255, 560] } }
+            r27: { type: node, page: stateless, icon: server, label: "replica 2", color: rep, scale: 1.5, visible: true, pos: [1170, 330], vertical: { scale: 1.45, pos: [745, 560] } }
+            st7: { type: node, page: stateless, icon: database, label: "conversation store", color: store, scale: 1.6, pos: [800, 600], vertical: { scale: 1.7, pos: [500, 930] } }
+            s71: { type: arrow, from: st7, to: r17, color: store }
+            s72: { type: arrow, from: st7, to: r27, color: store }
+            pth1: { type: packet, on: s71, label: "thread", color: store, scale: 1.9 }
+            pth2: { type: packet, on: s72, label: "thread", color: store, scale: 1.9 }
+
+            # ---- the fixed desk: message 4 knows the account and the amount (real output)
+            tF:
+              type: terminal
+              command: "python3 run_agent.py | grep 'C-4471 turn 4'"
+              typingSeconds: 0.9
+              dedent: true
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: whole, match: "account=AC-4471, amount=42.50.", color: green }
+              output: |2
+                  C-4471 turn 4  Priya Raghunathan -> r1 said: Noted. On file for you: account=AC-4471, amount=42.50.
+
+            # ---- drop: replica 2's refund moves the money and the reply is lost; the retry on replica 1 refunds again
+            r19: { type: node, page: drop, icon: server, label: "replica 1", color: rep, scale: 1.5, visible: true, pos: [430, 170], vertical: { scale: 1.45, pos: [255, 420] } }
+            r29: { type: node, page: drop, icon: server, label: "replica 2", color: rep, scale: 1.5, visible: true, pos: [1170, 170], vertical: { scale: 1.45, pos: [745, 420] } }
+            pv: { type: node, page: drop, icon: money, label: "provider", color: ink, scale: 1.5, visible: true, pos: [1170, 560], vertical: { scale: 1.45, pos: [745, 900] } }
+            d1: { type: arrow, from: r29, to: pv, color: ink, offset: -18 }
+            d2: { type: arrow, from: pv, to: r29, color: bad, dashed: true, offset: -18 }
+            xx: { type: text, page: drop, text: "×", size: 130, color: bad, pos: [1330, 365], vertical: { pos: [900, 660] } }
+            d3: { type: arrow, from: r19, to: pv, color: bad, label: "retry", labelSize: 56 }
+            pd1: { type: packet, on: d1, label: "refund 42.50", color: ink, scale: 2.1 }
+            pd3: { type: packet, on: d3, label: "refund 42.50", color: bad, scale: 2.1 }
+
+            # ---- the shipped desk: the provider's record for C-4471, two refunds (real output)
+            tL:
+              type: terminal
+              command: "curl -s localhost:8852/api/log | jq -r '.performed[]|select(.conversation_id==\"C-4471\")|\"\\(.kind) \\(.amount) \\(.outcome) \\(.client_ref)\"'"
+              typingSeconds: 1.0
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: dup, match: "refund 42.5 performed ", color: bad }
+              output: "refund 42.5 performed_then_dropped \nrefund 42.5 performed \n"
+
+            # ---- key: replica 2 picks its own reference, saves it as the message's checkpoint, sends it with the
+            # refund; then the retry on replica 1 finds the checkpoint and asks the provider about the key
+            term11: { type: title, page: key, text: "idempotency key", size: 76, width: auto, underline: true, color: ink, pos: [800, 70], vertical: { size: 80, pos: [500, 190] } }
+            kc: { type: chip, page: key, font: mono, text: "turn-C-4471-3", color: key, scale: 1.75, pos: [430, 260], vertical: { scale: 1.9, pos: [275, 420] } }
+            r2k: { type: node, page: key, icon: server, label: "replica 2", color: rep, scale: 1.5, visible: true, pos: [1170, 260], vertical: { scale: 1.45, pos: [745, 420] } }
+            pvk: { type: node, page: key, icon: money, label: "provider", color: ink, scale: 1.5, visible: true, pos: [1170, 590], vertical: { scale: 1.45, pos: [745, 920] } }
+            ck: { type: card, page: key, title: "checkpoint", color: store, scale: 1.6, pos: [430, 560], vertical: { scale: 2.0, pos: [270, 820] }, lines: ["instructed:", "turn-C-4471-3"] }
+            r1k: { type: node, page: key, icon: server, label: "replica 1", color: rep, scale: 1.5, pos: [430, 260], vertical: { scale: 1.45, pos: [255, 420] } }
+            kk: { type: arrow, from: kc, to: ck, color: key }
+            kp: { type: arrow, from: r2k, to: pvk, color: ink, visible: true }
+            fa: { type: arrow, from: ck, to: r1k, color: store }
+            pkk: { type: packet, on: kp, label: "refund + key", color: key, scale: 1.9 }
+
+            # ---- the fixed desk: the provider, asked about the key, says it was carried out (real output)
+            tY:
+              type: terminal
+              command: "curl -s 'localhost:8852/api/performed?ref=turn-C-4471-3' | jq .performed"
+              typingSeconds: 1.0
+              size: 38
+              vertical: { size: 40 }
+              highlight:
+                - { id: yes, match: "true", color: green }
+              output: |
+                true
+
+            # ---- recipe: three numbered panels
+            p1: { type: panel, page: recipe, n: 1, title: "thread in the store", color: store, visible: true, size: [420, 360], itemSize: 42, titleSize: 46, pos: [360, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 360] }, items: [{ text: "account", font: hand }, { text: "amount", font: hand }] }
+            p2: { type: panel, page: recipe, n: 2, title: "checkpoint first", color: key, size: [420, 360], itemSize: 42, titleSize: 46, pos: [800, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 650] }, items: [{ text: "key", color: key, font: hand }, "→", { text: "refund", font: hand }] }
+            p3: { type: panel, page: recipe, n: 3, title: "stateless replicas", color: rep, size: [420, 360], itemSize: 42, titleSize: 46, pos: [1240, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 940] }, items: [{ text: "replica 1", color: rep, font: hand }, { text: "replica 2", color: rep, font: hand }] }
+        beats:
+          - { at: "two replicas", show: [rq1, rq2], stagger: 0.4 }
+          - { at: "and one of them", show: ref }
+
+      # 2. Background, one page: replicas, a load balancer, round-robin
+      - id: lb
+        vo: >-
+          First, a replica is one copy of the same service, and you run two so one can fail without
+          taking the agent down. A load balancer in front sends each message to the next replica in
+          turn, which is called round-robin.
+        beats:
+          - { page: lb, transition: erase }
+          - { at: "you run two", ring: [r1, r2] }
+          - { at: "A load balancer", show: [lbN, la1, la2], stagger: 0.3 }
+          - { at: "sends each message", travel: [pt1, pt2], stagger: 0.8 }
+          - { at: "in turn", show: term2 }
+
+      # ---- Scene 2. Forgetting ------------------------------------------------------------
+      # 3. Priya's messages land on different replicas, each kept in that replica's own memory
+      - id: split
+        vo: >-
+          Now picture Priya, chatting with a billing agent. Replica one takes her first message and
+          stores her account number in a dictionary in its own memory. Her second message, the amount
+          of 42.50, goes to replica two, which keeps that in its own memory.
+        beats:
+          - { page: split, transition: erase, pause: 0.2 }
+          - { at: "Replica one takes", show: sa1, travel: ps1 }
+          - { at: "stores her account number", show: c1 }
+          - { at: "Her second message", show: sa2, travel: ps2 }
+          - { at: "which keeps that", show: c2 }
+
+      # 4. In-process state, on the same board; the shipped desk's real message 4
+      - id: mem
+        vo: >-
+          So each copy now holds half of her conversation. This is called in-process state, and it's
+          why, on her fourth message, replica one answers as if she never gave the amount.
+        beats:
+          - { at: "So each copy", hide: [u3, sa1, sa2], ring: [c1, c2] }
+          - { at: "in-process state", show: term4 }
+          - { at: "on her fourth message", surface: terminal, run: tS, mark: forgot }
+
+      # ---- Scene 3. Sticky sessions --------------------------------------------------------
+      # 5. Pin every message to the replica the conversation started on
+      - id: sticky
+        vo: >-
+          A common answer is sticky sessions, also called session affinity, where the load balancer
+          sends every message of a conversation to the replica it started on.
+        beats:
+          - { pause: 0.2 }
+          - { at: "sticky sessions", page: sticky, transition: erase, surface: board }
+          - { at: "sends every message", travel: pk5, dim: [r25, a52] }
+
+      # 6. The pinned replica goes, and its conversations with it
+      - id: pinned
+        vo: >-
+          That does stop the forgetting, but each conversation still lives inside one process. When
+          that replica crashes or gets redeployed, its conversations go with it, and surviving exactly
+          that was the reason to run two.
+        beats:
+          - { at: "still lives inside one process", ring: r15 }
+          - { at: "crashes", strike: r15, color: { r15: bad } }
+          - { at: "go with it", show: lost }
+          - { at: "surviving exactly that", undim: [r25, a52], ring: r25 }
+
+      # ---- Scene 4. Stateless ------------------------------------------------------------------
+      # 7. The replicas keep nothing; each reads the thread from the store
+      - id: stateless
+        vo: >-
+          So instead, take the conversation out of the replicas altogether. They become stateless,
+          meaning they keep nothing between messages, and before answering, a replica reads the whole
+          thread from a shared conversation store.
+        beats:
+          - { page: stateless, transition: erase, pause: 0.2 }
+          - { at: "take the conversation out", show: [st7, s71, s72], stagger: 0.3 }
+          - { at: "They become stateless", show: term7 }
+          - { at: "reads the whole thread", travel: pth1 }
+
+      # 8. One extra trip per message; any replica can answer any message (the fixed desk's real message 4)
+      - id: anymessage
+        vo: >-
+          Each message now costs one extra trip to the store, but any replica can answer any message.
+          Replica one now knows both Priya's account and the amount.
+        beats:
+          - { at: "one extra trip", travel: pth2 }
+          - { at: "any replica can answer", surface: terminal, run: tF, mark: whole }
+
+      # ---- Scene 5. The second refund ------------------------------------------------------
+      # 9. The provider moves the money; the connection drops before its reply
+      - id: drop
+        vo: >-
+          That settles the forgetting, but the second refund has a different cause. On her third
+          message the money moves at the payments provider, and then the connection drops before the
+          reply arrives.
+        beats:
+          - { pause: 0.2 }
+          - { at: "but the second refund", page: drop, transition: erase, surface: board, dim: r19 }
+          - { at: "a different cause", show: d1 }
+          - { at: "On her third message", travel: pd1 }
+          - { at: "the money moves", sound: refund }
+          - { at: "the connection drops", show: [d2, xx], stagger: 0.3 }
+
+      # 10. The retry on the other replica refunds again (the shipped desk's real provider log)
+      - id: retry
+        vo: >-
+          All the agent sees is an error, and the error doesn't say whether the money moved. The load
+          balancer retries the message on the other replica, which knows nothing about the first
+          attempt, and it refunds 42.50 a second time.
+        beats:
+          - { at: "All the agent sees", ring: xx }
+          - { at: "whether the money moved", ring: pv }
+          - { at: "retries the message", undim: r19, show: d3 }
+          - { at: "which knows nothing", travel: pd3 }
+          - { at: "and it refunds", surface: terminal, run: tL }
+          # The duplicate line turns red as the till plays a semitone low: the till is this moment's
+          # sound, so the kit's fail tone is left out here.
+          - { at: "a second time", mark: dup, sfx: false, sound: refund2 }
+
+      # ---- Scene 6. Checkpoint --------------------------------------------------------------
+      # 11. Pick the key, save it as the message's checkpoint, then call with it
+      - id: key
+        vo: >-
+          To make that retry safe, the replica has to leave a note before it calls the provider. It
+          picks an idempotency key, a reference of its own, saves it in the store as a checkpoint, a
+          record of how far it got, and sends the key with the refund.
+        beats:
+          - { at: "leave a note", page: key, transition: erase, surface: board }
+          - { at: "an idempotency key", show: [term11, kc], stagger: 0.4 }
+          - { at: "saves it in the store", show: [ck, kk], stagger: 0.3 }
+          - { at: "how far it got", travel: pkk }
+
+      # 12. The retry finds the checkpoint and asks the provider about the key (the fixed desk's real answer)
+      - id: ask
+        vo: >-
+          Now when the retry comes in, it finds that checkpoint, asks the provider whether that key was
+          already carried out, hears yes, and answers Priya without refunding again.
+        beats:
+          - { at: "Now when the retry", hide: [term11, kc, kk], dim: [r2k, kp], show: r1k }
+          - { at: "that checkpoint", show: fa, ring: ck }
+          - { at: "whether that key", surface: terminal, run: tY, mark: yes }
+
+      # ---- Scene 7. The recipe -----------------------------------------------------------------
+      - id: recipe
+        vo: >-
+          So keep the conversation and each message's checkpoint in the store, and keep the replicas
+          stateless. Then any replica can answer any message, and a retry finishes the job instead of
+          repeating it.
+        beats:
+          - { pause: 0.2 }
+          - { at: "keep the conversation", page: recipe, transition: erase, surface: board }
+          - { at: "message's checkpoint", show: p2 }
+          - { at: "keep the replicas stateless", show: p3 }
+          - { at: "any replica can answer", ring: p3 }
+          - { at: "a retry finishes", ring: p2 }

@@ -158,6 +158,15 @@ re-run against freshly reset services; the same lines as above):
   C-4471 turn 4  Priya Raghunathan -> r1 said: Noted. On file for you: account=AC-4471, amount=42.50.
 ```
 
+**The provider asked about the key** (re-captured 2026-12-13 the same way, for the TikTok cut's
+monitor; the lines above came out the same that day):
+
+```
+$ curl -s 'localhost:8852/api/performed?ref=turn-C-4471-3' | jq .performed
+false        # shipped replica (it never sent a client_ref)
+true         # reference solution
+```
+
 Both runs end `desk: 26 turn(s) answered, 0 with no answer at all`: the learner's own run looks
 fine, which is why the store is the place to look. In the fixed run the reply quotes TX023757Z, the
 reference of the first (dropped) attempt.
