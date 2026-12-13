@@ -734,7 +734,7 @@ on top of whatever that beat already gets:
 
 `lufs` is its level against the voice (like a kit role's, -45 to -18; "low" is about -33), `length` how
 long it plays, `offset` where in the sound to start (default 0), `fadeIn`/`fadeOut` (0.3/0.8 s),
-`filter` an ffmpeg `-af`. It plays on the board and on the terminal alike, and a beat's `sfx: false`
+`filter` an ffmpeg `-af` (the sound is decoded at 48 kHz before it, so a pitch shift is `asetrate=48000*0.944,aresample=48000` for one semitone down). It plays on the board and on the terminal alike, and a beat's `sfx: false`
 does not silence it. `sfx.mjs plan` lists it with the kit's sounds, so it is downloaded fresh for
 every delivery like them, and `save` takes its name. A name the kit already uses, a bad id or level,
 or a beat naming a sound the video does not declare fails the render (`checkExtras`).
