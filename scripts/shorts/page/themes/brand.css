@@ -1,9 +1,10 @@
 /*
- * The brand layer's chrome (themes/brand.js): the logo, the progress bar and the captions look the
- * same in every theme, and stay put when a video switches theme between boards. They sit on one
+ * The brand layer's chrome (themes/brand.js): the progress line and the captions look the same in
+ * every theme, and stay put when a video switches theme between boards. The captions sit on one
  * dark ink plate (#151826), so they read on white paper, on cream, on a green slate and on black
- * glass alike. `html.brand-chrome` turns it on: every theme except a video drawn only in navy or
- * black, which keeps its original chrome pixel for pixel (docs/shorts.md, "Brand layer").
+ * glass alike. There is no logo and no header at the top of the frame (owner, 2026-12-13).
+ * `html.brand-chrome` turns it on: every theme except a video drawn only in navy or black, which
+ * keeps its original captions (docs/shorts.md, "Brand layer").
  *
  * The values here are LOGO, FONTS and PHONE of brand.js.
  */
@@ -18,23 +19,11 @@
   --brand-sans: 'Funnel Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
-/* ------------------------------------------------------------------ logo -- */
-.brand-chrome .brand {
-  left: 50%; right: auto; top: 54px; transform: translateX(-50%);
-  padding: 10px 26px 10px 14px; border-radius: 999px; background: var(--brand-plate);
-  color: var(--brand-text) !important; opacity: 1; font-family: var(--font-display); font-size: 40px; gap: 12px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
-}
-.brand-chrome .brand svg { width: 44px; height: 44px; }
-.brand-chrome .brand .mark rect { fill: var(--brand-navy) !important; stroke: rgb(255 255 255 / 0.3); stroke-width: 0.8; }
-.brand-chrome .brand .mark circle { fill: var(--brand-blue-light) !important; }
-.brand-chrome.fmt-landscape .brand { left: 48px; top: 30px; transform: none; font-size: 32px; padding: 8px 22px 8px 12px; }
-.brand-chrome.fmt-landscape .brand svg { width: 36px; height: 36px; }
-
 /* -------------------------------------------------------------- progress -- */
-.brand-chrome .progress { background: rgb(21 24 38 / 0.22) !important; }
+/* A thin line along the very bottom edge of the frame (player.css), in the brand blue on a faint
+   dark track, so it reads on the slate, on a story page's ice blue and on paper alike. */
+.brand-chrome .progress { background: rgb(10 15 44 / 0.3) !important; }
 .brand-chrome .progress i { background: var(--brand-blue) !important; }
-.brand-chrome.studio .progress i { background: var(--brand-blue-light) !important; }
 
 /* -------------------------------------------------------------- captions -- */
 .brand-chrome.cap-small #captions { top: 1380px; height: 140px; left: 60px; right: 60px; }
@@ -59,42 +48,26 @@
    never moves. The layer that comes in is wiped in from the left with a soft edge (player.js). */
 .theme-layer { position: absolute; inset: 0; }
 /* The chrome stays above the layers (each layer carries an opaque board). */
-.mixed .progress, .mixed .brand, .mixed #captions { z-index: 4; }
+.mixed .progress, .mixed #captions { z-index: 4; }
 .theme-layer > .bg { position: absolute; inset: 0; }
 .bd { position: absolute; inset: 0; }
 .bd > .bg { position: absolute; inset: 0; }
 
-/* ----------------------------------------------------------- studio header -- */
-/* The studio (themes/studio.js): a slim header laid on the slate, like a show's, with no band of its
-   own (the slate is the one background): the logo (the app's navy square with a blue dot) on its left, an optional show label on its right
-   (small and quiet, so it never competes with the board), and the progress line at its foot, over a
-   faint darker fade at the very top for contrast. It never changes during a video. The vertical frame
-   keeps to the apps' safe area (studio.js TIKTOK): the header starts at y 150, under the app's top
-   bar, and the captions sit at y 1250-1380 (PHONE_CAPTIONS), above the app's caption block. */
-.studio .st-bar { position: absolute; left: 0; right: 0; top: 0; height: 214px; background: linear-gradient(180deg, rgb(8 12 18 / 0.42) 0%, rgb(8 12 18 / 0.16) 70%, rgb(8 12 18 / 0) 100%); z-index: 3; }
-.studio.fmt-landscape .st-bar { height: 66px; }
-.studio .st-bar-label {
-  position: absolute; right: 44px; top: 50px; transform: translateY(-50%);
-  font-family: var(--brand-sans); font-weight: 600; font-size: 22px; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(244 245 250 / 0.45);
-}
-.studio.fmt-landscape .st-bar-label { right: 40px; top: 30px; font-size: 18px; }
-.studio .progress { top: 208px; left: 54px; right: 150px; height: 6px; background: rgb(255 255 255 / 0.08) !important; z-index: 4; }
-.studio.fmt-landscape .progress { top: 60px; left: 0; right: 0; }
-.studio .progress i { border-radius: 0 3px 3px 0; }
-.brand-chrome.studio .brand { left: 54px; top: 154px; transform: none; padding: 0; background: none; box-shadow: none; font-size: 38px; z-index: 4; }
-.brand-chrome.studio .brand svg { width: 40px; height: 40px; }
-.brand-chrome.studio.fmt-landscape .brand { left: 36px; top: 11px; font-size: 30px; padding: 0; }
-.brand-chrome.studio.fmt-landscape .brand svg { width: 34px; height: 34px; }
+/* ---------------------------------------------------------------- studio -- */
+/* The studio (themes/studio.js): the slate edge to edge, with nothing laid over its top (no header, no
+   logo, no show label). The vertical frame keeps to the apps' safe area (studio.js TIKTOK): the stage
+   starts at y 150, under the app's top bar, and the captions sit at y 1250-1380 (PHONE_CAPTIONS), above
+   the app's caption block. */
 .brand-chrome.studio.cap-small:not(.fmt-landscape) #captions { top: 1250px; height: 130px; left: 54px; right: 150px; }
 /* The vertical studio's end card stays in the apps' safe area too (studio.js TIKTOK): centred on the
    stage, clear of the action rail on the right. */
-.studio:not(.fmt-landscape) .endcard { inset: 214px 150px auto 54px; height: 1016px; padding-bottom: 0; }
+.studio:not(.fmt-landscape) .endcard { inset: 150px 150px auto 54px; height: 1080px; padding-bottom: 0; }
 .studio:not(.fmt-landscape) .endcard-title { max-width: 820px; }
 .studio:not(.fmt-landscape) .endcard-tm { max-width: 800px; }
 
 /* --------------------------------------------------------- opening shot -- */
 /* `opener:` (opener.mjs): a silent clip full frame for the first seconds, over the board and under the
-   header, the progress line, the logo and the captions; then a clean cut to the board. The board's own
+   progress line and the captions; then a clean cut to the board. The board's own
    layers become stacking contexts so nothing drawn on them (a stamp) can show through the clip. */
 .opener { position: absolute; inset: 0; z-index: 3; background: #000; }
 .opener img { display: block; width: 100%; height: 100%; }

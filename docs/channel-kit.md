@@ -6,11 +6,11 @@ with the owner's OK.
 
 | Part | The rule |
 |---|---|
-| Look | `theme: studio`: one full-frame slate, the slim Opalix header (logo + blue progress line), the board in chalk, the monitor for terminal output. No other theme for a channel video. |
-| Colours | The brand meaning colours in `scripts/shorts/page/themes/brand.js`: blue = the thing in use now (old/live), green = the new or working thing, yellow = a name or pointer (alias, key), red = failure only (404, 0 results, errors). Same colour, same meaning, in every video. The chrome (logo mark, progress line, caption edge, kicker) uses the app's palette: navy `#0a0f2c`, blue `#3552f2` (`#9aabff` on dark), never orange. |
+| Look | `theme: studio`: full screen (owner, 2026-12-13): the slate and the story panel fill the whole frame edge to edge, with no frame, border, margin or wall round them; the board in chalk, the monitor for terminal output popping up over them. No header and no Opalix logo at the top; a thin blue progress line along the very bottom edge. No other theme for a channel video. |
+| Colours | The brand meaning colours in `scripts/shorts/page/themes/brand.js`: blue = the thing in use now (old/live), green = the new or working thing, yellow = a name or pointer (alias, key), red = failure only (404, 0 results, errors). Same colour, same meaning, in every video. The chrome (progress line, caption edge, kicker, the end card's mark) uses the app's palette: navy `#0a0f2c`, blue `#3552f2` (`#9aabff` on dark), never orange. |
 | Type | Kalam for board words, JetBrains Mono for code and terminals, Funnel Sans for captions. |
 | Captions | The brand plate, karaoke, at most 4 words; inside the TikTok safe area. |
-| Frame | Phone first (1080x1920). Everything inside the TikTok safe area (x 54-930, y 150-1400); `--check` warns otherwise. Widescreen is a second cut of the same script. |
+| Frame | Phone first (1080x1920). Backgrounds run full bleed, but text and key drawings stay inside the TikTok safe area (x 54-930, y 150-1400); `--check` warns otherwise. Use the room the full screen frees to draw bigger, not to add things. Widescreen is a second cut of the same script. |
 | Voice | One narrator for every video: `voice: workers-ai:arcas` until the owner picks a better one (an ElevenLabs voice needs the connector signed in). When the voice changes, re-voice the whole channel, never mix. |
 | Music | None for now. If the owner picks a track, one licensed bed for every video, low under the voice (about -28 LUFS), same intro sting and end. |
 | Sound effects | The kit in `scripts/shorts/sfx-kit.json`, the same for every video, placed automatically on the beats (chalk, eraser, monitor, typing, soft fail/success tones, intro and end stings; docs/shorts.md "Sound effects"). Epidemic Sound through MCP: a fresh download per delivery (each draft sent, the final), never committed, never reused across videos or deliveries. |
@@ -63,7 +63,7 @@ Every video goes through the same steps. The owner approves where marked; nothin
   narrative (step 4) before any picture is drawn or rendered. No stills, clips or renders of a video
   whose current text the owner hasn't approved; a changed line goes back to the owner first.
 - **Draft first.** Every preview is low quality: `render.mjs --draft` (half resolution, fast encode,
-  a DRAFT tag), phone cut with the TikTok overlay.
+  no watermark: the owner dropped the DRAFT tag on 2026-12-13), phone cut with the TikTok overlay.
 - **Full quality only on request.** Render at full quality (both formats, finish step) only when the
   owner explicitly says to build the final.
 

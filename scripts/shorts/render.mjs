@@ -19,7 +19,7 @@
  *   --fps <n>            frames per second (default 30)
  *   --cache <dir>        narration cache (default: scripts/shorts/.cache)
  *   --draft              a quick low-quality preview: half resolution (540x960 / 960x540), 30 fps, x264 veryfast
- *                        CRF 30, AAC 96k, a DRAFT tag burnt in; files end in -draft (draft.mjs)
+ *                        CRF 30, AAC 96k, no watermark; files end in -draft (draft.mjs)
  *   --theme <name>       draw everything in this theme instead of the script's, boards' own `theme:` included
  *                        (navy, black, whiteboard, chalkboard, mechanism, sketchnote, crt, steps, studio)
  *   --sfx <dir>          mix the channel's sound effects (sfx.mjs, sfx-kit.json) under the narration, from the
@@ -43,7 +43,7 @@ import { brandElementIds, checkBrandBeats, loadManifest, prepareSceneAssets, tra
 import { ICON_NAMES } from './page/canvas.js';
 import { mixWarnings, THEME_NAMES, THEMES } from './page/themes/index.js';
 import { designApplies, designWarnings, sampleTimes } from './design.mjs';
-import { addDraftTag, DRAFT, draftTagBox } from './draft.mjs';
+import { DRAFT } from './draft.mjs';
 import { openerFrames, parseOpener, probeClip } from './opener.mjs';
 import { checkExtras, loudness, mixUnder, noteUse, prepareSfx, renderBed, summarize } from './sfx.mjs';
 import { storyProblems } from './page/story.js';
@@ -342,7 +342,6 @@ async function openPage(browser, format, timeline, library, { draft = false, ope
   });
   const tl = opener && timeline.opener ? { ...timeline, opener: { ...timeline.opener, frames: opener.count } } : timeline;
   await page.evaluate(([x, lib, f]) => window.shorts.init(x, lib, f), [tl, library, format]);
-  if (draft) await page.evaluate(addDraftTag, draftTagBox(format));
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
   return page;
 }

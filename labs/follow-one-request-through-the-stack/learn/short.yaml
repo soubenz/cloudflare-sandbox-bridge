@@ -21,7 +21,10 @@
 # the board too: the gateway and its yellow trace id carry from the trace-id page into
 # the hand-off; the parent chain's names are the waterfall's rows; the waterfall's model call is the
 # yellow bar of the nine-tenths page and the third recap panel. The running example is one support
-# request (a gateway, an LLM worker, a vector store, a cache; six spans). Yellow is a name or
+# request (a gateway, an LLM worker, a vector store, a cache; six spans). Draft 3 (owner, 2026-12-13):
+# full screen, so the slate and the story panel fill the frame with no header or logo; the room it frees
+# draws the story's people, the desks (edge to edge, scenery) and the sparse trace-id and propagation
+# boards bigger, with nothing added. Yellow is a name or
 # pointer: the trace id, the span ids, and the model call once it is found; blue the calling span's
 # id in the header (the span in use now). Nothing fails here, so no red, and no green.
 #
@@ -100,19 +103,19 @@ videos:
             # ---- ana: Ana at her desk, the customer's message (story page)
             q: { type: title, page: ana, text: "What is distributed tracing? Find the slow step in an AI request", size: 70, width: 1300, visible: true, pos: [800, 110], vertical: { size: 72, width: 860, pos: [500, 150] } }
             cap1: { type: caption, page: ana, text: "Monday, 09:14", visible: true, pos: [370, 250], vertical: { pos: [270, 335] } }
-            desk1: { type: desk, page: ana, width: 1100, visible: true, pos: [800, 600], vertical: { width: 940, pos: [500, 1000] } }
-            ana1: { type: person, page: ana, who: ana, size: 330, visible: true, pos: [420, 470], vertical: { size: 400, pos: [255, 852] } }
+            desk1: { type: desk, page: ana, width: 1100, visible: true, pos: [800, 600], vertical: { width: 1240, pos: [560, 1000] } }
+            ana1: { type: person, page: ana, who: ana, size: 330, visible: true, pos: [420, 470], vertical: { size: 460, pos: [270, 846] } }
             cust: { type: bubble, page: ana, tag: "Customer", text: "Why did that take 1.2\u00a0s?", side: right, width: 700, pos: [1080, 300], vertical: { pos: [620, 520] } }
             ping1: { type: soundword, page: ana, text: "PING!", rotate: -8, pos: [1290, 170], vertical: { pos: [790, 375] } }
             # ---- duo: Ana asks Sam (the next panel); the tool's name as he reaches for it
-            ana2: { type: person, page: duo, who: ana, mood: worried, size: 330, visible: true, pos: [420, 470], vertical: { size: 420, pos: [265, 858] } }
-            sam1: { type: person, page: duo, who: sam, mood: surprised, size: 330, visible: true, pos: [1180, 470], vertical: { size: 420, pos: [735, 858] } }
+            ana2: { type: person, page: duo, who: ana, mood: worried, size: 330, visible: true, pos: [420, 470], vertical: { size: 450, pos: [265, 852] } }
+            sam1: { type: person, page: duo, who: sam, mood: surprised, size: 330, visible: true, pos: [1180, 470], vertical: { size: 450, pos: [735, 852] } }
             ask: { type: bubble, page: duo, text: "Sam, can you find the slow step?", side: left, width: 560, pos: [700, 270], vertical: { width: 620, pos: [470, 440] } }
             tool: { type: title, page: duo, text: "distributed tracing", size: 80, width: auto, pos: [800, 90], vertical: { size: 84, pos: [500, 170] } }
 
             # ---- logs: Sam at his desk, four logs that each say ok, which request? (story page)
-            desk2: { type: desk, page: logs, width: 1100, visible: true, pos: [800, 600], vertical: { width: 940, pos: [500, 1000] } }
-            sam2: { type: person, page: logs, who: sam, mood: tired, pose: typing, size: 330, visible: true, pos: [360, 470], vertical: { size: 400, pos: [250, 852] } }
+            desk2: { type: desk, page: logs, width: 1100, visible: true, pos: [800, 600], vertical: { width: 1240, pos: [560, 1000] } }
+            sam2: { type: person, page: logs, who: sam, mood: tired, pose: typing, size: 330, visible: true, pos: [360, 470], vertical: { size: 460, pos: [278, 846] } }
             logs4:
               type: windows
               page: logs
@@ -121,7 +124,7 @@ videos:
               cols: 2
               width: 400
               pos: [1000, 240]
-              vertical: { pos: [500, 385] }
+              vertical: { pos: [500, 335] }
               items:
                 - { title: "gateway", lines: [{ text: "09:02:41  ok", color: green }] }
                 - { title: "LLM worker", lines: [{ text: "09:02:41  ok", color: green }] }
@@ -139,7 +142,7 @@ videos:
               color: ink
               scale: 1.8
               pos: [800, 500]
-              vertical: { scale: 2.05, pos: [500, 760] }
+              vertical: { scale: 2.25, pos: [500, 760] }
               highlight:
                 - { id: rs, match: '\+16 ms', color: ink }
                 - { id: rd, match: "1102 ms", color: ink }
@@ -152,8 +155,8 @@ videos:
 
             # ---- tid: the trace id, given once and stamped on every span
             term4: { type: title, page: tid, text: "trace id", size: 92, width: auto, underline: true, color: ink, pos: [800, 80], vertical: { pos: [500, 150] } }
-            gw4: { type: node, page: tid, label: "gateway", color: ink, scale: 1.8, visible: true, pos: [800, 300], vertical: { scale: 1.9, pos: [500, 420] } }
-            tid4: { type: chip, page: tid, font: mono, text: "9a03b44d…", color: id, scale: 2.0, pos: [800, 520], vertical: { scale: 2.1, pos: [500, 640] } }
+            gw4: { type: node, page: tid, label: "gateway", color: ink, scale: 1.8, visible: true, pos: [800, 300], vertical: { scale: 2.3, pos: [500, 420] } }
+            tid4: { type: chip, page: tid, font: mono, text: "9a03b44d…", color: id, scale: 2.0, pos: [800, 520], vertical: { scale: 2.5, pos: [500, 660] } }
             t1:
               type: terminal
               command: |-
@@ -175,9 +178,9 @@ videos:
 
             # ---- prop: from the gateway to the next service; the real traceparent header; context propagation
             term5: { type: title, page: prop, text: "context propagation", size: 76, width: auto, underline: true, color: ink, pos: [800, 80], vertical: { pos: [500, 150] } }
-            gw5: { type: node, page: prop, label: "gateway", color: ink, scale: 1.8, visible: true, pos: [380, 400], vertical: { scale: 1.9, pos: [500, 470] } }
-            nx5: { type: node, page: prop, label: "next service", color: ink, scale: 1.8, visible: true, pos: [1200, 400], vertical: { scale: 1.9, pos: [500, 960] } }
-            tid5: { type: chip, page: prop, font: mono, text: "9a03b44d…", color: id, scale: 1.6, visible: true, pos: [380, 580], vertical: { scale: 1.7, pos: [500, 300] } }
+            gw5: { type: node, page: prop, label: "gateway", color: ink, scale: 1.8, visible: true, pos: [380, 400], vertical: { scale: 2.1, pos: [500, 470] } }
+            nx5: { type: node, page: prop, label: "next service", color: ink, scale: 1.8, visible: true, pos: [1200, 400], vertical: { scale: 2.1, pos: [500, 960] } }
+            tid5: { type: chip, page: prop, font: mono, text: "9a03b44d…", color: id, scale: 1.6, visible: true, pos: [380, 580], vertical: { scale: 1.9, pos: [500, 300] } }
             ar5: { type: arrow, from: gw5, to: nx5, color: ink, visible: true }
             pkid: { type: packet, on: ar5, label: "9a03b44d…", color: id, scale: 2.0, dur: 1.8 }
             pk5: { type: packet, on: ar5, label: "traceparent", color: id, scale: 2.1, stay: true }
@@ -283,8 +286,8 @@ videos:
             p3: { type: panel, page: recap, n: 3, title: "longest bar", color: id, size: [420, 360], itemSize: 42, titleSize: 46, pos: [1240, 430], vertical: { size: [720, 255], scale: 1.06, itemSize: 50, titleSize: 56, pos: [440, 940] }, items: [{ text: "model call", color: id, font: hand }] }
 
             # ---- done: Sam sends Ana the trace (story page); the waterfall card to scale, from the real run
-            sam3: { type: person, page: done, who: sam, mood: pleased, pose: phone, size: 330, visible: true, pos: [420, 470], vertical: { size: 420, pos: [255, 858] } }
-            ana3: { type: person, page: done, who: ana, size: 330, visible: true, pos: [1180, 470], vertical: { size: 420, pos: [745, 858] } }
+            sam3: { type: person, page: done, who: sam, mood: pleased, pose: phone, size: 330, visible: true, pos: [420, 470], vertical: { size: 450, pos: [265, 852] } }
+            ana3: { type: person, page: done, who: ana, size: 330, visible: true, pos: [1180, 470], vertical: { size: 450, pos: [735, 852] } }
             wfcard:
               type: windows
               page: done

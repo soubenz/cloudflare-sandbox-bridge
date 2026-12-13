@@ -39,17 +39,11 @@ html, body {
   mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 70%, transparent 100%);
 }
 
-/* --------------------------------------------------------- top chrome -- */
-.progress { position: absolute; left: 0; right: 0; top: 0; height: 10px; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
-.progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent-indigo), var(--color-accent)); border-radius: 0 6px 6px 0; }
-
-.brand {
-  position: absolute; top: 74px; left: 0; right: 0;
-  display: flex; align-items: center; justify-content: center; gap: 14px;
-  font-family: var(--font-display); font-weight: 700; font-size: 42px; letter-spacing: -0.02em;
-  color: var(--color-text); opacity: 0.92;
-}
-.brand svg { width: 46px; height: 46px; }
+/* ------------------------------------------------------------ chrome -- */
+/* No logo or header at the top of any video (owner, 2026-12-13: "remove Opalix from the top"); the
+   only chrome besides the captions is a thin progress line along the very bottom edge. */
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; z-index: 5; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent-indigo), var(--color-accent)); border-radius: 0 3px 3px 0; }
 .mark rect { fill: var(--color-accent); }
 .mark circle { fill: var(--color-bg); }
 
@@ -212,9 +206,6 @@ html, body {
    width), captions in a column on the right, brand mark top-left. Text is
    sized for a laptop screen: captions 64 px, terminal and code 30 px. */
 html.fmt-landscape, html.fmt-landscape body { width: 1920px; height: 1080px; }
-.fmt-landscape .progress { height: 6px; }
-.fmt-landscape .brand { top: 40px; left: 60px; right: auto; justify-content: flex-start; font-size: 36px; gap: 12px; }
-.fmt-landscape .brand svg { width: 40px; height: 40px; }
 .fmt-landscape #stage { left: 40px; right: auto; top: 108px; width: 1310px; height: 940px; }
 .fmt-landscape #captions {
   left: 1390px; right: 60px; top: 108px; height: 940px;

@@ -11,8 +11,8 @@
  *             1080-wide phone frame, 34 in landscape), terminal text included
  *   margin    nothing closer to the board's edge than DESIGN.margin of its width (left, right) or its
  *             height (top, bottom). In the studio the board is the whole frame (the slate is the one
- *             background), and things also keep DESIGN.clear px off the header and the captions
- *             (the stage's top and bottom edges)
+ *             background, with no header on it), and things also keep DESIGN.clear px off the
+ *             captions (the stage's bottom edge)
  *   apps      in the studio's vertical frame, nothing on the board and not the terminal's monitor
  *             outside TIKTOK.safe (studio.js): the app's top bar, action rail and caption block lie
  *             over the rest
@@ -106,10 +106,10 @@ export function designWarnings(samples, format, rules = DESIGN) {
         const prev = tight.get(it.id);
         if (!prev || gap - need < prev.gap - prev.need) tight.set(it.id, { gap, need, side, t: s.t });
       }
-      // the header and the captions lie on the board in the studio: keep off them too
+      // the captions lie on the board in the studio: keep off them too (there is no header on top)
       if (!s.stage) continue;
       const need = rules.clear ?? 0;
-      for (const [side, gap] of [['header', R.y - s.stage.y], ['captions', s.stage.y + s.stage.h - (R.y + R.h)]]) {
+      for (const [side, gap] of [['captions', s.stage.y + s.stage.h - (R.y + R.h)]]) {
         if (gap + 1 >= need) continue;
         const prev = chrome.get(it.id);
         if (!prev || gap - need < prev.gap - prev.need) chrome.set(it.id, { gap, need, side, t: s.t });

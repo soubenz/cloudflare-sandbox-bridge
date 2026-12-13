@@ -51,8 +51,8 @@ export const REGIONS = {
 
 /**
  * The phone layout (themes/brand.js PHONE): in the vertical format the scene (its board, and the
- * terminal beside it when it has one) is scaled and centred to fill the area between the logo and
- * the captions, instead of sitting at the top with the lower half empty. `regions` in frame pixels
+ * terminal beside it when it has one) is scaled and centred to fill the area above the captions
+ * (under the apps' top bar), instead of sitting at the top with the lower half empty. `regions` in frame pixels
  * are mapped through the same fit, so a scene's own `regions` keep their meaning.
  */
 function phoneFit(regions, W, H, hasTerm) {
@@ -265,7 +265,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
 
   const root = h('div', `cv-root${TH.sketch ? ' sk' : ''}${STU ? ' st' : ''}`);
   if (STU && TH.story) {
-    // A story page: its things stay inside the comic panel (studio.js storyPanel), whatever slides or pops.
+    // A story page: its things stay inside the comic panel (studio.js storyPanel: the whole frame, full
+    // bleed), whatever slides or pops.
     const P = storyPanel(format);
     const [FW, FH] = (STUDIO[format] || STUDIO.vertical).size;
     root.style.clipPath = `inset(${P.y}px ${FW - P.x - P.w}px ${FH - P.y - P.h}px ${P.x}px round ${P.r}px)`;
