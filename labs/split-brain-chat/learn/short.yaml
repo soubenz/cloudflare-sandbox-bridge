@@ -33,7 +33,7 @@
 # 42.50, refund + key), the "×" on the lost connection, the "lost" stamp, the recap panels. Which
 # replica took the first attempt of message 3 (replica 2) is inferred from the load balancer's
 # round-robin and the shipped run (replica 1 wrote the reply to message 3), not printed.
-voice: workers-ai:arcas
+voice: dir:voice/conversation-state-two-replicas   # Mark (ElevenLabs via Higgsfield TTS), the channel narrator: docs/channel-kit.md
 theme: studio
 captions: small
 
@@ -113,7 +113,7 @@ videos:
             u3: { type: figure, page: split, pose: search, size: 190, label: "Priya", labelSize: 54, color: ink, visible: true, pos: [800, 150], vertical: { size: 200, pos: [500, 230] } }
             r1s: { type: node, page: split, icon: server, label: "replica 1", color: rep, scale: 1.5, visible: true, pos: [430, 400], vertical: { scale: 1.45, pos: [255, 560] } }
             r2s: { type: node, page: split, icon: server, label: "replica 2", color: rep, scale: 1.5, visible: true, pos: [1170, 400], vertical: { scale: 1.45, pos: [745, 560] } }
-            c1: { type: chip, page: split, text: "account AC-4471", color: ink, scale: 1.4, pos: [430, 600], vertical: { scale: 1.45, pos: [255, 800] } }
+            c1: { type: chip, page: split, text: "account AC-4471", color: ink, scale: 1.4, pos: [430, 600], vertical: { scale: 1.45, pos: [258, 800] } }
             c2: { type: chip, page: split, text: "amount 42.50", color: ink, scale: 1.4, pos: [1170, 600], vertical: { scale: 1.45, pos: [745, 800] } }
             sa1: { type: arrow, from: u3, to: r1s, color: ink }
             sa2: { type: arrow, from: u3, to: r2s, color: ink }

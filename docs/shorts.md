@@ -646,6 +646,10 @@ The folder must hold:
 - **One audio file per segment**, numbered from 01 in segment order: `01.mp3`, `02.mp3`,
   `03.mp3`, ... (`.wav`, `.m4a`, `.ogg` and `.flac` also work). Each clip is one
   segment's `vo`, spoken as written.
+- Channel videos use this slot for the channel narrator (Mark, made with Higgsfield
+  text-to-speech; [channel-kit.md](channel-kit.md) "Voice" has the exact call). Keep the
+  folder next to the yaml as `voice/<video id>/` and point at it with
+  `voice: dir:voice/<video id>`.
 - **`manifest.json`** with the text each clip was made from:
 
   ```json

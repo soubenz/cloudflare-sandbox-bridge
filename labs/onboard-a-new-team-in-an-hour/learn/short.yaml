@@ -36,7 +36,7 @@
 # "Production extras"): a digital pager beeping, low, as data-science's token reaches "escalate and
 # page on-call" (`sounds` below, placed by the beat's `sound`). Like the kit, it is
 # downloaded fresh for every delivery.
-voice: workers-ai:arcas
+voice: dir:voice/golden-path-onboarding   # Mark (ElevenLabs via Higgsfield TTS), the channel narrator: docs/channel-kit.md
 theme: studio
 captions: small
 
@@ -275,7 +275,7 @@ videos:
           - { at: "A golden path", show: term3 }
           - { at: "replaces that queue", scribble: tk2 }
           - { at: "like onboarding a team", show: onb }
-          - { at: "Spotify", show: names }
+          - { at: "popularised the name", show: names }
 
       # 4. Self-service: no ticket, one command (the same board)
       - id: self

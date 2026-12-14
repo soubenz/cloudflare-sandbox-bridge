@@ -35,7 +35,7 @@
 # Illustrations: the stick figure, the four log lines, the gateway → next service arrow and its
 # packets, the parent-chain arrows, the nine-tenths bars (drawn to scale from the real durations) and
 # the recap.
-voice: workers-ai:arcas
+voice: dir:voice/distributed-tracing   # Mark (ElevenLabs via Higgsfield TTS), the channel narrator: docs/channel-kit.md
 theme: studio
 captions: small
 
