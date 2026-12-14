@@ -1,10 +1,10 @@
 What is a golden path in platform engineering?
 
-What is a golden path in platform engineering? Start with a team that needs one. Growth, a new team, wants to build its first AI feature, and it has already spent days waiting for access.
+What is a golden path in platform engineering? At Larkfield, Ana's new team, growth, wants to build its first AI feature, and it has already spent days waiting for access.
 
-Waiting for what? A model key, a budget of twenty-five dollars and two internal tools, each one a ticket to a different owner.
+Waiting for what? A model key, a budget of twenty-five dollars and two internal tools, each one a ticket to a different owner. Mia, the platform lead, decides no team should wait like that again.
 
-A golden path replaces that queue. It's the supported, ready-made way to do a common job, like onboarding a team. Spotify popularised the name, and Netflix calls it a paved road.
+So Mia builds a golden path. It's the supported, ready-made way to do a common job, like onboarding a team. Spotify popularised the name, and Netflix calls it a paved road.
 
 What matters is that it's self-service, so the team runs it alone without filing a ticket. Here, that's a single command, onboard dot py, followed by the team's name.
 
@@ -16,10 +16,12 @@ About a second later, growth has its credentials and an example script. The exam
 
 There's a catch, though. Every team gets whatever this script does, mistakes included. So onboard a second team, data-science, which the catalog gives one tool, search wiki, and check what its token can reach.
 
-Its bundle has three tools, not one. One is escalate and page on-call, which wakes the support engineer at three in the morning and was granted to no team, yet data-science's token can call it.
+Its bundle has three tools, not one. One is escalate and page on-call, which wakes Sam, the engineer on call, at three in the morning and was granted to no team, yet data-science's token can call it.
 
 The cause is in the script, which bundles every tool ContextForge knows about, not just the ones in the team's catalog entry. The example still passes, because it only calls the tool the team was meant to have.
 
 So the fix is to bundle only what the catalog lists for that team, which is least privilege, access to exactly what was granted. Now data-science's bundle holds one tool, and the paging call comes back tool not found.
 
 So a golden path turns days of tickets into one command a team runs itself, and because every team inherits what it grants, its checks should also try a tool the team was never given.
+
+So Mia ships the fixed script, and that afternoon Ana's team starts building, with exactly the tools the catalog gives it.

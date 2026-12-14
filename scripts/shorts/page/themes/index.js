@@ -18,9 +18,12 @@
  *   steps       printed step cards on cream paper: flat colour printed a few pixels off its ink
  *               line, a paper drop shadow, numbered medallions; for recipe and summary boards
  *   studio      the Opalix studio (themes/studio.js): one background, the brand slate edge to edge,
- *               with a slim header (logo, progress line) laid on it; its stage shows a surface:
+ *               with no header or logo on it (a thin progress line at the foot); its stage shows a surface:
  *               the board drawn in chalk on the slate, or a terminal window on a monitor that pops
  *               up while the board steps back and fades (`surface:` on a beat or a page)
+ *   story       a story page in the studio (page/story.js): the lesson comics' look on the stage (a comic
+ *               panel, people with moods and poses, bubbles, a caption, sound words), for the short story a
+ *               channel video opens and closes on; set on a page (`theme: story`) of a studio video
  *
  * Every palette is built on themes/brand.js: a theme picks the lightness that reads on its board,
  * never the hue (themes.test.mjs checks each colour against the brand hue). `mixable` themes share
@@ -55,6 +58,9 @@ const CRT = themePalette({ L: 0.84, C: 0.14, white: '#e4f3e8', grey: '#9fb3a6', 
 /** Steps: printing-ink shades for lines and words on cream (#f3e9d4); the flat fills are light tints of the same hue (themes.css). */
 const STEPS = themePalette({ L: 0.47, C: 0.14, white: '#2a2521', grey: '#6b6256', per: { yellow: { L: 0.52 } } });
 
+/** Story pages: ink shades on the comic panel's ice blue (#e6ebff), 4.5:1 or more; the ink is the comics' navy. */
+const STORY = themePalette({ L: 0.47, C: 0.15, white: '#0a0f2c', grey: '#4a5170', per: { yellow: { L: 0.5 }, green: { L: 0.48 } } });
+
 /** The studio's slate: a dark blue-grey, the studio's one background (the whole frame). */
 export const STUDIO_SLATE = '#1c2731';
 
@@ -84,6 +90,11 @@ export const THEMES = {
     chalk: { gain: 1.5, skip: 0.08, specks: 0.22, textSpecks: 0.06, dotSpecks: 0.12 },
     board: 'studio', studio: true, light: false,
   },
+  // A story page in the studio (story.js; docs/shorts.md "Story pages"): the course's lesson comics in the
+  // studio frame. The captions, progress line and stage are the studio's; the comic panel (ice blue, a
+  // halftone) is the whole frame, full bleed; people as the comics' flat busts, bubbles, captions, sound words.
+  // Things pop in (no chalk); the switch to and from the chalkboard is the per-board theme wipe.
+  story: { palette: STORY, pulse: false, board: 'story', studio: true, story: true, mixable: true, light: true },
 };
 export const THEME_NAMES = Object.keys(THEMES);
 

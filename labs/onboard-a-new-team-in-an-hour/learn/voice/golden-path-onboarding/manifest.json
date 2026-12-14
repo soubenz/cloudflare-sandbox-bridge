@@ -3,15 +3,15 @@
   "segments": [
     {
       "index": 1,
-      "text": "What is a golden path in platform engineering? Start with a team that needs one. Growth, a new team, wants to build its first AI feature, and it has already spent days waiting for access."
+      "text": "What is a golden path in platform engineering? At Larkfield, Ana's new team, growth, wants to build its first AI feature, and it has already spent days waiting for access."
     },
     {
       "index": 2,
-      "text": "Waiting for what? A model key, a budget of twenty-five dollars and two internal tools, each one a ticket to a different owner."
+      "text": "Waiting for what? A model key, a budget of twenty-five dollars and two internal tools, each one a ticket to a different owner. Mia, the platform lead, decides no team should wait like that again."
     },
     {
       "index": 3,
-      "text": "A golden path replaces that queue. It's the supported, ready-made way to do a common job, like onboarding a team. Spotify popularised the name, and Netflix calls it a paved road."
+      "text": "So Mia builds a golden path. It's the supported, ready-made way to do a common job, like onboarding a team. Spotify popularised the name, and Netflix calls it a paved road."
     },
     {
       "index": 4,
@@ -35,7 +35,7 @@
     },
     {
       "index": 9,
-      "text": "Its bundle has three tools, not one. One is escalate and page on-call, which wakes the support engineer at three in the morning and was granted to no team, yet data-science's token can call it."
+      "text": "Its bundle has three tools, not one. One is escalate and page on-call, which wakes Sam, the engineer on call, at three in the morning and was granted to no team, yet data-science's token can call it."
     },
     {
       "index": 10,
@@ -48,6 +48,10 @@
     {
       "index": 12,
       "text": "So a golden path turns days of tickets into one command a team runs itself, and because every team inherits what it grants, its checks should also try a tool the team was never given."
+    },
+    {
+      "index": 13,
+      "text": "So Mia ships the fixed script, and that afternoon Ana's team starts building, with exactly the tools the catalog gives it."
     }
   ]
 }

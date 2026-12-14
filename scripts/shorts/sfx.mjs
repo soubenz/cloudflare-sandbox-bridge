@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
+import { pageThemes, THEMES } from './page/themes/index.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const KIT_FILE = join(HERE, 'sfx-kit.json');
@@ -204,11 +205,17 @@ export function sfxEvents(timeline) {
     // board quiet while the terminal covers it.
     const pageSurfaces = pages.some((pg) => pg.surface);
     const layoutOf = (pg) => ((pages.find((p) => p.id === pg)?.surface || 'board') === 'terminal' ? 'split' : 'canvas');
+    // A story page (themes/index.js `story`) is a comic, not chalk: its things come in without the kit's
+    // chalk; a beat's own `sfx:` (or `sound:`) still plays there.
+    const { map: themeMap, fallback } = pageThemes(v, timeline.theme || 'navy');
+    const quiet = (pg) => Boolean(THEMES[pg == null ? fallback : themeMap[pg] || fallback]?.story);
     let layout = pageSurfaces ? layoutOf(firstPage) : v.scene?.layout || 'canvas';
     const beats = [...(v.beats || [])].sort((a, b) => a.t - b.t);
+    let curPage = firstPage;
     for (const b of beats) {
       const t = b.t;
       const seg = b.segment;
+      if (b.page != null) curPage = b.page;
       let next = layout;
       if (b.page != null && pageSurfaces) next = layoutOf(b.page);
       if (b.layout) next = b.layout;
@@ -227,7 +234,7 @@ export function sfxEvents(timeline) {
       if (switched === 'canvas') add(t, 'monitor.off', null, 'back to the board', seg);
       const onBoard = layout === 'canvas';
       if (b.page != null && (b.transition || 'erase') === 'erase') add(t, 'erase', pageT + 0.15, `page "${b.page}" wiped`, seg);
-      if (b.page != null && onBoard) {
+      if (b.page != null && onBoard && !quiet(b.page)) {
         // Things on the new page marked `visible` are drawn as it opens (canvas.js pageOpens).
         const pg = pages.find((p) => p.id === b.page);
         const shown = Object.values(els).filter((el) => el.visible && el.page === b.page && el.type !== 'terminal');
@@ -238,7 +245,7 @@ export function sfxEvents(timeline) {
       const after = switched === 'canvas' ? 0.35 : 0;
       asList(b.show).forEach((id, k) => {
         const el = els[id];
-        if (!el || el.type === 'terminal' || !onBoard) return;
+        if (!el || el.type === 'terminal' || !onBoard || quiet(curPage)) return;
         const at = t + after + k * (b.stagger || 0);
         add(at, entranceRole(el), entranceSeconds(el, enter), `show ${id} (${el.type})`, seg);
         if (FAIL_COLORS.has(el.color)) add(at, 'fail', null, `${id} shown in red`, seg);

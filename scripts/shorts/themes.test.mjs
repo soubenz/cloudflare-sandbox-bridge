@@ -23,7 +23,7 @@ function contrast(a, b) {
 }
 
 test('navy stays the default and every documented theme exists', () => {
-  assert.deepEqual(THEME_NAMES, ['navy', 'black', 'whiteboard', 'chalkboard', 'mechanism', 'sketchnote', 'crt', 'steps', 'studio']);
+  assert.deepEqual(THEME_NAMES, ['navy', 'black', 'whiteboard', 'chalkboard', 'mechanism', 'sketchnote', 'crt', 'steps', 'studio', 'story']);
   assert.deepEqual(THEMES.navy, {});
   assert.deepEqual(THEMES.black, {});
 });
@@ -38,7 +38,7 @@ test('a theme palette names every palette colour', () => {
 });
 
 test('every actor colour stays legible on its board (4.5:1 or more)', () => {
-  const boards = { whiteboard: '#f2f1ed', chalkboard: '#1f3128', mechanism: '#faf8f3', sketchnote: '#fbfaf6', crt: '#06100b', steps: '#f3e9d4', studio: STUDIO_SLATE };
+  const boards = { whiteboard: '#f2f1ed', chalkboard: '#1f3128', mechanism: '#faf8f3', sketchnote: '#fbfaf6', crt: '#06100b', steps: '#f3e9d4', studio: STUDIO_SLATE, story: '#e6ebff' };
   for (const [name, board] of Object.entries(boards)) {
     for (const [k, c] of Object.entries(THEMES[name].palette)) {
       assert.ok(contrast(c, board) >= 4.5, `${name}.${k} ${c} is ${contrast(c, board).toFixed(2)}:1 on ${board}`);

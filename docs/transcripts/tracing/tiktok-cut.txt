@@ -1,10 +1,10 @@
 What is distributed tracing? Find the slow step in an AI request
 
-What is distributed tracing? It's how you find the slow step in a request that passes through several services. Take one real request: someone asked a support assistant a question, and the answer took 1.2 seconds.
+Ana runs the support assistant at Larkfield, and this morning a customer complained that one answer took 1.2 seconds. She asks Sam, the engineer on call, to find the slow step, and Sam reaches for distributed tracing.
 
-On its way, that question went through four services, a gateway, an LLM worker, a vector store and a cache. Each one writes its own log, and every line says ok. So which one was slow? The logs can't tell you, because nothing in them says which lines belong to the same request.
+First he checks the logs. The question went through four services, a gateway, an LLM worker, a vector store and a cache, and every log line says ok. Nothing in them says which lines belong to the same request, so the logs can't tell him which one was slow.
 
-Tracing solves that by recording the request as spans. A span is one step, like the model call or the cache lookup, and it records a name, when it started, how long it took, and a few labels called attributes, such as the model's name.
+Tracing fills that gap by recording the request as spans. A span is one step, like the model call or the cache lookup, and it records a name, when it started, how long it took, and a few labels called attributes, such as the model's name.
 
 To know which spans belong together, the first service gives the request a trace id, and every span the request causes is stamped with it. Collect all the spans with that id and you have the trace. This one has six.
 
@@ -19,3 +19,5 @@ The root's bar is always the longest, since a span's time includes everything ne
 That's about nine tenths of the request. The vector store query, cache lookup included, took 101 milliseconds, so even making it instant would save a tenth of a second at most.
 
 So to recap, the trace id ties one request's spans together, the parent ids arrange them into a tree, and the longest bar under the root shows where the time went.
+
+So Sam sends Ana the trace. The model call is where the time goes, so that's where the team will work, and the vector store stays as it is.

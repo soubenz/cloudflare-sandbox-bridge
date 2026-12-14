@@ -19,7 +19,7 @@
  *   --fps <n>            frames per second (default 30)
  *   --cache <dir>        narration cache (default: scripts/shorts/.cache)
  *   --draft              a quick low-quality preview: half resolution (540x960 / 960x540), 30 fps, x264 veryfast
- *                        CRF 30, AAC 96k, a DRAFT tag burnt in; files end in -draft (draft.mjs)
+ *                        CRF 30, AAC 96k, no watermark; files end in -draft (draft.mjs)
  *   --theme <name>       draw everything in this theme instead of the script's, boards' own `theme:` included
  *                        (navy, black, whiteboard, chalkboard, mechanism, sketchnote, crt, steps, studio)
  *   --sfx <dir>          mix the channel's sound effects (sfx.mjs, sfx-kit.json) under the narration, from the
@@ -43,9 +43,11 @@ import { brandElementIds, checkBrandBeats, loadManifest, prepareSceneAssets, tra
 import { ICON_NAMES } from './page/canvas.js';
 import { mixWarnings, THEME_NAMES, THEMES } from './page/themes/index.js';
 import { designApplies, designWarnings, sampleTimes } from './design.mjs';
-import { addDraftTag, DRAFT, draftTagBox } from './draft.mjs';
+import { DRAFT } from './draft.mjs';
 import { openerFrames, parseOpener, probeClip } from './opener.mjs';
 import { checkExtras, loudness, mixUnder, noteUse, prepareSfx, renderBed, summarize } from './sfx.mjs';
+import { storyProblems } from './page/story.js';
+import { COMIC_ART_PATH, comicArtModule } from './comic-bundle.mjs';
 
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -146,6 +148,14 @@ function loadScript(file, themeOverride = null) {
       return { id: s.id || `s${k + 1}`, vo: String(s.vo).replace(/\s+/g, ' ').trim(), visuals, scene, beats: s.beats || [] };
     });
     if (!segments.length) throw new Error(`${file}: video "${v.id}" has no segments`);
+    // Story pages (page/story.js): a known cast member, a known mood and pose, on every person and `look` beat.
+    segments.forEach((s, i) => {
+      if (!s.scene) return;
+      const beats = [];
+      for (let j = i; j < segments.length && (j === i || !segments[j].scene); j++) beats.push(...segments[j].beats);
+      const bad = storyProblems(s.scene.elements, beats);
+      if (bad.length) throw new Error(`${file}: video "${v.id}" scene of segment "${s.id}": ${bad.join('; ')}`);
+    });
     // Brand marks and library icons (docs/assets.md): resolved against the asset manifest, inlined, never altered.
     const brands = new Set();
     let brandIds = [];
@@ -317,6 +327,8 @@ async function openPage(browser, format, timeline, library, { draft = false, ope
       const f = join(opener.dir, basename(path));
       return existsSync(f) ? route.fulfill({ status: 200, contentType: 'image/jpeg', body: readFileSync(f) }) : route.fulfill({ status: 404, body: 'not found' });
     }
+    // The lesson comics' character art for story pages, bundled on the fly (comic-bundle.mjs).
+    if (path === COMIC_ART_PATH) return comicArtModule().then((body) => route.fulfill({ status: 200, contentType: 'text/javascript', body }), (e) => route.fulfill({ status: 500, body: String(e.message) }));
     const file = resolve(ROOT, path);
     if (!SERVED.some((p) => path.startsWith(p)) || !file.startsWith(ROOT + sep) || !existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
     return route.fulfill({ status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });
@@ -330,7 +342,6 @@ async function openPage(browser, format, timeline, library, { draft = false, ope
   });
   const tl = opener && timeline.opener ? { ...timeline, opener: { ...timeline.opener, frames: opener.count } } : timeline;
   await page.evaluate(([x, lib, f]) => window.shorts.init(x, lib, f), [tl, library, format]);
-  if (draft) await page.evaluate(addDraftTag, draftTagBox(format));
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
   return page;
 }

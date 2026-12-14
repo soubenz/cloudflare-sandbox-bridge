@@ -3,9 +3,9 @@
 `scripts/shorts/render.mjs` turns a lesson concept into a short explainer video in two
 formats from one script and one narration:
 
-- **vertical**: 1080×1920, for TikTok, Reels and Shorts. The board fills the area between the
-  logo and the captions (see [Brand layer](#brand-layer)); the lowest ~20% stays clear for the
-  app's own buttons.
+- **vertical**: 1080×1920, for TikTok, Reels and Shorts. The board fills the area above the
+  captions, under the apps' top bar (see [Brand layer](#brand-layer)); the lowest ~20% stays clear
+  for the app's own buttons. No video carries a logo or header at the top (owner, 2026-12-13).
 - **landscape**: 1920×1080, for websites. The picture is centred and large, and the
   terminal sits beside it when one is shown.
 
@@ -26,7 +26,7 @@ gradient and the site's faint dot grid. Outlines and text are a slightly bluish 
 (`whiteboard`, `chalkboard`, `mechanism`, `sketchnote`, `crt`, `steps`) are described under
 [Themes](#themes). `theme: studio` is the channel's own frame: a fixed Opalix studio whose stage
 shows a chalkboard or a terminal on a monitor ([Studio](#studio)); its boards can use the
-[Drawing tricks](#drawing-tricks). All of them share one palette, one type system and one chrome (the
+[Drawing tricks](#drawing-tricks), and its story pages the lesson comics' look ([Story pages](#story-pages)). All of them share one palette, one type system and one chrome (the
 [Brand layer](#brand-layer)), and a video may switch look between boards
 ([Per-board theme](#per-board-theme)).
 
@@ -63,7 +63,7 @@ node scripts/shorts/render.mjs labs/see-how-tools-reach-an-agent/learn/short.yam
 | `--stills <n>` | also save n representative frames per format as PNG |
 | `--at <t>[,<t>]` | save frames at these times only, no MP4 (fast way to check a layout) |
 | `--from <s> --to <s>` | render only this excerpt of the video (seconds), with its audio cut to the same span: `<id>-<format>-<from>-<to>s.mp4`, no poster (a test clip of one passage; the whole video's narration and checks still run) |
-| `--draft` | a quick low-quality preview (see [Previews are drafts](#previews-are-drafts)): half resolution, fast encode, a DRAFT tag; files end in `-draft` |
+| `--draft` | a quick low-quality preview (see [Previews are drafts](#previews-are-drafts)): half resolution, fast encode, no watermark; files end in `-draft` |
 | `--check` | make the narration, check the length and holds (and, in the studio, the [Design rules](#design-rules)), write `<id>.timeline.json` and `<id>.vtt`; no frames |
 | `--strict` | fail on hold warnings instead of printing them |
 | `--workers <n>` | browser pages drawing frames in parallel (default 3) |
@@ -86,9 +86,9 @@ node scripts/shorts/render.mjs <short.yaml> --formats vertical --draft --from 29
 A draft draws every frame at **half resolution**, 540×960 (vertical) or 960×540 (landscape): the page
 keeps its full-size layout and Chromium paints it at device scale 0.5, so it is a real half-size
 render, not a full one scaled down, and each frame costs about a quarter of the pixels. It is 30 fps,
-x264 `-preset veryfast -crf 30` and AAC 96k, and a red **DRAFT** tag is burnt in at the right end of
-the header strip, inside the apps' safe area (`draft.mjs`). Files end in `-draft`
-(`<id>-vertical-draft-29.3-59.4s.mp4`); a draft writes no poster. To see a draft as the app shows it,
+x264 `-preset veryfast -crf 30` and AAC 96k (`draft.mjs`). Nothing is burnt into the picture (owner,
+2026-12-13: no "DRAFT" tag); only the file name says it is a draft: files end in `-draft`
+(`<id>-vertical-draft-29.3-59.4s.mp4`), and a draft writes no poster. To see a draft as the app shows it,
 scale the app's UI overlay to the draft's size (`[1:v]scale=540:960[ui];[0:v][ui]overlay`).
 
 ## The 3-minute rule
@@ -113,7 +113,7 @@ with Whisper after the stretch.
 
 ```yaml
 voice: workers-ai:arcas         # or dir:<folder>, see "Pre-made narration"
-theme: navy                     # navy (default) | black | whiteboard | chalkboard | mechanism | sketchnote | crt | steps | studio
+theme: navy                     # navy (default) | black | whiteboard | chalkboard | mechanism | sketchnote | crt | steps | studio (story: a page's own, see "Story pages")
 captions: small                 # off | small | karaoke
 pace: { gap: 0.7, tail: 2.0 }   # see "Pace"
 colors:                         # one colour per actor, used everywhere
@@ -165,8 +165,8 @@ videos:
 | `seconds` | how long it plays from 0 s (default 4); at most the clip's length and less than the video's |
 | `fit` | `auto` (default): fill the frame (scale and crop) when the clip's shape is within 15 % of the frame's, else fit it whole, centred, over a blurred, darkened copy of itself. So a 9:16 clip fills the phone cut and is pillarboxed in the widescreen one. `cover` always crops to fill, `contain` always fits whole |
 
-The clip sits over the board and under the chrome: the header (logo, progress line), the captions and the
-DRAFT tag stay drawn on it, as on any hook. Nothing on the board shows through it, and at `seconds` it
+The clip sits over the board and under the chrome: the progress line and the captions stay drawn on it,
+as on any hook. Nothing on the board shows through it, and at `seconds` it
 is gone in one frame. The board plays on underneath, so whatever the hook page shows from the start
 (the `visible` kicker and title) is already written at the cut; cue the hook's other things after it.
 While it plays, the board's sound effects are silent (the intro sting and a video's own extra sounds
@@ -267,7 +267,7 @@ element to skip it).
 | `chip` | `text`, `sub`, `icon`, `font`: a rounded pill (a letter, a tool name, a status) |
 | `node` | `label`, `sub`, `icon`, `width`: a box for an actor (agent, server, gateway) |
 | `circle` | `text`: a small round node |
-| `bubble` | `text`, `side` (left or right), `width`, `stamp`, `stampAt`: a chat bubble (`stamp: "Guess"` lands a small stamp on its corner; in the hand-drawn themes it slams on `stampAt` seconds after the bubble starts drawing, default 1.6, once its words are written) |
+| `bubble` | `text`, `side` (left or right), `width`, `stamp`, `stampAt`, `tag`, `thought`: a chat bubble (`stamp: "Guess"` lands a small stamp on its corner; in the hand-drawn themes it slams on `stampAt` seconds after the bubble starts drawing, default 1.6, once its words are written). `tag: "Customer"` names who speaks on a pill at its top edge; `thought: true` is a thought (on a story page: a round bubble trailing two circles) |
 | `chat` | `title`, `logo`, `messages: [{ text, side, color, logo }]`, `width`, `highlight`: a chat window; `mark` lights words in it; `logo` puts an allowed brand mark in the title bar or a message |
 | `box` | `label` (`\n` breaks it), `labelSize`, `size: [w, h]`, `dashed` (default true), `labelAt: bottom`: a box drawn round other elements (declare it before them) |
 | `dots` | `n`, `size`, `gap`, `row`: a crowd of small dots (ten agents, twenty servers) |
@@ -281,6 +281,7 @@ element to skip it).
 | `packet` | `on` (an arrow), `label` (`\n` stacks it in rows), `reverse`, `dur`, `stay`, `lift`, `scale`: a pill that rides an arrow when it gets `travel` |
 | `stack` | `label`, `sub`, `size: [w, h]` (the front card), `n` (cards, 3), `offset`, `labelSize`, `subSize`, `font`: a labelled stack of cards, a whole collection as one thing (an index of twelve articles); `text: { id: { sub: "..." } }` changes its second line |
 | `figure`, `figures`, `bar`, `count`, `versus`, `timeline`, `magnifier`, `panel`, `bracket` | the drawing tricks: see [Drawing tricks](#drawing-tricks) |
+| `person`, `desk`, `windows`, `caption`, `soundword` | a story page's things: see [Story pages](#story-pages) |
 | `terminal` | `command`, `output` (verbatim), `show: "0-2,5-10"` (which output lines; gaps show as "…"), `clip`, `dedent: true` (drop the blank left margin every output line shares, such as a right-aligned counter's padding, so a line fits a narrow window), `highlight: [{ id, match, lines, color, command }]` (`command: true` also lights it in the typed command), `size` (font px), `title`, `prompt`, `mask`, `typingSeconds`, `lineGap` (seconds per printed line, default 0.07; a watcher that prints every 0.1 s uses 0.1, so its lines arrive at their real pace), `follow: true` (scroll to the newest printed line, like `tail -f`) |
 
 Built-in icons: agent, server, gateway, key, clock, cloud, warn, check, cross, user, log, model,
@@ -322,6 +323,7 @@ A beat is `{ at, ... }` with one or more of:
 | `run: terminalId` | the terminal types its command and prints its output |
 | `mark: [highlightIds]` | light highlights in a terminal or card |
 | `sfx: false` / `sfx: <role>` | no [sound effect](#sound-effects) for this beat / this role instead of the automatic one (a list for several) |
+| `look: { id: mood }` / `look: { id: { mood, pose } }` | a story page's person changes mood (tired, worried, pleased, surprised, none) or pose (phone, typing, shrug, none) ([Story pages](#story-pages)) |
 
 Only one terminal shows at a time: the one run last. Its command line stays pinned at
 the top, and the output scrolls only to keep the latest highlight in view.
@@ -392,7 +394,8 @@ before choosing: `node scripts/shorts/render.mjs <short.yaml> --video <id> --the
 | `sketchnote` | visual notes on warm dot-grid paper: wobbly fineliner outlines in each actor's colour, translucent marker of the same hue under them with a grey shadow down-right, an orange highlighter swash under titles; words stay typeset in Kalam | outlines and arrows are drawn stroke by stroke (no visible pen), then the marker is laid; words write on left to right | a clean paper band slides across |
 | `crt` | a black phosphor screen: everything glows in its own colour, fine scanlines, a vignetted glass in a dark bezel; the terminal is set 12% larger and brighter so its output reads on a phone | as navy, without the pop | a bright scan front (a clear-screen) |
 | `steps` | printed step cards on cream paper: each part a flat tint printed a few pixels off its line, a paper drop shadow, circles as numbered medallions (a disc in the actor's colour, an ink numeral); the technique of Lemo-Opuscar's mid-century style, no characters | pop with a back-ease | a colour block wipes across |
-| `studio` | the Opalix studio ([Studio](#studio)): one background, the brand slate edge to edge, with a slim header laid on it, and a stage that shows the board in chalk or a terminal on a monitor | drawn in chalk, as `chalkboard` | a damp cloth, as `chalkboard` |
+| `studio` | the Opalix studio ([Studio](#studio)): one background, the brand slate edge to edge, full screen with no header or logo, and a stage that shows the board in chalk or a terminal on a monitor | drawn in chalk, as `chalkboard` | a damp cloth, as `chalkboard` |
+| `story` | a story page in the studio ([Story pages](#story-pages)): the captions and stage of the studio, and a comic panel in the lesson comics' look filling the whole frame; for a page of a studio video, not a video's base | pop with overshoot; a sound word slams on | a chalky band in the panel's colour (use `slide` between story pages) |
 
 `sketchnote` is meant as a base look; `crt` suits terminal and log boards, `steps` recipe and summary
 boards. All three are `mixable`: they use the brand's three fonts exactly, so they can share a video
@@ -446,18 +449,23 @@ One palette and one type system that every theme reads, in `scripts/shorts/page/
 - **Type roles.** Kalam for titles, labels and hand-written words; JetBrains Mono for code,
   terminals and packets; Funnel Sans for captions and small UI (`FONTS`, `--brand-hand`,
   `--brand-mono`, `--brand-sans`).
-- **Chrome.** The logo (the app's navy-and-blue Opalix mark and the wordmark on a dark ink pill, top centre in
-  vertical, top left in landscape), the progress bar (blue on a dark track) and small captions (one
-  line of Funnel Sans on the same dark plate with a blue edge) look the same on every board, and
-  stay put when the theme changes. In vertical the caption band is at 1380-1520 px.
+- **Chrome.** Only two things: small captions (one line of Funnel Sans on a dark plate with a blue
+  edge) and a thin progress line (6 px, the brand blue on a faint dark track) along the very bottom
+  edge of the frame. They look the same on every board and stay put when the theme changes. There
+  is no logo and no header at the top of any video (owner, 2026-12-13: "remove Opalix from the
+  top"); the progress line, which lived in the studio's header, moved to the bottom edge, where it
+  never meets the captions (they sit well above it). In vertical the caption band is at 1380-1520
+  px (1250-1380 in the studio). On TikTok the app's own bar covers the bottom edge, so there the
+  line is mostly hidden; it shows on Shorts, Reels, the site and in widescreen.
 - **Phone layout.** In vertical, the scene (its board, and the terminal when it has one) is scaled
-  and centred into the area between the logo and the captions (`PHONE.area`, 1032 × 1220 px), and a
+  and centred into the area above the captions (`PHONE.area`, 1032 × 1220 px), and a
   page whose things sit high on the board is moved down so they are centred, during its page break
   (a page that brings the terminal in keeps its place). A scene's own `regions` still apply; they go
   through the same fit. Landscape is unchanged.
 
-The chrome and the phone layout are on for every video except one drawn only in navy or black,
-which keeps its original look pixel for pixel. `brand: true` (file-wide or per video) turns the brand
+The brand captions and the phone layout are on for every video except one drawn only in navy or
+black, which keeps its original look (its progress line moved to the bottom edge and its logo is
+gone too). `brand: true` (file-wide or per video) turns the brand
 chrome on for navy too, `brand: false` off elsewhere, and `phoneFit: true|false` sets the phone
 layout on its own.
 
@@ -479,7 +487,7 @@ scene:
 The look changes only at a page break. The scene is drawn once per theme it uses, each in its own
 layer with its own board; when a page break changes theme, the old theme's page break runs, and just
 behind it the new layer (board and all) is wiped in from the left with a soft edge, in
-`pace.themeTransition` (0.8 s). Captions, logo and progress bar are outside the layers and never move.
+`pace.themeTransition` (0.8 s). The captions and the progress line are outside the layers and never move.
 Carry-over elements are redrawn in the new look as the wipe passes them. The end card wears the theme
 of the last board.
 
@@ -503,27 +511,31 @@ single-line fonts are SIL OFL 1.1 (`themes/fonts/OFL.txt`).
 `theme: studio` is the channel's fixed frame (`scripts/shorts/page/themes/studio.js`), the same for
 every video:
 
-- **One background**: the brand slate fills the frame edge to edge, in both formats (no wall round it,
-  no inset panel, no border). It never changes during a video, and the board is drawn on it.
-- **A slim header** laid on the slate, like a show's: the Opalix logo on its left, an optional show
-  label on its right (`studio: { label: "System design" }`, file-wide or per video; small and quiet, and
-  best left off), and the blue progress line at its foot (64 px tall from y 150 in vertical, under
-  the apps' own top bar; 66 px from the top in landscape). It has no band colour of its own, only a
-  faint darker fade at the very top for contrast.
-  Captions are the brand chrome's plates ([Brand layer](#brand-layer)), on the slate.
-- **A stage** between the header and the captions (vertical 876 × 1016 px at x 54, y 214; landscape the
-  full width, 1920 × 890 px from y 66), where a **surface** sits: a board's grid is fitted
-  to it. Things on the board keep the [Design rules](#design-rules)' margin from the frame's edges and
-  stay clear of the header and the captions; in vertical, a page is centred in that room. A scene's
-  own `regions` don't apply in the studio.
+- **Full screen** (owner, 2026-12-13: "use full screen when we can"). The brand slate fills the frame
+  edge to edge, in both formats: no wall round it, no inset panel, no border, no frame, and only a
+  faint fall-off at the corners. It never changes during a video, and the board is drawn on it. A
+  story page's panel fills the whole frame the same way ([Story pages](#story-pages)); the terminal's
+  monitor still pops up over either.
+- **No header and no logo.** Nothing is laid over the top of the slate (owner, 2026-12-13: "remove
+  Opalix from the top"; the slim header with the logo, the show label and the progress line is gone).
+  The progress line is a thin line along the very bottom edge of the frame, and the captions are the
+  brand chrome's plates ([Brand layer](#brand-layer)), on the slate.
+- **A stage** from the top to the captions (vertical 876 × 1080 px at x 54, y 150, under the apps' top
+  bar; landscape the full width, 1920 × 956 px from the top), where a **surface** sits: a board's grid
+  is fitted to it, centred on where its things may stand (the stage within the
+  [Design rules](#design-rules)' margin from the frame's edges, clear of the captions); in vertical,
+  a page is centred in that room. The backgrounds are full bleed, but text and key drawings keep to
+  this room; use it to draw a sparse board bigger, not to add things. A scene's own `regions` don't
+  apply in the studio.
 - **The apps' safe area.** TikTok (and, less, Reels and Shorts) lays its own UI over a vertical video:
   the "Following | For You" bar at the top (y 40-110), the action rail on the right (avatar, like,
   comment, save, share: x 940-1080, from about y 640 to 1180) and the caption block and buttons at the
   bottom (from about y 1140 on the left). Everything the vertical video says stays inside
-  `TIKTOK.safe` in `studio.js`, **x 54-930, y 150-1400**: the logo and the progress line from y 150,
-  the stage at x 54-930 (150 px clear on the right, so a board is centred a little left of the
-  frame's middle), the monitor, the end card, and the captions at 1250-1380 px (`PHONE_CAPTIONS`).
-  A vertical grid that fits the stage is 1000 × 1160. The design checks warn when anything on the board
+  `TIKTOK.safe` in `studio.js`, **x 54-930, y 150-1400**: the stage at x 54-930, y 150-1230 (150 px
+  clear on the right, so a board is centred a little left of the frame's middle), the monitor, the end
+  card, and the captions at 1250-1380 px (`PHONE_CAPTIONS`). Only backgrounds and scenery (a story
+  page's desk) run past it to the frame's edges. A vertical grid that fits the stage is 1000 × 1160
+  (up to 1000 × 1210 uses its full height at the same scale: the width sets the scale). The design checks warn when anything on the board
   or the monitor enters the app's zones; to see a cut as it would look in the app, lay a transparent
   1080 × 1920 PNG of the app's UI over it (`ffmpeg -i clip.mp4 -i ui.png -filter_complex overlay`).
   Landscape has no app overlay.
@@ -557,6 +569,66 @@ Compare a script in the studio with `--theme studio --at ...`. The reindex video
 (`labs/keep-the-index-fresh-without-downtime/learn/short.yaml`) is the studio's reference: one idea per
 board, the tricks below, the [Design rules](#design-rules) and the apps' safe area.
 
+## Story pages
+
+Owner rule (2026-12-13, [channel-kit.md](channel-kit.md) "Story cast"): a channel video opens and closes on a
+short story at Larkfield, drawn like the course's lesson comics, and explains on the chalkboard in between,
+so it moves story → chalkboard → story. A story page is a page of a studio video with `theme: story`:
+
+```yaml
+pages:
+  - { id: ana, theme: story }      # the story opens
+  - { id: span }                   # the chalkboard
+  - { id: done, theme: story }     # and closes
+```
+
+**The look.** The studio's progress line and captions stay; the comic panel (studio.js `storyPanel`, painted by
+board.js) is the whole frame, full bleed (owner, 2026-12-13: "use full screen when we can"): ice blue with the
+comics' navy halftone, with no edge, shadow or margin round it and no slate showing. Everything on the page
+stays inside the panel (the page is clipped to the frame). The people, bubbles, captions and windows keep to
+the studio's stage and the apps' safe area like any board; use the room to draw them bigger, not to add
+things. Scenery may run to the frame's edges: a `desk` wider than the stage (the tracing video's is 1240 grid
+units wide, centred a little right of the stage's middle) runs off both sides of the phone frame. Words are the comics'
+(Funnel Sans and Funnel Display, code in mono), at the studio's sizes: the [Design rules](#design-rules) run on
+story pages too. Things pop in; there is no chalk.
+
+**The switch** to and from the chalkboard is the per-board theme wipe ([Per-board theme](#per-board-theme)):
+the new look sweeps in from the left over `pace.themeTransition` (0.8 s) behind the old page's own page break.
+Leave a story page with `transition: slide` (its things slide away inside the panel) and come back to one with
+`erase` (the board is wiped first). Between two story pages use `slide`: the next panel. Each look draws only
+its own pages (player.js), so a page never shows in the other look while the wipe passes. Two switches (in and
+out) keep inside the mix guardrails; keep the story pages under 30 % of the runtime.
+
+**The things** (`scripts/shorts/page/story.js`; any scene can use them, they are built for the story look):
+
+| element | fields | what it draws |
+|---|---|---|
+| `person` | `who` (sam, mia, leo, ana, ben), `mood` (tired, worried, pleased, surprised), `pose` (phone, typing, shrug), `size` (px wide, 300), `flip`, `label` (default the name; `false` for none), `labelAt: bottom` | a member of the shorts' story cast as a lesson-comic bust, with a name pill over the head (so a desk in front never hides it). The eyes blink and the bust breathes, on the video's clock. A `look:` beat changes the mood or the pose |
+| `desk` | `width` (760), `monitor: false`, `side: left` | a desk with a monitor and a mug, as in the comics' desk scene. Declare it after the person who sits at it, so it stands in front. Scenery: it does not count for `pageMax` or the design checks' five things |
+| `windows` | `items: [{ title, lines: [text or { text, color }] } or { title, bars: [{ from, to, color, label }] }]`, `cols` (2), `width`, `size` (50), `gate`, `gap` | small dark app windows in a grid: four logs that each say ok, or a trace's waterfall to scale (`bars` from/to 0-1, a `label` inside one). With `gate: true` each window shows on its own beat (`show: win/0`). Their words and bars take the dark boards' shades |
+| `caption` | `text`, `size` | the comics' yellow caption box; a time ("Monday, 09:14") is set like a clock |
+| `soundword` | `text`, `size` (120), `rotate` (-8) | a comic sound word ("PING!") slammed on in yellow with a navy outline; hide it a beat later |
+
+Plus `title` (Funnel Display, navy) and `bubble` (white, navy edge, a tail; `tag:` names who speaks,
+`thought: true` for a thought).
+
+**The cast** (`STORY_CAST` in story.js): the five easy names of the channel kit, each drawn with the lesson
+comics' art (`dashboard/src/comic-art.js`: its busts, moods and poses) recoloured into a look of its own (hair,
+skin, clothes), so no lesson character's face appears under another name. Sam (engineer on call) and Ana
+(product manager) are the figures the lesson comics retired (Jonas, Anneke) with new colours; Mia, Leo and Ben
+are recolours of active ones. The page gets the art through a small bundle that render.mjs builds with esbuild
+and serves (`scripts/shorts/comic-bundle.mjs`), only when a video has a person in it. render.mjs fails on an
+unknown name, mood or pose, or a `look` on something that is not a person.
+
+**Sound.** A story page is not chalk, so its things make no kit sound; the hook title still gets the intro
+sting, a board page's wipe its duster, and a beat's own `sfx:` plays (`sfx: success` when the story resolves).
+
+**Words on a story page** (bubbles, captions, windows) are illustration, not narration; keep them few, short,
+and saying what the narration says.
+
+`scripts/shorts/story.test.mjs` tests the cast against the channel kit and the comic art, the script checks,
+the sounds, and a story page in the browser (looks, gated windows, the panel clip, the switch both ways).
+
 ## Design rules
 
 The owner's verdict on the first studio cut was "a lot crowded". A board is read on a phone, in a few
@@ -574,9 +646,9 @@ breaks (`scripts/shorts/design.mjs`, `--strict` fails on them):
    larger things. Draw a whole collection as one `stack` ("docs_seed · 12 articles") where the items
    don't matter, and show ids only where they do (the 2 new articles, the 3 rewritten).
 3. **Space.** Nothing within **8 %** of the board's edge (of its width at the sides, its height at top
-   and bottom). In the studio the board is the whole frame (the slate is the one background): 86 px
-   at the sides and 154 px top and bottom in vertical, 154 px and 86 px in landscape; and nothing
-   within 24 px of the header or the captions (`DESIGN.clear`). In vertical, nothing outside the apps'
+   and bottom). In the studio the board is the whole frame (the slate is the one background, with no
+   header on it): 86 px at the sides and 154 px top and bottom in vertical, 154 px and 86 px in
+   landscape; and nothing within 24 px of the captions (`DESIGN.clear`). In vertical, nothing outside the apps'
    safe area, x 54-930 and y 150-1400 (`DESIGN.appSafe`, see [Studio](#studio)): the right-hand 150 px
    are under TikTok's action rail. Centre things round one axis and keep
    to a few rows or columns. With the room that frees, draw a sparse board bigger, not fuller.
@@ -586,7 +658,8 @@ breaks (`scripts/shorts/design.mjs`, `--strict` fails on them):
    a RAG assistant) show on the hook and the gap, not on every board.
 6. **The terminal** gets large type, a few lines at a time, and as long as the narration allows
    (see [Studio](#studio)).
-7. **Chrome stays out of the way**: a slim header, no show label competing with the board, captions low.
+7. **Chrome stays out of the way**: no header or logo at the top, a thin progress line on the bottom edge,
+   captions low.
 
 The checks measure the drawn frame (`canvas.js` `audit`, sampled by `render.mjs`), so sizes include the
 element's `scale` and the board's fit to the format. The warnings name the element and the moment:

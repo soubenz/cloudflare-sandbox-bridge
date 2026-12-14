@@ -16,8 +16,9 @@
 import { THEMES } from './themes/index.js';
 import { createSketch } from './themes/sketch.js';
 import { DARK_PALETTE, PHONE } from './themes/brand.js';
-import { studioLayout, surfaceLayout } from './themes/studio.js';
+import { STUDIO, storyPanel, studioLayout, surfaceLayout } from './themes/studio.js';
 import { barLength, bracketLabel, dedentLines, figureSvg, figuresRowSvg, formatCount, valueAt, zigzagPath } from './tricks.js';
+import { buildStoryElement, lookOf, SCENERY_KINDS, STORY_KINDS, updatePerson } from './story.js';
 
 /** The colour names a script can use, in the dark boards' shades (themes/brand.js holds every theme's). */
 export const PALETTE = DARK_PALETTE;
@@ -50,8 +51,8 @@ export const REGIONS = {
 
 /**
  * The phone layout (themes/brand.js PHONE): in the vertical format the scene (its board, and the
- * terminal beside it when it has one) is scaled and centred to fill the area between the logo and
- * the captions, instead of sitting at the top with the lower half empty. `regions` in frame pixels
+ * terminal beside it when it has one) is scaled and centred to fill the area above the captions
+ * (under the apps' top bar), instead of sitting at the top with the lower half empty. `regions` in frame pixels
  * are mapped through the same fit, so a scene's own `regions` keep their meaning.
  */
 function phoneFit(regions, W, H, hasTerm) {
@@ -228,7 +229,7 @@ function specFor(spec, format) {
   return { ...rest, ...((format === 'landscape' ? landscape : vertical) || {}) };
 }
 
-export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {}, fit = false } = {}) {
+export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {}, fit = false, pages: ownPages = null } = {}) {
   const scene = v.scene || {};
   const [W, H] = forFormat(scene.grid, format) || GRID;
   const colorMap = v.colors || {};
@@ -263,6 +264,13 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   if (STU) regions = { canvas: { canvas: STU.inner }, split: { canvas: STU.dockInner, term: { x: 0, y: 0, w: STU.screen.w, h: STU.screen.h } } };
 
   const root = h('div', `cv-root${TH.sketch ? ' sk' : ''}${STU ? ' st' : ''}`);
+  if (STU && TH.story) {
+    // A story page: its things stay inside the comic panel (studio.js storyPanel: the whole frame, full
+    // bleed), whatever slides or pops.
+    const P = storyPanel(format);
+    const [FW, FH] = (STUDIO[format] || STUDIO.vertical).size;
+    root.style.clipPath = `inset(${P.y}px ${FW - P.x - P.w}px ${FH - P.y - P.h}px ${P.x}px round ${P.r}px)`;
+  }
   const cv = h('div', 'cv');
   cv.style.width = `${W}px`;
   cv.style.height = `${H}px`;
@@ -434,8 +442,10 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     } else if (type === 'circle') {
       node = h('div', 'cv-el cv-circle', spec.text ?? '');
     } else if (type === 'bubble') {
-      node = rich(h('div', `cv-el cv-bubble side-${spec.side || 'left'}`), spec.text);
+      node = rich(h('div', `cv-el cv-bubble side-${spec.side || 'left'}${spec.thought ? ' thought' : ''}`), spec.text);
       if (spec.width) node.style.maxWidth = `${spec.width}px`;
+      // `tag: "Customer"` names who speaks, on a small pill at the bubble's top edge (the comics' speaker tag).
+      if (spec.tag) node.prepend(h('div', 'cv-bubble-tag', spec.tag));
       // `stamp: "Guess"` slams a small stamp onto the bubble's corner, as part of the bubble.
       if (spec.stamp) node.appendChild(h('div', 'cv-bubble-stamp', spec.stamp));
     } else if (type === 'stamp') {
@@ -659,6 +669,23 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       // A bracket over lines of a terminal (built once every element exists, below).
       brackets.push([id, spec]);
       continue;
+    } else if (STORY_KINDS.has(type)) {
+      // A story page's things (story.js): a person of the story cast, a desk, app windows, a caption, a sound word.
+      // (App windows are dark screens in every theme, so their words and bars take the dark boards' shades.)
+      const screenOf = (name) => { const m = colorMap[name] ?? name; return DARK_PALETTE[m] || (/^#/.test(m) ? m : DARK_PALETTE.white); };
+      const b = buildStoryElement(id, spec, screenOf);
+      b.node.style.setProperty('--c', c);
+      layer.appendChild(b.node);
+      const it = addItem(id, spec, b.node, type);
+      if (b.art) Object.assign(it, { art: b.art, looks: [] });
+      if (b.children) {
+        it.children = b.children.map((cn, k) => {
+          const child = { id: `${id}/${k}`, node: cn, ev: [], gated: Boolean(spec.gate), kind: 'item', spec: spec.items[k], parent: it };
+          items.set(child.id, child);
+          return child;
+        });
+      }
+      continue;
     } else {
       throw new Error(`scene "${scene.id || v.segment}": element "${id}" has unknown type "${type}"`);
     }
@@ -716,6 +743,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     asList(b.scribble).forEach((id) => ev(id, { t, k: 'scribble' }));
     asList(b.drop).forEach((id, k) => ev(id, { t: t + k * (b.stagger || 0), k: 'drop' }));
     for (const [id, val] of Object.entries(b.value || {})) ev(id, { t, k: 'value', v: val });
+    for (const [id, l] of Object.entries(b.look || {})) items.get(id)?.looks?.push({ t, v: lookOf(l) });
     if ('focus' in b) sceneEv.push({ t, k: 'focus', v: asList(b.focus) });
     if (b.page != null) pageEv.push({ t, id: b.page, trans: b.transition || 'erase' });
     if (b.card) cardEv.push({ t, kicker: b.card.kicker || '', title: b.card.title || '', hold: b.card.hold ?? CARD_HOLD });
@@ -725,7 +753,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       for (const it of items.values()) if ((it.kind === 'terminal' || MARKED_KINDS.has(it.kind)) && (it.spec.highlight || []).some((x) => x.id === m)) it.ev.push({ t, k: 'mark', v: m });
     }
   }
-  for (const it of items.values()) it.ev.sort((a, b) => a.t - b.t);
+  for (const it of items.values()) { it.ev.sort((a, b) => a.t - b.t); it.looks?.sort((a, b) => a.t - b.t); }
   for (const it of items.values()) it.valueEv = it.ev.filter((e) => e.k === 'value');
   pageEv.sort((a, b) => a.t - b.t);
   // A page's own `surface` (board, terminal): the scene shows it as the page opens; beats may switch within the page.
@@ -755,6 +783,9 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
   /** How a page break treats an element: { a (opacity factor), dx, dy, s }. */
   function pageFx(it, pg, cx) {
     if (it.page == null) return { a: 1, dx: 0, dy: 0, s: 1 };
+    // A video whose boards change theme builds the scene once per theme (player.js): each copy draws only
+    // its own theme's pages, so a page never shows in another look while the wipe passes.
+    if (ownPages && !ownPages.has(it.page)) return { a: 0, dx: 0, dy: 0, s: 1 };
     if (it.page === pg.cur) return { a: 1, dx: 0, dy: 0, s: 1 };
     if (it.page !== pg.prev || pg.k >= 1) return { a: 0, dx: 0, dy: 0, s: 1 };
     const e = easeInOut(pg.k);
@@ -896,7 +927,8 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     }
     for (const it of terminals) it.term.measure(regions.split.term);
     if (sk) sk.measure();
-    if (fit && format === 'vertical') measurePageShift();
+    // (A story page is laid out to its comic panel, desk at the foot: it is never moved to centre it.)
+    if (fit && format === 'vertical' && !TH.story) measurePageShift();
     measured = true;
   }
 
@@ -1038,8 +1070,10 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       n.style.opacity = String(st.vis * (1 - 0.75 * st.dim));
       n.style.left = `${st.pos[0] + fx.dx}px`;
       n.style.top = `${st.pos[1] + fx.dy + st.sink}px`;
-      const rot = it.kind === 'stamp' ? ` rotate(${it.spec.rotate ?? -8}deg)` : '';
-      const slam = it.kind === 'stamp' && st.shownAt != null ? lerp(1.8, 1, easeOut((t - st.shownAt) / 0.25)) : st.scale;
+      // A stamp slams on; a comic sound word slams on bigger, with a little overshoot.
+      const slams = it.kind === 'stamp' || it.kind === 'soundword';
+      const rot = slams ? ` rotate(${it.spec.rotate ?? -8}deg)` : '';
+      const slam = !slams || st.shownAt == null ? st.scale : it.kind === 'stamp' ? lerp(1.8, 1, easeOut((t - st.shownAt) / 0.25)) : lerp(2.4, 1, backOut((t - st.shownAt) / 0.45));
       n.style.transform = `translate(-50%, -50%) scale(${slam * fx.s * (it.spec.scale || 1)})${rot}`;
       n.style.visibility = st.vis > 0.001 ? 'visible' : 'hidden';
       // How far the entrance is (0..1): the mechanism theme floods colour in by it.
@@ -1107,6 +1141,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
         }
       }
       if (it.kind === 'magnifier') magnifier(it, st, t, board, pg);
+      if (it.kind === 'person' && st.vis > 0.001) updatePerson(it, t, it.looks);
       if (st.scribbleAt != null && !sk) scribbleDom(it, t - st.scribbleAt);
       if (it.children) {
         for (const ch of it.children) {
@@ -1302,7 +1337,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
       for (const it of items.values()) {
         if (it.kind === 'arrow') arrows.push(it);
         else if (it.kind === 'mesh') meshes.push(it);
-        else if (it.kind !== 'item' && it.kind !== 'terminal' && it.kind !== 'packet' && it.kind !== 'stamp' && it.kind !== 'bracket') els.push(it);
+        else if (it.kind !== 'item' && it.kind !== 'terminal' && it.kind !== 'packet' && it.kind !== 'stamp' && it.kind !== 'bracket' && !STORY_KINDS.has(it.kind)) els.push(it);
       }
       const erasing = pg.prev != null && pg.trans === 'erase' && pg.k < 1;
       sk.draw(t, {
@@ -1435,7 +1470,7 @@ export function buildCanvas(v, { format = 'vertical', theme = 'navy', pace = {},
     // The studio's monitor, while it shows (the design checks keep it inside the apps' safe area).
     if (STU && studio.monitor.style.visibility === 'visible' && Number(studio.monitor.style.opacity || 0) >= 0.3) out.monitor = frame(studio.monitor);
     for (const it of items.values()) {
-      if (['arrow', 'mesh', 'packet', 'terminal', 'item', 'bracket'].includes(it.kind)) continue;
+      if (['arrow', 'mesh', 'packet', 'terminal', 'item', 'bracket'].includes(it.kind) || SCENERY_KINDS.has(it.kind)) continue;
       const vis = Number(it.node.style.opacity || 0);
       if (vis < 0.3 || it.node.style.visibility === 'hidden') continue;
       out.items.push({ id: it.id, kind: it.kind, page: it.page, rect: frame(it.node), vis });

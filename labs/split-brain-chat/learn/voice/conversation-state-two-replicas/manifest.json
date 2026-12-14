@@ -3,19 +3,19 @@
   "segments": [
     {
       "index": 1,
-      "text": "Where does a chat agent's conversation live when you run two replicas? It sounds like a detail, but get it wrong and customers repeat themselves, and one of them gets refunded twice."
+      "text": "Leo built Larkfield's billing agent, and on its first busy day a customer named Kim had to give her amount twice, then got refunded twice. The agent runs as two replicas, so Leo has to work out where a chat agent's conversation actually lives."
     },
     {
       "index": 2,
-      "text": "First, a replica is one copy of the same service, and you run two so one can fail without taking the agent down. A load balancer in front sends each message to the next replica in turn, which is called round-robin."
+      "text": "A replica is one copy of the same service, and Leo runs two so one can fail without taking the agent down. A load balancer in front sends each message to the next replica in turn, which is called round-robin."
     },
     {
       "index": 3,
-      "text": "Now picture Priya, chatting with a billing agent. Replica one takes her first message and stores her account number in a dictionary in its own memory. Her second message, the amount of 42.50, goes to replica two, which keeps that in its own memory."
+      "text": "Replica one took Kim's first message and stored her account number in a dictionary in its own memory. Her second message, the amount of 42.50, went to replica two, which kept that in its own memory."
     },
     {
       "index": 4,
-      "text": "So each copy now holds half of her conversation. This is called in-process state, and it's why, on her fourth message, replica one answers as if she never gave the amount."
+      "text": "So each copy held half of her conversation. This is called in-process state, and it's why, on her fourth message, replica one answered as if she never gave the amount."
     },
     {
       "index": 5,
@@ -31,7 +31,7 @@
     },
     {
       "index": 8,
-      "text": "Each message now costs one extra trip to the store, but any replica can answer any message. Replica one now knows both Priya's account and the amount."
+      "text": "Each message now costs one extra trip to the store, but any replica can answer any message. Replica one now knows both Kim's account and the amount."
     },
     {
       "index": 9,
@@ -47,11 +47,15 @@
     },
     {
       "index": 12,
-      "text": "Now when the retry comes in, it finds that checkpoint, asks the provider whether that key was already carried out, hears yes, and answers Priya without refunding again."
+      "text": "Now when the retry comes in, it finds that checkpoint, asks the provider whether that key was already carried out, hears yes, and answers Kim without refunding again."
     },
     {
       "index": 13,
       "text": "So keep the conversation and each message's checkpoint in the store, and keep the replicas stateless. Then any replica can answer any message, and a retry finishes the job instead of repeating it."
+    },
+    {
+      "index": 14,
+      "text": "So Leo moves the conversation and its checkpoints into the store, and Ana, the product manager, writes to Kim that the second refund has been reversed."
     }
   ]
 }

@@ -1,6 +1,6 @@
 /**
  * The opening shot (docs/shorts.md, "Opening shot"): a short silent clip that plays full-frame at the
- * start of a video, under the header and the captions, before the board. render.mjs reads `opener:` with
+ * start of a video, under the progress line and the captions, before the board. render.mjs reads `opener:` with
  * parseOpener, cuts the clip's frames for each format with openerFrames, and the page (player.js) shows
  * frame k at t = k / fps until `seconds`, then cuts to the board.
  */

@@ -23,6 +23,7 @@ import { buildCanvas } from '/scripts/shorts/page/canvas.js';
 import { THEMES, pageThemes } from '/scripts/shorts/page/themes/index.js';
 import { loadSketchAssets } from '/scripts/shorts/page/themes/sketch.js';
 import { decorateBoard } from '/scripts/shorts/page/themes/board.js';
+import { loadComicArt, usesComicArt } from '/scripts/shorts/page/story.js';
 
 let TRANSITION = 0.4; // seconds: every cut between visuals (timeline.transition)
 const POP = 0.3; // seconds: an element popping in
@@ -500,7 +501,8 @@ function buildMixedCanvas(v) {
   const names = [...new Set([fallback, ...Object.values(map)])];
   const el = h('div', 'cv-mixed');
   const layers = names.map((th) => {
-    const inst = buildCanvas(v, canvasOpts(th));
+    const own = new Set((v.scene?.pages || []).filter((pg) => themeOf(pg.id) === th).map((pg) => pg.id));
+    const inst = buildCanvas(v, { ...canvasOpts(th), pages: own });
     const layer = h('div', `theme-layer theme-${th}`);
     const bg = h('div', 'bg');
     layer.append(bg, inst.el);
@@ -517,6 +519,12 @@ function buildMixedCanvas(v) {
     measure() { for (const l of layers) l.inst.measure(); },
     /** Dims the scene's content (the end card) while each layer's board stays as it is. */
     dim(a) { for (const l of layers) l.inst.el.style.opacity = String(a); },
+    /** The design checks' view (canvas.js `audit`) of the layer of the page on show. */
+    audit(t) {
+      const th = themeOf(layers[0].inst.pageAt(t).cur);
+      const l = layers.find((x) => x.th === th) || layers[0];
+      return l.inst.audit ? l.inst.audit(t) : null;
+    },
     update(t) {
       const pg = layers[0].inst.pageAt(t);
       const cur = themeOf(pg.cur);
@@ -593,28 +601,24 @@ async function init(timeline, library, format = 'vertical') {
   // One theme: its class on <html>, as always. Several: each layer carries its own (see buildMixedCanvas).
   root.classList.add(MIXED ? 'mixed' : `theme-${base}`);
   if (timeline.brandChrome) root.classList.add('brand-chrome');
-  if (THEMES[base]?.studio) {
-    // The studio's top bar (themes/studio.js, brand.css): the logo on its left, the show label on its right.
-    root.classList.add('studio');
-    const studioBar = h('div', 'st-bar');
-    if (timeline.studio?.label) studioBar.appendChild(h('div', 'st-bar-label', timeline.studio.label));
-    document.querySelector('.progress').before(studioBar);
-  }
+  // The studio (themes/studio.js, brand.css): the slate edge to edge, no header and no logo over it.
+  if (THEMES[base]?.studio) root.classList.add('studio');
   if (T.opener?.frames) {
-    // The opening shot (opener.mjs): full frame over the board, under the header and the captions.
+    // The opening shot (opener.mjs): full frame over the board, under the progress line and the captions.
     opener = h('div', 'opener');
     openerImg = document.createElement('img');
     opener.appendChild(openerImg);
-    (document.querySelector('.st-bar') || document.querySelector('.progress')).before(opener);
+    document.querySelector('.progress').before(opener);
     root.classList.add('has-opener');
   }
   stage = document.getElementById('stage');
   const sceneBox = document.getElementById('scene');
   capBox = document.getElementById('captions');
   bar = document.querySelector('.progress i');
-  document.querySelector('.brand').insertAdjacentHTML('afterbegin', MARK);
   // A theme may need its handwriting font (whiteboard, chalkboard) and draws its own board texture.
   for (const name of used) await loadSketchAssets(THEMES[name] || {});
+  // A story page's people are the lesson comics' figures (story.js), drawn from comic-art.js.
+  if (usesComicArt(timeline)) await loadComicArt();
   const bg = document.querySelector('.bg');
   if (MIXED) {
     // The frame's own backdrop (behind anything that is not a mixed scene) wears the base theme.

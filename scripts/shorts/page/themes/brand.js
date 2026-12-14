@@ -3,16 +3,16 @@
  * (docs/shorts.md, "Brand layer"). A theme chooses its board (background, surface) and its drawing
  * technique (marker, chalk, phosphor, printed cards); it may make a colour lighter or darker so it
  * reads on that board, but never changes what the colour is. So when a video switches theme between
- * boards, an actor keeps its colour, titles keep their font, and captions, logo and progress bar
- * stay exactly where and how they were.
+ * boards, an actor keeps its colour, titles keep their font, and the captions and progress line
+ * stay exactly where and how they were. No video shows a logo or header at the top (owner, 2026-12-13).
  *
  *   meaning colours   one hue per colour name (OKLCH degrees). A script maps its actors onto these
  *                     names (`colors: { old: blue, new: violet, live: yellow, bad: red, ok: green }`);
  *                     every theme's shade of a name stays within HUE_TOLERANCE of its hue
  *                     (themes.test.mjs checks it)
  *   neutrals          ink and grey: their lightness follows the board, they carry no hue
- *   logo              the Opalix mark as in the app: a navy rounded square with a blue dot, on a dark ink plate,
- *                     the same in every theme (brand.css)
+ *   logo              the Opalix mark's colours as in the app (a navy rounded square with a blue dot), used by
+ *                     the end card (brand.css); the frame itself carries no logo
  *   type roles        hand (titles, labels, hand-written words), mono (code, terminals), sans
  *                     (captions, small UI): FONTS below, as CSS custom properties in brand.css
  *
@@ -40,7 +40,7 @@ export const LOGO = {
   navy: '#0a0f2c', // the mark's square (the app's navy)
   blue: '#3552f2', // the app's accent: progress bar, caption edge
   blueLight: '#9aabff', // the accent on dark: the mark's dot, the studio progress line
-  plate: '#151826', // the dark ink plate under the logo, the captions and the progress track
+  plate: '#151826', // the dark ink plate under the captions
   text: '#f4f5fa', // the wordmark and caption text on that plate
 };
 /** Type roles. `hand` is the one display face for titles and labels in every typeset theme. */
@@ -112,9 +112,9 @@ export const DARK_PALETTE = {
 };
 
 /**
- * The vertical (phone) frame, 1080 x 1920, with the brand chrome: the logo at the top, captions
- * low in the frame but above the ~20 % the apps cover with their own buttons and text, and the
- * board filling the area between them (canvas.js `phoneFit`). brand.css places the captions here.
+ * The vertical (phone) frame, 1080 x 1920, with the brand chrome: captions low in the frame but above
+ * the ~20 % the apps cover with their own buttons and text, and the board filling the area above them,
+ * under the apps' top bar (canvas.js `phoneFit`). brand.css places the captions here.
  */
 export const PHONE = {
   area: { x: 24, y: 140, w: 1032, h: 1220 }, // where a scene may sit
